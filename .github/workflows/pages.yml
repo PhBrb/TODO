@@ -29,6 +29,13 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
+      # Publish webapp.zip alongside the site so the Android app can hot-update
+      # its web assets from Pages without an APK rebuild (see UpdateChecker).
+      - name: Package webapp.zip for in-app hot updates
+        run: |
+          cd docs && zip -q -r "$GITHUB_WORKSPACE/webapp.zip" . && cd "$GITHUB_WORKSPACE"
+          mv webapp.zip docs/webapp.zip
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

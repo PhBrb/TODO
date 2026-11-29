@@ -2,5 +2,9 @@
   "appId": "dev.phbrb.todo",
   "appName": "TODO",
   "webDir": "docs",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "http://localhost:8787",
+    "cleartext": true
+  }
 }
