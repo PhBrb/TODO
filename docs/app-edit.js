@@ -1,7 +1,7 @@
 import * as Game from "./game.js";
 import { buildRuleSection, buildScheduleControls, scheduleShowsTimeOfDay } from "./app-form.js";
 import { AppUI } from "./app-state.js";
-import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, buildSelect, createDueAtWheels, createFieldToggle, createTimeLimitWheels, createWheel, labeledField, readScheduleValues, scheduleValuesFromTask } from "./app-util.js";
+import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, buildSelect, createDueAtWheels, createFieldToggle, createTimeLimitField, createWheel, labeledField, readScheduleValues, scheduleValuesFromTask } from "./app-util.js";
 import { showToast } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { ICONS } from "./game-icons.js";
@@ -190,7 +190,7 @@ function buildEditSelectors(task, listSel, diff, rep, scheduleArea, timeLimit) {
   timeRow.appendChild(scheduleArea.deadlineSlot);
   const timeLimitRow = document.createElement("div");
   timeLimitRow.className = "edit-selectors-row";
-  timeLimitRow.appendChild(labeledField(ICONS.timeLimit + " Time limit", [timeLimit.el]));
+  timeLimitRow.appendChild(timeLimit.el);
   selectors.appendChild(mainRow);
   selectors.appendChild(scheduleArea.scheduleWrap);
   selectors.appendChild(timeRow);
@@ -434,7 +434,7 @@ function openEditRow(task) {
     listSel: createWheel(LIST_OPTIONS, task.list || "todo", "List", null, true),
     diff: createWheel(DIFFICULTY_OPTIONS, task.difficulty ?? "easy", "Difficulty", null, true),
     rep: createWheel(REPEAT_OPTIONS, task.repeat, "Repeat", null, true),
-    timeLimit: createTimeLimitWheels(task.timeLimit || 0, true),
+    timeLimit: createTimeLimitField(task.timeLimit || 0, { enabled: task.timeLimit > 0, compact: true }),
     scheduleArea: null,
     titleInput: null,
   };

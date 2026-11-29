@@ -165,10 +165,34 @@ function createTimeLimitWheels(minutes, compact = false) {
   };
 }
 
-function mountTimeLimitWheels(containerId, minutes, compact = false) {
+// Time limit field: like the deadline/reset/ignore rules, the label is a
+// toggle button - off collapses the wheels and reads as no limit (0).
+function createTimeLimitField(minutes, { enabled = true, compact = false } = {}) {
   const ctl = createTimeLimitWheels(minutes, compact);
-  document.getElementById(containerId).appendChild(ctl.el);
-  return ctl;
+  let isEnabled = enabled !== false;
+  const toggle = createFieldToggle(isEnabled, (on) => setEnabled(on), ICONS.timeLimit + " Time limit", "Show/hide the time limit wheels");
+  const labelRow = document.createElement("div");
+  labelRow.className = "field-label-row";
+  labelRow.appendChild(toggle);
+  const field = document.createElement("div");
+  field.className = "labeled-field";
+  field.appendChild(labelRow);
+  field.appendChild(ctl.el);
+  function setEnabled(on) {
+    isEnabled = on;
+    toggle.classList.toggle("on", on);
+    toggle.setAttribute("aria-pressed", String(on));
+    ctl.el.classList.toggle("hidden", !on);
+  }
+  setEnabled(isEnabled);
+  return {
+    el: field,
+    ctl,
+    isEnabled: () => isEnabled,
+    setEnabled,
+    read: () => (isEnabled ? ctl.read() : 0),
+    set disabled(d) { toggle.disabled = d; ctl.disabled = d; },
+  };
 }
 
 function timeLimitRemaining(task, now) {
@@ -494,4 +518,4 @@ function labeledField(labelText, els, hidden = false, labelExtra = null) {
   return field;
 }
 
-export { CHAIN_PALETTE, CHAIN_VISIBLE_UNCHECKED, CUSTOM_DAYS_OPTIONS, DELETE_ARM_MS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, TIME_OF_DAY_HOURS_OPTIONS, TIME_OF_DAY_MINUTES_OPTIONS, WEEKDAY_CHECKBOXES, armDeleteButton, buildChainColorInfo, buildSelect, chainColorInfo, chainDot, chainInlineSymbol, chainLinkNode, chainOrdered, chainVisibility, createDueAtWheels, createFieldToggle, createTimeLimitWheels, createWheel, deadlineInputValue, formatDeadline, formatDurationMinutes, formatEnableIn, formatResetIn, formatMinutesSeconds, isGlobalEditMode, isRepeatingRepeat, labeledField, mountTimeLimitWheels, mountWheel, readScheduleValues, scheduleValuesFromTask, sortHighlightTasks, sortTasks, timeLimitRemaining, zigzagEdgeNode, zigzagSvg };
+export { CHAIN_PALETTE, CHAIN_VISIBLE_UNCHECKED, CUSTOM_DAYS_OPTIONS, DELETE_ARM_MS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, TIME_OF_DAY_HOURS_OPTIONS, TIME_OF_DAY_MINUTES_OPTIONS, WEEKDAY_CHECKBOXES, armDeleteButton, buildChainColorInfo, buildSelect, chainColorInfo, chainDot, chainInlineSymbol, chainLinkNode, chainOrdered, chainVisibility, createDueAtWheels, createFieldToggle, createTimeLimitField, createTimeLimitWheels, createWheel, deadlineInputValue, formatDeadline, formatDurationMinutes, formatEnableIn, formatResetIn, formatMinutesSeconds, isGlobalEditMode, isRepeatingRepeat, labeledField, mountWheel, readScheduleValues, scheduleValuesFromTask, sortHighlightTasks, sortTasks, timeLimitRemaining, zigzagEdgeNode, zigzagSvg };
