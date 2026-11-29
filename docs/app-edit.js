@@ -1,7 +1,7 @@
 import * as Game from "./game.js";
 import { buildRuleSection, buildScheduleControls, scheduleShowsTimeOfDay } from "./app-form.js";
 import { AppUI } from "./app-state.js";
-import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, TIME_LIMIT_OPTIONS, buildSelect, createDueAtWheels, createFieldToggle, createWheel, labeledField, readScheduleValues, scheduleValuesFromTask } from "./app-util.js";
+import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, buildSelect, createDueAtWheels, createFieldToggle, createTimeLimitWheels, createWheel, labeledField, readScheduleValues, scheduleValuesFromTask } from "./app-util.js";
 import { showToast } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { ICONS } from "./game-icons.js";
@@ -372,7 +372,7 @@ function saveEditRow(task, edit) {
     title: edit.titleInput.value,
     repeat,
     list: listSel.value,
-    timeLimit: Number(timeLimit.value),
+    timeLimit: timeLimit.read(),
     ...readScheduleValues(scheduleArea.schedule.read),
   };
   if (scheduleArea.dueAt) {
@@ -434,7 +434,7 @@ function openEditRow(task) {
     listSel: createWheel(LIST_OPTIONS, task.list || "todo", "List", null, true),
     diff: createWheel(DIFFICULTY_OPTIONS, task.difficulty ?? "easy", "Difficulty", null, true),
     rep: createWheel(REPEAT_OPTIONS, task.repeat, "Repeat", null, true),
-    timeLimit: createWheel(TIME_LIMIT_OPTIONS, task.timeLimit || 0, "Time limit", null, true),
+    timeLimit: createTimeLimitWheels(task.timeLimit || 0, true),
     scheduleArea: null,
     titleInput: null,
   };

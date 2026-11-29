@@ -1,6 +1,6 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
-import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, TIME_LIMIT_OPTIONS, WEEKDAY_CHECKBOXES, createDueAtWheels, createFieldToggle, createWheel, deadlineInputValue, isRepeatingRepeat, labeledField, readScheduleValues } from "./app-util.js";
+import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, WEEKDAY_CHECKBOXES, createDueAtWheels, createFieldToggle, createWheel, deadlineInputValue, isRepeatingRepeat, labeledField, readScheduleValues } from "./app-util.js";
 import { ICONS } from "./game-icons.js";
 
 const W = AppUI.wheels;
@@ -487,7 +487,7 @@ function initForm() {
       repeat,
       values.deadline || "",
       W.list.value,
-      isNonTask ? 0 : Number(W.timeLimit.value)
+      isNonTask ? 0 : W.timeLimit.read()
     );
     if (isRepeatingRepeat(repeat)) {
       Game.editTask(taskId, values);
