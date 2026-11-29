@@ -240,12 +240,12 @@ function syncWeeklyWheels(scheduleArea) {
     scheduleArea.resetSection.setFixedMode(repeat === "monthly" ? "monthly" : "weekly");
   }
   if (scheduleArea.ignoreSection) scheduleArea.ignoreSection.el.classList.toggle("hidden", repeat !== "weekly");
-  if (!ruleRepeat) return;
   const show = scheduleArea.deadlineEnabled;
   const offset = scheduleArea.deadlineKind === "offset";
+  if (scheduleArea.deadlineOffsetWrap) scheduleArea.deadlineOffsetWrap.classList.toggle("hidden", !ruleRepeat || !show || !offset);
+  if (!ruleRepeat) return;
   if (scheduleArea.schedule) scheduleArea.schedule.el.classList.toggle("hidden", !show || offset);
   if (scheduleArea.dueAtField) scheduleArea.dueAtField.classList.toggle("hidden", !show || offset);
-  if (scheduleArea.deadlineOffsetWrap) scheduleArea.deadlineOffsetWrap.classList.toggle("hidden", !show || !offset);
 }
 
 function buildEditScheduleArea(task) {

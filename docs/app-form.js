@@ -436,15 +436,15 @@ function syncCreateWeeklyWheels() {
     AppUI.resetSection.setFixedMode(repeat === "monthly" ? "monthly" : "weekly");
   }
   if (AppUI.ignoreSection) AppUI.ignoreSection.el.classList.toggle("hidden", repeat !== "weekly");
-  if (!ruleRepeat) return;
   const show = AppUI.createDeadlineEnabled;
   const offset = AppUI.deadlineKind === "offset";
+  if (AppUI.deadlineOffsetWrap) AppUI.deadlineOffsetWrap.classList.toggle("hidden", !ruleRepeat || !show || !offset);
+  if (!ruleRepeat) return;
   if (AppUI.scheduleControls) {
     AppUI.scheduleControls.el.classList.toggle("hidden", !show || offset);
   }
   const showDueAt = scheduleShowsTimeOfDay(AppUI.lastRepeat);
   AppUI.els.dueAtField.classList.toggle("hidden", !showDueAt || !show || offset);
-  if (AppUI.deadlineOffsetWrap) AppUI.deadlineOffsetWrap.classList.toggle("hidden", !show || !offset);
 }
 
 function syncDueAtLabel() {
