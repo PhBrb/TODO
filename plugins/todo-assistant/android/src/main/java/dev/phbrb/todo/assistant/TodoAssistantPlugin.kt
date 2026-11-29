@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.webkit.WebView
 import androidx.annotation.RequiresApi
 import com.getcapacitor.JSObject
@@ -30,7 +31,19 @@ class TodoAssistantPlugin : Plugin() {
     override fun load() {
         WebViewHolder.webView = bridge?.webView
         // Schedule the background widget recompute (also re-enqueued on boot).
-        bridge?.context?.let { WidgetRecomputeWorker.enqueue(it) }
+        bridge?.context?.let { ctx ->
+            WidgetRecomputeWorker.enqueue(ctx)
+            // Serve the web app from a fixed localhost origin (stable localStorage)
+            // and hot-update it from GitHub Pages when a newer VERSION is deployed.
+            try {
+                WebServer.start(ctx)
+                UpdateChecker.checkAndUpdate(ctx) {
+                    launch(Dispatchers.Main) { bridge?.webView?.reload() }
+                }
+            } catch (e: Exception) {
+                Log.e("TodoAssistant", "local web server/update failed", e)
+            }
+        }
     }
 
     /**
