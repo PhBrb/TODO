@@ -4,7 +4,7 @@ import { celebrateGoal } from "./goal-celebration.js";
 import { activateEdit, buildEditControlsRow, buildTitleInput, clearEditing, editingSubtaskOf, openEditRow, openSubtaskEdit } from "./app-edit.js";
 import { AppUI } from "./app-state.js";
 import { renderBalances, vibrateForReward } from "./app-ui.js";
-import { DELETE_ARM_MS, DIFFICULTY_OPTIONS, armDeleteButton, buildChainColorInfo, buildSelect, chainDot, chainInlineSymbol, chainLinkNode, chainOrdered, chainVisibility, formatDeadline, formatEnableIn, formatResetIn, formatMinutesSeconds, isGlobalEditMode, sortTasks, timeLimitRemaining, zigzagEdgeNode } from "./app-util.js";
+import { DELETE_ARM_MS, DIFFICULTY_OPTIONS, armDeleteButton, buildChainColorInfo, buildSelect, chainDot, chainInlineSymbol, chainLinkNode, chainOrdered, chainVisibility, formatDeadline, formatEnableIn, formatResetIn, formatMinutesSeconds, isGlobalEditMode, sortHighlightTasks, sortTasks, timeLimitRemaining, zigzagEdgeNode } from "./app-util.js";
 import { ICONS } from "./game-icons.js";
 
 const E = AppUI.edit;
@@ -323,7 +323,7 @@ function taskActionsNode(task) {
   pin.type = "button";
   pin.className = "task-pin" + (task.pinned ? " pinned" : "");
   pin.textContent = ICONS.pin;
-  pin.title = task.pinned ? "Unpin task" : "Pin task " + ICONS.emDash + " always in Highlight, first in other lists";
+  pin.title = task.pinned ? "Unpin task" : "Pin task " + ICONS.emDash + " always in Highlight";
   pin.addEventListener("click", () => Game.editTask(task.id, { pinned: !task.pinned }));
 
   const del = document.createElement("button");
@@ -545,7 +545,8 @@ function renderProgress() {
 
 let render = function () {
   const visible = tasksForTab();
-  const sorted = chainOrdered(visible, sortTasks(visible));
+  const base = AppUI.activeTab === "highlight" ? sortHighlightTasks(visible) : sortTasks(visible);
+  const sorted = chainOrdered(visible, base);
   const chainVis = chainVisibility(Game.state.tasks, isGlobalEditMode() || AppUI.activeTab === "highlight", (h) => AppUI.expandedChains.has("t:" + h));
   const chainInfo = buildChainColorInfo(Game.state.tasks);
   const shown = sorted.filter((t) => !chainVis.get(t.id).hidden);
