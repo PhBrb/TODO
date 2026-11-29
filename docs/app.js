@@ -57,7 +57,7 @@ AppUI.els.tabsEl.addEventListener("click", (e) => {
 AppUI.wheels.list = mountWheel("list-wheel", LIST_OPTIONS, "todo", "List", updateCreateFormMode);
 AppUI.wheels.diff = mountWheel("difficulty-wheel", DIFFICULTY_OPTIONS, "easy", "Difficulty");
 AppUI.wheels.repeat = mountWheel("repeat-wheel", REPEAT_OPTIONS, "none", "Repeat", updateCreateFormMode);
-AppUI.wheels.timeLimit = createTimeLimitField(0, { compact: false });
+AppUI.wheels.timeLimit = createTimeLimitField(0, { enabled: false, compact: false });
 document.getElementById("time-limit-row").appendChild(AppUI.wheels.timeLimit.el);
 
 hydrateIcons();
