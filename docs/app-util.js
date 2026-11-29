@@ -182,8 +182,8 @@ function sortHighlightTasks(tasks) {
   });
 }
 
-// Lists outside the Highlight tab: A-Z within each group - open, open but
-// ignored, done repeating, done one-off.
+// Lists outside the Highlight tab: pinned first, then A-Z within each group -
+// open, open but ignored, done repeating, done one-off.
 function sortTasks(tasks) {
   const now = Date.now();
   const bucket = (t) => {
@@ -191,6 +191,7 @@ function sortTasks(tasks) {
     return isRepeatingRepeat(t.repeat) ? 2 : 3;
   };
   return [...tasks].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
     const byBucket = bucket(a) - bucket(b);
     if (byBucket !== 0) return byBucket;
     const byTitle = a.title.localeCompare(b.title);

@@ -323,7 +323,7 @@ function taskActionsNode(task) {
   pin.type = "button";
   pin.className = "task-pin" + (task.pinned ? " pinned" : "");
   pin.textContent = ICONS.pin;
-  pin.title = task.pinned ? "Unpin task" : "Pin task " + ICONS.emDash + " always in Highlight";
+  pin.title = task.pinned ? "Unpin task" : "Pin task " + ICONS.emDash + " always in Highlight, first in other lists";
   pin.addEventListener("click", () => Game.editTask(task.id, { pinned: !task.pinned }));
 
   const del = document.createElement("button");
