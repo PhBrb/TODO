@@ -487,6 +487,14 @@ let prevDailyReached = null;
 let prevWeeklyReached = null;
 let dailyHoldGoal = null;
 let weeklyHoldGoal = null;
+let dailyGoalDist = Infinity;
+let weeklyGoalDist = Infinity;
+
+// Golden when 2 tasks away from the next goal, golden + sparkling at 1.
+function applyGoalBarState(barEl, dist) {
+  barEl.classList.toggle("golden", dist === 1 || dist === 2);
+  barEl.classList.toggle("sparkling", dist === 1);
+}
 
 function renderBarFill(barEl, pct) {
   barEl.innerHTML = "";
@@ -514,6 +522,8 @@ function renderDailyProgress() {
     !holdGoal && reached >= goals.length
       ? `${Game.state.dailyCompleted} ${ICONS.check} all goals done`
       : `${completed}/${nextGoal}`;
+  dailyGoalDist = nextGoal - completed;
+  applyGoalBarState(AppUI.els.dailyBar, dailyGoalDist);
   renderBarFill(AppUI.els.dailyBar, (completed / nextGoal) * 100);
 }
 
@@ -535,6 +545,8 @@ function renderWeeklyProgress() {
     !holdGoal && reached >= goals.length
       ? `${Game.state.weeklyCompleted} ${ICONS.check}`
       : `${completed}/${nextGoal}`;
+  weeklyGoalDist = nextGoal - completed;
+  applyGoalBarState(AppUI.els.weeklyBar, weeklyGoalDist);
   renderBarFill(AppUI.els.weeklyBar, (completed / nextGoal) * 100);
 }
 
@@ -606,6 +618,20 @@ function spawnBoostSparkle() {
   );
 }
 
+// Small gold sparks at random points along a goal bar that is 1 task away.
+function spawnGoalSparkles() {
+  for (const [barEl, dist] of [[AppUI.els.dailyBar, dailyGoalDist], [AppUI.els.weeklyBar, weeklyGoalDist]]) {
+    if (dist !== 1 || !barEl) continue;
+    const r = barEl.getBoundingClientRect();
+    if (r.width <= 0) continue;
+    Confetti.burstAt(
+      { x: r.left + Math.random() * r.width, y: r.top + r.height / 2, width: 0, height: r.height },
+      1,
+      { colors: ["#ffd700", "#f2a900", "#fff3b0"], sizePx: 3, vyMin: -50, vyMax: -15, vx: 10, spin: 240, gravity: 400, lifetimeMs: 450 }
+    );
+  }
+}
+
 function updateBoostBar() {
   const active = Game.isBoostActive();
   AppUI.els.boostBannerEl.classList.toggle("hidden", !active);
@@ -662,4 +688,4 @@ function updateLiveClocks() {
 
 }
 
-export { deleteTaskWithConfirm, render, spawnBoostSparkle, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
+export { deleteTaskWithConfirm, render, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
