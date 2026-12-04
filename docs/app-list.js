@@ -490,9 +490,9 @@ let weeklyHoldGoal = null;
 let dailyGoalDist = Infinity;
 let weeklyGoalDist = Infinity;
 
-// Golden when 2 tasks away from the next goal, golden + sparkling at 1.
+// Golden + sparkling only at goal-1 (1 task away from the next goal).
 function applyGoalBarState(barEl, dist) {
-  barEl.classList.toggle("golden", dist === 1 || dist === 2);
+  barEl.classList.toggle("golden", dist === 1);
   barEl.classList.toggle("sparkling", dist === 1);
 }
 

@@ -20,7 +20,7 @@ const INFO_SECTIONS = [
       "Time limit: the label is a toggle (off collapses the wheels and means no limit); set days/hours/minutes, then press " + ICONS.play + " Start and finish within the limit for a bonus.",
       "Repeat: none, daily, weekly, monthly, custom interval, or a 5-minute test mode " + ICONS.emDash + " optionally at a fixed time of day ('due at 6pm') or an interval after completion.",
       "Streaks " + ICONS.fire + " count consecutive on-time completions of repeating tasks.",
-      "Daily/weekly goal bars pay coin bonuses; 2 tasks before a goal the bar turns golden, at 1 it sparkles along its length; " + ICONS.star + " marks bonus tasks with extra rewards; " + ICONS.bolt + " is a random 1-hour x1.5 boost after completions.",
+      "Daily/weekly goal bars pay coin bonuses; 1 task before a goal the bar turns golden and sparkles along its length; " + ICONS.star + " marks bonus tasks with extra rewards; " + ICONS.bolt + " is a random 1-hour x1.5 boost after completions.",
       ICONS.chest + " Chests are earned with the first task of the day (buy the chest pedestal in the shop first) and open after a delay.",
       "Spend coins/gems in the shop on room items (plant, table, lamp); your room grows with your level.",
       "Settings: choose when your day starts (daily reset, streaks, first-task bonus).",
