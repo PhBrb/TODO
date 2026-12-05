@@ -343,6 +343,9 @@ function taskActionsNode(task) {
   actions.appendChild(edit);
   actions.appendChild(del);
 
+  // The Start button lives outside .task-actions so it stays visible even
+  // when the action buttons are hidden (body.actions-hidden / edit mode).
+  let startWrap = null;
   if (task.timeLimit && !task.done && timeLimitRemaining(task, Date.now()) <= 0) {
     const start = document.createElement("button");
     start.className = "task-start";
@@ -350,9 +353,11 @@ function taskActionsNode(task) {
     start.textContent = ICONS.play + " Start";
     start.title = `Finish within ${formatDurationMinutes(task.timeLimit)} for a bonus`;
     start.addEventListener("click", () => Game.startTask(task));
-    actions.appendChild(start);
+    startWrap = document.createElement("div");
+    startWrap.className = "task-start-wrap";
+    startWrap.appendChild(start);
   }
-  return actions;
+  return { actions, startWrap };
 }
 
 function expandTaskChain(task) {
@@ -427,7 +432,9 @@ function groupNode(task, chainInfo = null, chainVis = null) {
   }
   body.appendChild(children);
   li.appendChild(body);
-  li.appendChild(taskActionsNode(task));
+  const { actions, startWrap } = taskActionsNode(task);
+  if (startWrap) li.appendChild(startWrap);
+  li.appendChild(actions);
   return li;
 }
 
@@ -474,7 +481,9 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
     li.appendChild(cb);
   }
   li.appendChild(body);
-  li.appendChild(taskActionsNode(task));
+  const { actions, startWrap } = taskActionsNode(task);
+  if (startWrap) li.appendChild(startWrap);
+  li.appendChild(actions);
   return li;
 }
 

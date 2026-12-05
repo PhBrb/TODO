@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.85.1";
+const VERSION = "0.85.2";
 const STORAGE_KEY = "todo-mwe-state";
 
 // GitHub Pages deployment of this app (used by the service worker to hot-update the Android app).
