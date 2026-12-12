@@ -55,16 +55,23 @@ class TodoWidgetProvider : AppWidgetProvider() {
         private const val MAX_ROWS = 5
         private const val BASE_TEXT_SP = 13f
 
-        /** Scale factor from the widget height: 1 cell -> 0.9, 2x2 -> 1.1, 3x3 -> 1.5, clamped to [0.9, 1.8]. */
-        private fun textScale(appWidgetManager: AppWidgetManager, appWidgetId: Int): Float {
+        /** Widget height in launcher cells from the options bundle (cells*70-30 dp). */
+        private fun widgetCells(appWidgetManager: AppWidgetManager, appWidgetId: Int): Int {
             return try {
                 val h = appWidgetManager.getAppWidgetOptions(appWidgetId)
                     ?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-                val cells = ((h + 30) / 70f).roundToInt().coerceAtLeast(1)
-                (0.4f * cells + 0.3f).coerceIn(0.9f, 1.8f)
+                ((h + 30) / 70f).roundToInt().coerceAtLeast(1)
             } catch (_: Exception) {
-                1f
+                2
             }
+        }
+
+        /** Font scale per widget height: 1x1 -> 0.9, 2x2 -> 1.1, 3x3 -> 1.3, 4x4+ -> 1.5. */
+        private fun scaleForCells(cells: Int): Float = when (cells) {
+            1 -> 0.9f
+            2 -> 1.1f
+            3 -> 1.3f
+            else -> 1.5f
         }
         private val ROW_WRAP_IDS = intArrayOf(R.id.rowwrap0, R.id.rowwrap1, R.id.rowwrap2, R.id.rowwrap3, R.id.rowwrap4)
         private val ROW_IDS = intArrayOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4)
@@ -131,7 +138,10 @@ class TodoWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) {
                 JSONArray()
             }
-            val scale = textScale(appWidgetManager, appWidgetId)
+            val cells = widgetCells(appWidgetManager, appWidgetId)
+            val scale = scaleForCells(cells)
+            // Small widgets (2x2 and below): short title so it does not wrap.
+            views.setTextViewText(R.id.widget_title, if (cells <= 2) "todo" else context.getString(R.string.todo_widget_title))
             views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ROWS)) {

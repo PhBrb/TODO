@@ -27,6 +27,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:text="@string/todo_widget_title"
             android:textColor="#2D2A3D"
             android:textSize="13sp"
