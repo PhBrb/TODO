@@ -92,8 +92,10 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 val obj = items.optJSONObject(i) ?: continue
                 views.setTextViewText(ROW_IDS[i], obj.optString("title", ""))
                 if (obj.optString("list", "") == "fun") {
-                    // Fun tasks get the rainbow stripe (like the web app's .task.fun band)
-                    views.setInt(STRIPE_IDS[i], "setBackgroundResource", R.drawable.todo_widget_stripe_rainbow)
+                    // Fun tasks get the rainbow stripe (like the web app's .task.fun band).
+                    // The stripe is an ImageView with android:src, so the drawable must
+                    // replace the src (setImageViewResource), not the background.
+                    views.setImageViewResource(STRIPE_IDS[i], R.drawable.todo_widget_stripe_rainbow)
                 } else {
                     views.setInt(STRIPE_IDS[i], "setColorFilter", difficultyColor(obj.optString("difficulty", "")))
                 }
