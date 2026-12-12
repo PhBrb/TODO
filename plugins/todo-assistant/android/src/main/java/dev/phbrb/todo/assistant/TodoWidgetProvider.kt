@@ -91,7 +91,12 @@ class TodoWidgetProvider : AppWidgetProvider() {
             for (i in 0 until minOf(items.length(), MAX_ROWS)) {
                 val obj = items.optJSONObject(i) ?: continue
                 views.setTextViewText(ROW_IDS[i], obj.optString("title", ""))
-                views.setInt(STRIPE_IDS[i], "setColorFilter", difficultyColor(obj.optString("difficulty", "")))
+                if (obj.optString("list", "") == "fun") {
+                    // Fun tasks get the rainbow stripe (like the web app's .task.fun band)
+                    views.setInt(STRIPE_IDS[i], "setBackgroundResource", R.drawable.todo_widget_stripe_rainbow)
+                } else {
+                    views.setInt(STRIPE_IDS[i], "setColorFilter", difficultyColor(obj.optString("difficulty", "")))
+                }
                 views.setViewVisibility(ROW_WRAP_IDS[i], View.VISIBLE)
                 shown++
             }
