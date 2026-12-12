@@ -143,11 +143,21 @@ class TodoWidgetProvider : AppWidgetProvider() {
             // Small widgets (2x2 and below): short title so it does not wrap.
             views.setTextViewText(R.id.widget_title, if (cells <= 2) "TODO" else context.getString(R.string.todo_widget_title))
             views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
+            // Spacing adapts to widget size: 3x3+ gets a slightly larger gap between
+            // cards; 2x2 and below gets slightly less padding inside the card.
+            val dm = context.resources.displayMetrics
+            val gapTopPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, if (cells >= 3) 4f else 2f, dm).toInt()
+            val padTopPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, if (cells <= 2) 3f else 5f, dm).toInt()
+            val padBottomPx = padTopPx
+            val padStartPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 10f, dm).toInt()
+            val padEndPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16f, dm).toInt()
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ROWS)) {
                 val obj = items.optJSONObject(i) ?: continue
                 views.setTextViewText(ROW_IDS[i], obj.optString("title", ""))
                 views.setTextViewTextSize(ROW_IDS[i], TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
+                views.setViewPadding(ROW_WRAP_IDS[i], 0, gapTopPx, 0, 0)
+                views.setViewPadding(ROW_IDS[i], padStartPx, padTopPx, padEndPx, padBottomPx)
                 if (obj.optString("list", "") == "fun") {
                     // Fun tasks get the 6-band rainbow stripe (like the web app's .task.fun
                     // gradient). The stripe is an ImageView with android:src, so swap the
