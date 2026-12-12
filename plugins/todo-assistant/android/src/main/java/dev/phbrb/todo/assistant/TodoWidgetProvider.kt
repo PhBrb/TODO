@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
@@ -43,6 +44,24 @@ class TodoWidgetProvider : AppWidgetProvider() {
         private val ROW_WRAP_IDS = intArrayOf(R.id.rowwrap0, R.id.rowwrap1, R.id.rowwrap2, R.id.rowwrap3, R.id.rowwrap4)
         private val ROW_IDS = intArrayOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4)
         private val STRIPE_IDS = intArrayOf(R.id.stripe0, R.id.stripe1, R.id.stripe2, R.id.stripe3, R.id.stripe4)
+
+        /** The web app's 6 rainbow stops for fun tasks (.task.fun::after, top to bottom). */
+        private val RAINBOW_COLORS = intArrayOf(
+            0xFFFF5F6D.toInt(), 0xFFFFC371.toInt(), 0xFFF9F871.toInt(),
+            0xFF7BED9F.toInt(), 0xFF70A1FF.toInt(), 0xFFE056FD.toInt()
+        )
+
+        /** 1x6 vertical rainbow bitmap; the stripe ImageView's fitXY stretches it into 6 bands. */
+        @Volatile
+        private var rainbowStripe: Bitmap? = null
+
+        private fun rainbowStripeBitmap(): Bitmap {
+            rainbowStripe?.let { return it }
+            val bmp = Bitmap.createBitmap(1, RAINBOW_COLORS.size, Bitmap.Config.ARGB_8888)
+            for (i in RAINBOW_COLORS.indices) bmp.setPixel(0, i, RAINBOW_COLORS[i])
+            rainbowStripe = bmp
+            return bmp
+        }
 
         /** Difficulty stripe colors matching the web app's --diff-color values. */
         private fun difficultyColor(difficulty: String): Int = when (difficulty) {
@@ -91,7 +110,14 @@ class TodoWidgetProvider : AppWidgetProvider() {
             for (i in 0 until minOf(items.length(), MAX_ROWS)) {
                 val obj = items.optJSONObject(i) ?: continue
                 views.setTextViewText(ROW_IDS[i], obj.optString("title", ""))
-                views.setInt(STRIPE_IDS[i], "setColorFilter", difficultyColor(obj.optString("difficulty", "")))
+                if (obj.optString("list", "") == "fun") {
+                    // Fun tasks get the 6-band rainbow stripe (like the web app's .task.fun
+                    // gradient). The stripe is an ImageView with android:src, so swap the
+                    // src via setImageViewBitmap; fitXY stretches the 1x6 bitmap into bands.
+                    views.setImageViewBitmap(STRIPE_IDS[i], rainbowStripeBitmap())
+                } else {
+                    views.setInt(STRIPE_IDS[i], "setColorFilter", difficultyColor(obj.optString("difficulty", "")))
+                }
                 views.setViewVisibility(ROW_WRAP_IDS[i], View.VISIBLE)
                 shown++
             }
