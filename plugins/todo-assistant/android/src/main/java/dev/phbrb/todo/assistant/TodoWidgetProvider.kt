@@ -141,7 +141,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
             val cells = widgetCells(appWidgetManager, appWidgetId)
             val scale = scaleForCells(cells)
             // Small widgets (2x2 and below): short title so it does not wrap.
-            views.setTextViewText(R.id.widget_title, if (cells <= 2) "todo" else context.getString(R.string.todo_widget_title))
+            views.setTextViewText(R.id.widget_title, if (cells <= 2) "TODO" else context.getString(R.string.todo_widget_title))
             views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ROWS)) {
