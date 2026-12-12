@@ -6,7 +6,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Bundle
 import android.util.Log
+import android.util.TypedValue
+import kotlin.math.roundToInt
 import android.view.View
 import android.widget.RemoteViews
 import kotlinx.coroutines.flow.first
@@ -39,8 +42,30 @@ class TodoWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        try {
+            updateWidget(context, appWidgetManager, appWidgetId)
+        } catch (e: Exception) {
+            Log.e("TodoWidgetProvider", "update on resize failed for $appWidgetId", e)
+        }
+    }
+
     companion object {
         private const val MAX_ROWS = 5
+        private const val BASE_TEXT_SP = 13f
+
+        /** Scale factor from the widget height: 1 cell -> 0.9, 2x2 -> 1.1, 3x3 -> 1.5, clamped to [0.9, 1.8]. */
+        private fun textScale(appWidgetManager: AppWidgetManager, appWidgetId: Int): Float {
+            return try {
+                val h = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                    ?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                val cells = ((h + 30) / 70f).roundToInt().coerceAtLeast(1)
+                (0.4f * cells + 0.3f).coerceIn(0.9f, 1.8f)
+            } catch (_: Exception) {
+                1f
+            }
+        }
         private val ROW_WRAP_IDS = intArrayOf(R.id.rowwrap0, R.id.rowwrap1, R.id.rowwrap2, R.id.rowwrap3, R.id.rowwrap4)
         private val ROW_IDS = intArrayOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4)
         private val STRIPE_IDS = intArrayOf(R.id.stripe0, R.id.stripe1, R.id.stripe2, R.id.stripe3, R.id.stripe4)
@@ -106,10 +131,13 @@ class TodoWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) {
                 JSONArray()
             }
+            val scale = textScale(appWidgetManager, appWidgetId)
+            views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ROWS)) {
                 val obj = items.optJSONObject(i) ?: continue
                 views.setTextViewText(ROW_IDS[i], obj.optString("title", ""))
+                views.setTextViewTextSize(ROW_IDS[i], TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
                 if (obj.optString("list", "") == "fun") {
                     // Fun tasks get the 6-band rainbow stripe (like the web app's .task.fun
                     // gradient). The stripe is an ImageView with android:src, so swap the
