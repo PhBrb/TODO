@@ -532,7 +532,9 @@ function renderDailyProgress() {
       ? `${Game.state.dailyCompleted} ${ICONS.check} all goals done`
       : `${completed}/${nextGoal}`;
   dailyGoalDist = nextGoal - completed;
-  applyGoalBarState(AppUI.els.dailyBar, dailyGoalDist);
+  // During the goal celebration (hold) keep the goal-1 golden look; it only
+  // returns to normal afterwards, when the hold ends.
+  applyGoalBarState(AppUI.els.dailyBar, holdGoal ? 1 : dailyGoalDist);
   renderBarFill(AppUI.els.dailyBar, (completed / nextGoal) * 100);
 }
 
@@ -555,7 +557,7 @@ function renderWeeklyProgress() {
       ? `${Game.state.weeklyCompleted} ${ICONS.check}`
       : `${completed}/${nextGoal}`;
   weeklyGoalDist = nextGoal - completed;
-  applyGoalBarState(AppUI.els.weeklyBar, weeklyGoalDist);
+  applyGoalBarState(AppUI.els.weeklyBar, holdGoal ? 1 : weeklyGoalDist);
   renderBarFill(AppUI.els.weeklyBar, (completed / nextGoal) * 100);
 }
 
