@@ -14,7 +14,7 @@ import { checkRecurringTasks } from "./game-schedule.js";
 import { ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks } from "./game-tasks.js";
 import { loadState, resetState, saveState, state, ui } from "./game-state.js";
 import { hydrateIcons } from "./game-icons.js";
-import { syncDailyReminder } from "./native-bridge.js";
+import { ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
 
 ui.render = () => render();
 ui.showToast = (message) => showToast(message);
@@ -30,7 +30,10 @@ purgeOldCompletedTasks();
 ensureBackupReminder();
 
 const dailyGoal = DAILY_GOALS[reachedGoalCount(state.dailyCompleted)] ?? DAILY_GOALS[DAILY_GOALS.length - 1];
-syncDailyReminder({ streak: state.firstTaskStreak, dailyCompleted: state.dailyCompleted, dailyGoal });
+// Request notification permission at app start, then (re)schedule the daily reminder.
+ensureNotificationPermission().then((granted) => {
+  if (granted) syncDailyReminder({ streak: state.firstTaskStreak, dailyCompleted: state.dailyCompleted, dailyGoal });
+});
 setInterval(() => { checkRecurringTasks(); purgeOldCompletedTasks(); ensureBackupReminder(); }, 15000);
 setInterval(rolloverCheckpoints, 60000);
 setInterval(updateLiveClocks, 1000);

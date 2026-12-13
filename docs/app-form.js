@@ -332,6 +332,7 @@ function buildRuleSection({ label, rule, enabled = true, onKind = null, compact 
       sync();
     },
     getFixedMode: () => mode,
+    setEnabled,
   };
 }
 
@@ -342,6 +343,7 @@ function updateCreateFormMode() {
   W.repeat.disabled = isNonTask;
   W.timeLimit.disabled = isNonTask;
   const repeat = isNonTask ? "none" : W.repeat.value;
+  const prevRepeat = AppUI.lastRepeat;
   AppUI.els.scheduleContainer.innerHTML = "";
   AppUI.scheduleControls = buildScheduleControls(repeat, {}, false);
   if (!AppUI.deadlineToggleBtn) {
@@ -410,6 +412,7 @@ function updateCreateFormMode() {
     AppUI.els.dueAtField.classList.add("hidden");
   }
   AppUI.lastRepeat = repeat;
+  if (prevRepeat !== repeat && (repeat === "weekly" || repeat === "monthly")) resetCreateRuleDefaults();
   syncDueAtLabel();
   syncCreateWeeklyWheels();
 }
@@ -450,6 +453,15 @@ function syncCreateWeeklyWheels() {
 function syncDueAtLabel() {
   if (!AppUI.els.dueAtLabel) return;
   AppUI.els.dueAtLabel.textContent = ICONS.clock + " Time";
+}
+
+// Weekly/monthly default: only the deadline rule is selected; reset, ignore
+// and time limit are off. Re-applied whenever the repeat type changes.
+function resetCreateRuleDefaults() {
+  setCreateDeadlineEnabled(true);
+  if (AppUI.resetSection) AppUI.resetSection.setEnabled(false);
+  if (AppUI.ignoreSection) AppUI.ignoreSection.setEnabled(false);
+  if (W.timeLimit) W.timeLimit.setEnabled(false);
 }
 
 function setCreateDeadlineEnabled(on) {
