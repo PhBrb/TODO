@@ -64,9 +64,9 @@ AppUI.wheels.importance = mountWheel("importance-wheel", IMPORTANCE_OPTIONS, "3"
 // task input and the wheel row.
 AppUI.createFun = false;
 {
-  const funRow = document.getElementById("fun-row");
-  if (funRow) {
-    funRow.appendChild(createFieldToggle(false, (on) => { AppUI.createFun = on; }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals"));
+  const funField = document.getElementById("fun-field");
+  if (funField) {
+    funField.appendChild(createFieldToggle(false, (on) => { AppUI.createFun = on; }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals"));
   }
 }
 AppUI.wheels.diff = mountWheel("difficulty-wheel", DIFFICULTY_OPTIONS, "easy", "Difficulty");
