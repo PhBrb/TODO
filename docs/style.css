@@ -488,7 +488,9 @@ body.actions-hidden .subtask-add { display: none; }
 #boost-bar-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #f2a900, #e08e00);
+  /* more golden, close to the goal-1 look of the daily/weekly bars */
+  background: linear-gradient(90deg, #f7c04a, #f2a900 60%, #ffd700);
+  box-shadow: 0 0 6px 1px rgba(255, 215, 0, 0.45);
   transition: width 1s linear;
 }
 
