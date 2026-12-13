@@ -235,6 +235,15 @@ function checkRecurringTasks() {
         if (hadBonus !== task.bonus) changed = true;
         changed = true;
       }
+    } else if (task.deadline && task.deadline <= now && task.deadlineEnabled !== false) {
+      // Not completed before the deadline: the repeat/reset schedule still moves
+      // on, so roll the deadline to the next occurrence instead of staying
+      // stuck on "overdue" forever.
+      const next = nextDeadlineFor(task, now);
+      if (next !== null && Number.isFinite(next) && next > task.deadline) {
+        task.deadline = next;
+        changed = true;
+      }
     }
     if (streakHasFailed(task, now)) {
       if (state.streakFreezes > 0) {
