@@ -54,7 +54,6 @@
         <div class="task-tabs" id="task-tabs">
           <button type="button" data-tab="highlight" class="active">Highlight</button>
           <button type="button" data-tab="todo">Todo</button>
-          <button type="button" data-tab="backlog">Backlog</button>
           <button type="button" data-tab="fun">Fun</button>
           <button id="toggle-actions-btn" type="button" aria-label="Show edit and delete buttons" aria-pressed="false"><span data-icon="pencil"></span></button>
         </div>
@@ -68,8 +67,13 @@
           </div>
           <div class="form-row form-row-labeled">
             <div class="labeled-field">
-              <span class="field-label">Type</span>
-              <div id="list-wheel"></div>
+              <span class="field-label">Importance</span>
+              <div id="importance-wheel"></div>
+            </div>
+            <div class="labeled-field">
+              <label class="field-label" style="display:flex;gap:6px;align-items:center;cursor:pointer">
+                <input type="checkbox" id="fun-check"> <span data-icon="party"></span> Fun
+              </label>
             </div>
             <div class="labeled-field">
               <span class="field-label">Difficulty</span>

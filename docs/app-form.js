@@ -1,6 +1,6 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
-import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, LIST_OPTIONS, REPEAT_OPTIONS, WEEKDAY_CHECKBOXES, createDueAtWheels, createFieldToggle, createWheel, deadlineInputValue, isRepeatingRepeat, labeledField, readScheduleValues } from "./app-util.js";
+import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, WEEKDAY_CHECKBOXES, createDueAtWheels, createFieldToggle, createWheel, deadlineInputValue, isRepeatingRepeat, labeledField, readScheduleValues } from "./app-util.js";
 import { ICONS } from "./game-icons.js";
 
 const W = AppUI.wheels;
@@ -337,8 +337,8 @@ function buildRuleSection({ label, rule, enabled = true, onKind = null, compact 
 }
 
 function updateCreateFormMode() {
-  if (!W.list || !W.diff || !W.repeat || !W.timeLimit) return;
-  const isNonTask = W.list.value === "fun" || W.list.value === "group";
+  if (!W.importance || !W.diff || !W.repeat || !W.timeLimit) return;
+  const isNonTask = AppUI.els.funCheck && AppUI.els.funCheck.checked; // fun tasks keep fixed rewards
   W.diff.disabled = isNonTask;
   W.repeat.disabled = isNonTask;
   W.timeLimit.disabled = isNonTask;
@@ -486,7 +486,7 @@ function initForm() {
     e.preventDefault();
     const title = AppUI.els.taskInput.value.trim();
     if (!title) return;
-    const isNonTask = W.list.value === "fun" || W.list.value === "group";
+    const isNonTask = AppUI.els.funCheck && AppUI.els.funCheck.checked;
     const repeat = isNonTask ? "none" : W.repeat.value;
     const values = AppUI.scheduleControls ? readScheduleValues(AppUI.scheduleControls.read) : {};
     if (AppUI.dueAtWheelsControls) {
@@ -498,7 +498,8 @@ function initForm() {
       isNonTask ? null : W.diff.value,
       repeat,
       values.deadline || "",
-      W.list.value,
+      Number(W.importance.value) || 0,
+      isNonTask,
       isNonTask ? 0 : W.timeLimit.read()
     );
     if (isRepeatingRepeat(repeat)) {

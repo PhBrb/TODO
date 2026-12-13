@@ -158,7 +158,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 views.setTextViewTextSize(ROW_IDS[i], TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * scale)
                 views.setViewPadding(ROW_WRAP_IDS[i], 0, gapTopPx, 0, 0)
                 views.setViewPadding(ROW_IDS[i], padStartPx, padTopPx, padEndPx, padBottomPx)
-                if (obj.optString("list", "") == "fun") {
+                if (obj.optBoolean("fun", false)) {
                     // Fun tasks get the 6-band rainbow stripe (like the web app's .task.fun
                     // gradient). The stripe is an ImageView with android:src, so swap the
                     // src via setImageViewBitmap; fitXY stretches the 1x6 bitmap into bands.

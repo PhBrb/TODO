@@ -441,9 +441,9 @@ function groupNode(task, chainInfo = null, chainVis = null) {
 function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
   if (task.list === "group") return groupNode(task, chainInfo, chainVis);
   const li = document.createElement("li");
-  li.className = "task diff-" + (task.difficulty || "fun") + (task.list === "fun" ? " fun" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
+  li.className = "task diff-" + (task.difficulty || "fun") + (task.fun ? " fun" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
   li.dataset.id = task.id;
-  li.title = task.list === "fun" ? "Fun task" : "Difficulty: " + task.difficulty.replace("_", " ");
+  li.title = task.fun ? "Fun task" : "Difficulty: " + task.difficulty.replace("_", " ");
   const liColor = chainInfo ? chainInfo.branchDots.get(task.id) : null;
   if (liColor && chainUi && (chainUi.inlineLink || chainUi.zigzagAbove)) {
     li.appendChild(chainDot("chain-corner-dot", liColor));
@@ -489,7 +489,8 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
 
 function tasksForTab() {
   if (AppUI.activeTab === "highlight") return Game.highlightTasks().filter((t) => !t.groupId);
-  return Game.state.tasks.filter((t) => !t.groupId && ((t.list || "todo") === AppUI.activeTab || t.list === "group"));
+  if (AppUI.activeTab === "fun") return Game.state.tasks.filter((t) => !t.groupId && t.fun === true);
+  return Game.state.tasks.filter((t) => !t.groupId && !t.fun); // todo tab also shows group headers
 }
 
 let prevDailyReached = null;

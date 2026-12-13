@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.86.16";
+const VERSION = "0.87.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 const REMINDER_HOUR = 20;
@@ -8,7 +8,7 @@ const REMINDER_HOUR = 20;
 const BACKUP_REMINDER_MS = 30 * 86400000;
 const BACKUP_TASK_TITLE = "create a backup";
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const TIME_BONUS_COINS = { too_easy: 0, easy: 5, medium: 10, hard: 20 };
 
@@ -119,7 +119,9 @@ const REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"]
 
 const CUSTOM_REPEAT_DEFAULT_MS = 86400000;
 
-const TASK_LISTS = ["todo", "backlog", "fun", "group"];
+// Only "todo" and "group" remain as list values; importance (0-10) and the fun
+// flag replaced the old todo/backlog/fun selector.
+const TASK_LISTS = ["todo", "group"];
 
 const FUN_TASK_COINS = 5;
 

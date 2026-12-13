@@ -45,6 +45,7 @@ export const AppUI = {
     infoContent: $("info-content"),
     dayStartSelect: $("day-start-select"),
     roomEnabledCheck: $("room-enabled-check"),
+    funCheck: $("fun-check"),
     notifSettingsLink: $("settings-notifications-link"),
     autoCleanCheck: $("auto-clean-check"),
     exportBtn: $("export-btn"),
