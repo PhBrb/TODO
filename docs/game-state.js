@@ -226,23 +226,33 @@ function migrateState(raw) {
   const ownedIds = ownedItemIds(raw);
   const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
   // schema 5: groups used to be tasks with list === "group"; move them into
-  // their own collection and keep the shared id counter above all ids.
-  const rawGroups = Array.isArray(raw.groups)
-    ? raw.groups
-    : rawTasks.filter((t) => isRecord(t) && t.list === "group");
+  // their own collection (merging raw.groups with legacy group tasks, deduped
+  // by id) and keep the shared id counter above all ids.
+  const legacyGroupTasks = rawTasks.filter((t) => isRecord(t) && t.list === "group");
+  const rawGroups = [...(Array.isArray(raw.groups) ? raw.groups : []), ...legacyGroupTasks];
   const tasks = rawTasks
     .filter((t) => !(isRecord(t) && t.list === "group"))
     .map(migrateTask)
     .filter(Boolean);
+  const seenGroupIds = new Set();
   let nextGroupId = tasks.reduce((m, t) => Math.max(m, t.id), 0) + 1;
-  const groups = rawGroups.filter(isRecord).map((g) => {
-    const id = num(g.id, 0);
-    return {
-      id: Number.isInteger(id) && id > 0 ? id : nextGroupId++,
-      title: str(g.title, "Group"),
-      createdAt: num(g.createdAt, Date.now()),
-    };
-  });
+  const freshGroupId = () => {
+    while (seenGroupIds.has(nextGroupId)) nextGroupId++;
+    return nextGroupId++;
+  };
+  const groups = [];
+  for (const g of rawGroups.filter(isRecord)) {
+    const rawId = num(g.id, 0);
+    if (Number.isInteger(rawId) && rawId > 0 && seenGroupIds.has(rawId)) continue; // duplicate record: keep the first
+    const id = Number.isInteger(rawId) && rawId > 0 ? rawId : freshGroupId();
+    seenGroupIds.add(id);
+    groups.push({ id, title: str(g.title, "Group"), createdAt: num(g.createdAt, Date.now()) });
+  }
+  // drop groupId references that point at no existing group (orphaned members
+  // would otherwise be invisible in every tab)
+  for (const t of tasks) {
+    if (t.groupId !== null && !seenGroupIds.has(t.groupId)) t.groupId = null;
+  }
   const allIds = [...tasks.map((t) => t.id), ...groups.map((g) => g.id)];
   return {
     coins: num(raw.coins, 0),
