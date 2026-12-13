@@ -854,6 +854,15 @@ body.actions-hidden .subtask-add { display: none; }
 }
 
 .confirm-message { margin: 0 0 14px; font-size: 0.9rem; }
+.confirm-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  border: 1px solid #ddd8f0;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
 
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 

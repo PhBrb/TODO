@@ -48,11 +48,14 @@ function finishDrag(ev) {
   if (!target) return;
   if (target.kind === "add-group") {
     if (drag.kind !== "task") return;
-    const name = promptGroupName();
-    if (name === null) return;
-    const gid = createGroup(name);
-    AppUI.activeTab = "group:" + gid; // set before the move so its render shows the new tab
-    moveTaskIntoGroup(drag.task.id, gid);
+    const task = drag.task;
+    // promptGroupName is async (in-app dialog); create the group when answered.
+    promptGroupName().then((name) => {
+      if (name === null) return;
+      const gid = createGroup(name);
+      AppUI.activeTab = "group:" + gid; // set before the move so its render shows the new tab
+      moveTaskIntoGroup(task.id, gid);
+    });
     return;
   }
   if (drag.kind === "subtask") {

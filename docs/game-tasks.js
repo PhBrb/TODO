@@ -359,6 +359,7 @@ function createGroup(title) {
   return id;
 }
 
+
 function moveTaskIntoGroup(taskId, groupId) {
   const task = state.tasks.find((t) => t.id === taskId);
   const group = state.tasks.find((t) => t.id === groupId);

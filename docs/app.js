@@ -48,7 +48,7 @@ AppUI.els.resetBtn.addEventListener("click", () => {
   render();
 });
 
-AppUI.els.tabsEl.addEventListener("click", (e) => {
+AppUI.els.tabsEl.addEventListener("click", async (e) => {
   // Delete x on a group tab (visible in edit mode).
   const del = e.target.closest("[data-del-group]");
   if (del) {
@@ -61,7 +61,7 @@ AppUI.els.tabsEl.addEventListener("click", (e) => {
   const tab = btn.dataset.tab;
   if (tab === "add-group") {
     // "+" clicked (no drag): create an empty group with a new name.
-    const name = promptGroupName();
+    const name = await promptGroupName();
     if (name === null) return;
     const gid = createGroup(name);
     AppUI.activeTab = "group:" + gid;

@@ -401,7 +401,7 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
   li.className = "task diff-" + (task.difficulty || "fun") + (task.fun ? " fun" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
   li.dataset.id = task.id;
   li.style.setProperty("--imp-color", Game.importanceColor(task.importance));
-  li.title = "Importance " + (task.importance ?? 3) + " · " + (task.fun ? "Fun task" : "Difficulty: " + task.difficulty.replace("_", " "));
+  li.title = "Importance " + (task.importance ?? 3) + " · " + (task.fun ? "Fun task" : "Difficulty: " + String(task.difficulty || "fun").replace("_", " "));
   const liColor = chainInfo ? chainInfo.branchDots.get(task.id) : null;
   if (liColor && chainUi && (chainUi.inlineLink || chainUi.zigzagAbove)) {
     li.appendChild(chainDot("chain-corner-dot", liColor));
