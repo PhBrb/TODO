@@ -6,7 +6,8 @@ import { initOverlays, openWeekReview } from "./app-overlays.js";
 import { initInfoOverlay } from "./app-info.js";
 import { initActionsToggle, initUiSheet, setGlobalEditMode } from "./app-sheet.js";
 import { AppUI } from "./app-state.js";
-import { DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, createTimeLimitField, mountWheel } from "./app-util.js";
+import { DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, createFieldToggle, createTimeLimitField, mountWheel } from "./app-util.js";
+import { ICONS } from "./game-icons.js";
 import { DAILY_GOALS, VERSION } from "./game-constants.js";
 import { rolloverCheckpoints } from "./game-progression.js";
 import { reachedGoalCount } from "./game-rewards.js";
@@ -59,6 +60,15 @@ AppUI.els.tabsEl.addEventListener("click", (e) => {
 });
 
 AppUI.wheels.importance = mountWheel("importance-wheel", IMPORTANCE_OPTIONS, "3", "Importance", updateCreateFormMode);
+// Fun toggle as a regular field-toggle button, in its own row between the
+// task input and the wheel row.
+AppUI.createFun = false;
+{
+  const funRow = document.getElementById("fun-row");
+  if (funRow) {
+    funRow.appendChild(createFieldToggle(false, (on) => { AppUI.createFun = on; }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals"));
+  }
+}
 AppUI.wheels.diff = mountWheel("difficulty-wheel", DIFFICULTY_OPTIONS, "easy", "Difficulty");
 AppUI.wheels.repeat = mountWheel("repeat-wheel", REPEAT_OPTIONS, "none", "Repeat", updateCreateFormMode);
 AppUI.wheels.timeLimit = createTimeLimitField(0, { enabled: false, compact: false });

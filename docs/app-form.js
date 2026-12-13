@@ -338,7 +338,7 @@ function buildRuleSection({ label, rule, enabled = true, onKind = null, compact 
 
 function updateCreateFormMode() {
   if (!W.importance || !W.diff || !W.repeat || !W.timeLimit) return;
-  const isNonTask = AppUI.els.funCheck && AppUI.els.funCheck.checked; // fun tasks keep fixed rewards
+  const isNonTask = AppUI.createFun === true; // fun tasks keep fixed rewards
   W.diff.disabled = isNonTask;
   W.repeat.disabled = isNonTask;
   W.timeLimit.disabled = isNonTask;
@@ -486,7 +486,7 @@ function initForm() {
     e.preventDefault();
     const title = AppUI.els.taskInput.value.trim();
     if (!title) return;
-    const isNonTask = AppUI.els.funCheck && AppUI.els.funCheck.checked;
+    const isNonTask = AppUI.createFun === true;
     const repeat = isNonTask ? "none" : W.repeat.value;
     const values = AppUI.scheduleControls ? readScheduleValues(AppUI.scheduleControls.read) : {};
     if (AppUI.dueAtWheelsControls) {

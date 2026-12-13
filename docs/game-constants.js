@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.87.0";
+const VERSION = "0.87.1";
 const STORAGE_KEY = "todo-mwe-state";
 
 const REMINDER_HOUR = 20;
