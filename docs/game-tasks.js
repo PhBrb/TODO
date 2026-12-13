@@ -37,7 +37,7 @@ function highlightRating(task, now) {
 function highlightTasks() {
   const now = Date.now();
   const candidates = state.tasks
-    .filter((t) => !t.done)
+    .filter((t) => !t.done && !t.groupId) // grouped tasks live in their group tab, not in highlights
     .map((t) => ({ task: t, score: highlightRating(t, now), ignored: isIgnored(t, now) }))
     .sort((a, b) => b.score - a.score);
   // Pick up to HIGHLIGHT_COUNT chain heads, highest score first.
@@ -64,7 +64,7 @@ function highlightTasks() {
   let result = pick(candidates.filter((c) => !c.ignored));
   if (result.length === 0) result = pick(candidates.filter((c) => c.ignored));
   for (const p of state.tasks) {
-    if (p.pinned && !p.done && !result.includes(p)) result.push(p);
+    if (p.pinned && !p.done && !p.groupId && !result.includes(p)) result.push(p);
   }
   return result;
 }
