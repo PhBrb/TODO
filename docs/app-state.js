@@ -5,6 +5,7 @@ export const AppUI = {
     listEl: $("task-list"),
     tabsEl: $("task-tabs"),
     tabsScrollEl: $("task-tabs-scroll"),
+    tabsRowEl: $("task-tabs-row"),
     emptyHint: $("empty-hint"),
     coinBalanceEl: $("coin-balance"),
     gemBalanceEl: $("gem-balance"),

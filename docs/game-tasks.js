@@ -350,11 +350,31 @@ function createGroup(title) {
   return group.id;
 }
 
+// Chain links never cross group boundaries: moving a task (in or out of a
+// group) unlinks it and anything chained to it.
+function unlinkTaskChains(task) {
+  task.chainedAfter = 0;
+  for (const other of state.tasks) {
+    if (other.chainedAfter === task.id) other.chainedAfter = 0;
+  }
+}
+
 function moveTaskIntoGroup(taskId, groupId) {
   const task = state.tasks.find((t) => t.id === taskId);
   const group = state.groups.find((g) => g.id === groupId);
   if (!task || !group || task.groupId === groupId) return;
+  unlinkTaskChains(task);
   task.groupId = groupId;
+  saveState();
+  emitRender();
+}
+
+// Drop on the Todo tab: move the task out of its group.
+function removeTaskFromGroup(taskId) {
+  const task = state.tasks.find((t) => t.id === taskId);
+  if (!task || !task.groupId) return;
+  unlinkTaskChains(task);
+  task.groupId = null;
   saveState();
   emitRender();
 }
@@ -798,4 +818,4 @@ function editTask(id, updates) {
   emitRender();
 }
 
-export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, deleteGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };
+export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, deleteGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, removeTaskFromGroup, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };

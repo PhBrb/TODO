@@ -1397,17 +1397,26 @@ body.actions-hidden .subtask-add { display: none; }
   align-items: center;
 }
 
-/* The tab buttons scroll horizontally; the edit (pencil) button stays fixed
-   outside the scroll area. */
+/* The tab buttons scroll horizontally inside a block scroller with a
+   max-content inner row; the + and edit (pencil) buttons stay fixed outside
+   the scroll area. */
 .task-tabs-scroll {
-  display: flex;
-  gap: 6px;
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
 }
 .task-tabs-scroll::-webkit-scrollbar { display: none; }
+.task-tabs-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+}
 
 .task-tabs button {
   flex: 0 0 auto;
@@ -1445,8 +1454,8 @@ body.actions-hidden .subtask-add { display: none; }
 }
 body:not(.actions-hidden) .tab-group .group-del { display: inline-block; }
 
-#add-group-btn { font-size: 1rem; line-height: 1; padding: 6px 12px; }
-#add-group-btn.drop-target { outline: 2px solid var(--accent); }
+#add-group-btn { flex: 0 0 auto; font-size: 1rem; line-height: 1; padding: 6px 12px; }
+#add-group-btn.drop-target, .task-tabs-row button.drop-target { outline: 2px solid var(--accent); }
 
 .achievement {
   display: flex;

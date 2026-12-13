@@ -462,10 +462,9 @@ function tasksForTab() {
 // delete x in edit mode), then the "+" button. The edit (pencil) button sits
 // outside the scroll container in index.html.
 function renderTabs() {
-  const scroll = AppUI.els.tabsScrollEl || document.getElementById("task-tabs-scroll");
-  if (!scroll) return;
-  scroll.querySelectorAll(".tab-group").forEach((el) => el.remove());
-  const addBtn = document.getElementById("add-group-btn");
+  const row = AppUI.els.tabsRowEl || document.getElementById("task-tabs-row");
+  if (!row) return;
+  row.querySelectorAll(".tab-group").forEach((el) => el.remove());
   const groups = [...Game.state.groups]
     .sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
   if (AppUI.activeTab.startsWith("group:")) {
@@ -479,7 +478,7 @@ function renderTabs() {
     b.type = "button";
     b.dataset.tab = "group:" + g.id;
     b.textContent = g.title;
-    b.title = "Group: " + g.title;
+    b.title = "Group: " + g.title + " - drag a task here to move it into this group";
     const del = document.createElement("button");
     del.type = "button";
     del.className = "group-del";
@@ -489,9 +488,9 @@ function renderTabs() {
     del.setAttribute("aria-label", "Delete group " + g.title);
     wrap.appendChild(b);
     wrap.appendChild(del);
-    scroll.insertBefore(wrap, addBtn);
+    row.appendChild(wrap);
   }
-  for (const b of scroll.querySelectorAll("button[data-tab]")) {
+  for (const b of row.querySelectorAll("button[data-tab]")) {
     b.classList.toggle("active", b.dataset.tab === AppUI.activeTab);
   }
 }

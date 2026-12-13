@@ -1,7 +1,7 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
 import { state } from "./game-state.js";
-import { chainSubtask, chainTask, createGroup, moveTaskIntoGroup } from "./game-tasks.js";
+import { chainSubtask, chainTask, createGroup, moveTaskIntoGroup, removeTaskFromGroup } from "./game-tasks.js";
 import { promptGroupName } from "./app-util.js";
 
 const D = AppUI.drag;
@@ -24,8 +24,16 @@ function clearDropHighlights() {
 
 function dropTargetAt(dropEl, drag) {
   if (!dropEl || !dropEl.closest) return null;
-  // The "+" tab button: dropping a task here creates a new group for it.
+  // Tab-row drop targets: "+" creates a new group for the task, a group tab
+  // moves the task into that group, the Todo tab ungroups it.
   if (dropEl.closest("#add-group-btn")) return { kind: "add-group" };
+  const tabBtn = dropEl.closest(".task-tabs-row button[data-tab]");
+  if (tabBtn) {
+    const tab = tabBtn.dataset.tab;
+    if (tab.startsWith("group:")) return { kind: "group-tab", id: Number(tab.slice("group:".length)) };
+    if (tab === "todo") return { kind: "ungroup" };
+    return null; // highlight/fun tabs are not drop targets
+  }
   if (drag.kind === "subtask") {
     const subRow = dropEl.closest(".subtask");
     if (subRow && subRow.dataset.parentId === String(drag.parent.id)) {
@@ -56,6 +64,14 @@ function finishDrag(ev) {
       AppUI.activeTab = "group:" + gid; // set before the move so its render shows the new tab
       moveTaskIntoGroup(task.id, gid);
     });
+    return;
+  }
+  if (target.kind === "group-tab") {
+    if (drag.kind === "task") moveTaskIntoGroup(drag.task.id, target.id);
+    return;
+  }
+  if (target.kind === "ungroup") {
+    if (drag.kind === "task") removeTaskFromGroup(drag.task.id);
     return;
   }
   if (drag.kind === "subtask") {
@@ -118,9 +134,11 @@ function createHoldSession(li, e, onDragStart) {
       ? null
       : target.kind === "add-group"
         ? dropEl.closest("#add-group-btn")
-        : target.kind === "subtask"
-          ? dropEl.closest(".subtask")
-          : dropEl.closest(".task");
+        : target.kind === "group-tab" || target.kind === "ungroup"
+          ? dropEl.closest(".task-tabs-row button[data-tab]")
+          : target.kind === "subtask"
+            ? dropEl.closest(".subtask")
+            : dropEl.closest(".task");
     if (targetRow && targetRow !== li) targetRow.classList.add("drop-target");
   };
 
