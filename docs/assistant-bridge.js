@@ -1,5 +1,6 @@
 import { addTask, highlightTasks, sortHighlights } from "./game-tasks.js";
 import { exportState } from "./game-state.js";
+import { importanceColor } from "./game-constants.js";
 import { ICONS } from "./game-icons.js";
 
 function createTestTask() {
@@ -26,7 +27,7 @@ function mirrorStateToNative(stateJson) {
   if (!plugin) return;
   try {
     const widget = JSON.stringify(
-      sortHighlights(highlightTasks()).slice(0, WIDGET_MAX_ITEMS).map((t) => ({ title: t.title, difficulty: t.difficulty ?? null, fun: t.fun === true, importance: t.importance ?? null }))
+      sortHighlights(highlightTasks()).slice(0, WIDGET_MAX_ITEMS).map((t) => ({ title: t.title, difficulty: t.difficulty ?? null, fun: t.fun === true, importance: t.importance ?? null, impColor: importanceColor(t.importance ?? 3) }))
     );
     plugin.mirrorState({ state: stateJson, widget });
   } catch {

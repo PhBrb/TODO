@@ -399,7 +399,8 @@ function groupNode(task, chainInfo = null, chainVis = null) {
   const li = document.createElement("li");
   li.className = "task group";
   li.dataset.id = task.id;
-  li.title = "Group";
+  li.style.setProperty("--imp-color", Game.importanceColor(task.importance));
+  li.title = "Group · importance " + (task.importance ?? 3);
   const editingThisTask = E.taskId === task.id && E.pending && E.pending.kind === "task"
     || (E.pending && E.pending.kind === "restore" && E.pending.taskId === task.id);
   const body = document.createElement("div");
@@ -443,7 +444,8 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
   const li = document.createElement("li");
   li.className = "task diff-" + (task.difficulty || "fun") + (task.fun ? " fun" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
   li.dataset.id = task.id;
-  li.title = task.fun ? "Fun task" : "Difficulty: " + task.difficulty.replace("_", " ");
+  li.style.setProperty("--imp-color", Game.importanceColor(task.importance));
+  li.title = "Importance " + (task.importance ?? 3) + " · " + (task.fun ? "Fun task" : "Difficulty: " + task.difficulty.replace("_", " "));
   const liColor = chainInfo ? chainInfo.branchDots.get(task.id) : null;
   if (liColor && chainUi && (chainUi.inlineLink || chainUi.zigzagAbove)) {
     li.appendChild(chainDot("chain-corner-dot", liColor));
