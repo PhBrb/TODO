@@ -347,6 +347,18 @@ function enableTask(task) {
   emitRender();
 }
 
+// Groups are tasks with list === "group"; they show up as tabs in the tab row.
+function createGroup(title) {
+  const id = addTask(title || "New group", null, "none", null, 5, false, 0);
+  const group = state.tasks.find((t) => t.id === id);
+  group.list = "group";
+  group.difficulty = null;
+  group.bonus = false;
+  saveState();
+  emitRender();
+  return id;
+}
+
 function moveTaskIntoGroup(taskId, groupId) {
   const task = state.tasks.find((t) => t.id === taskId);
   const group = state.tasks.find((t) => t.id === groupId);
@@ -796,4 +808,4 @@ function editTask(id, updates) {
   emitRender();
 }
 
-export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };
+export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };

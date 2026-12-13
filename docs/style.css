@@ -275,22 +275,6 @@ body.actions-hidden .subtask-add { display: none; }
 .task-title { font-weight: 600; overflow-wrap: break-word; }
 .task-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
 
-.task.group { background: #efedfd; align-items: flex-start; }
-.task.group > .task-body { padding-top: 2px; }
-.group-children {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-  margin-right: -6px; /* extend slightly further right into the card padding */
-}
-
-/* Edit mode: the group's action icons sit at the top right, above the
-   children, so the children span the full card width. */
-body:not(.actions-hidden) .task.group { flex-wrap: wrap; }
-body:not(.actions-hidden) .task.group > .task-body { flex: 1 1 100%; min-width: 0; }
-body:not(.actions-hidden) .task.group > .task-actions { position: absolute; top: 9px; right: 12px; flex-direction: row; }
-
 .task::after {
   content: "";
   position: absolute;
@@ -1401,18 +1385,32 @@ body:not(.actions-hidden) .task.group > .task-actions { position: absolute; top:
   display: flex;
   gap: 6px;
   margin: 0 -4px 8px;
+  align-items: center;
 }
 
+/* The tab buttons scroll horizontally; the edit (pencil) button stays fixed
+   outside the scroll area. */
+.task-tabs-scroll {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.task-tabs-scroll::-webkit-scrollbar { display: none; }
+
 .task-tabs button {
-  flex: 1;
+  flex: 0 0 auto;
   border: 1px solid #ddd8f0;
   border-radius: 10px;
   background: #fff;
-  padding: 6px 4px;
+  padding: 6px 10px;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .task-tabs button.active {
@@ -1420,6 +1418,26 @@ body:not(.actions-hidden) .task.group > .task-actions { position: absolute; top:
   border-color: var(--accent);
   color: #fff;
 }
+
+/* Group tabs: name truncates, and in edit mode each shows a small delete x. */
+.tab-group { display: inline-flex; flex: 0 0 auto; align-items: stretch; }
+.tab-group > [data-tab] { max-width: 110px; overflow: hidden; text-overflow: ellipsis; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.tab-group .group-del {
+  display: none;
+  border: 1px solid #ddd8f0;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  background: #fff;
+  color: var(--muted);
+  padding: 6px 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+body:not(.actions-hidden) .tab-group .group-del { display: inline-block; }
+
+#add-group-btn { font-size: 1rem; line-height: 1; padding: 6px 12px; }
+#add-group-btn.drop-target { outline: 2px solid var(--accent); }
 
 .achievement {
   display: flex;

@@ -1,7 +1,8 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
 import { state } from "./game-state.js";
-import { chainSubtask, chainTask } from "./game-tasks.js";
+import { chainSubtask, chainTask, createGroup, moveTaskIntoGroup } from "./game-tasks.js";
+import { promptGroupName } from "./app-util.js";
 
 const D = AppUI.drag;
 
@@ -23,6 +24,8 @@ function clearDropHighlights() {
 
 function dropTargetAt(dropEl, drag) {
   if (!dropEl || !dropEl.closest) return null;
+  // The "+" tab button: dropping a task here creates a new group for it.
+  if (dropEl.closest("#add-group-btn")) return { kind: "add-group" };
   if (drag.kind === "subtask") {
     const subRow = dropEl.closest(".subtask");
     if (subRow && subRow.dataset.parentId === String(drag.parent.id)) {
@@ -43,20 +46,24 @@ function finishDrag(ev) {
   if (!ev) return;
   const target = dropTargetAt(document.elementFromPoint(ev.clientX, ev.clientY), drag);
   if (!target) return;
+  if (target.kind === "add-group") {
+    if (drag.kind !== "task") return;
+    const name = promptGroupName();
+    if (name === null) return;
+    const gid = createGroup(name);
+    AppUI.activeTab = "group:" + gid; // set before the move so its render shows the new tab
+    moveTaskIntoGroup(drag.task.id, gid);
+    return;
+  }
   if (drag.kind === "subtask") {
     Game.chainSubtask(drag.parent, drag.subtask, target.id);
   } else {
     const targetTask = state.tasks.find((t) => t.id === target.id);
-    if (targetTask && targetTask.list === "group") {
-      Game.moveTaskIntoGroup(drag.task.id, target.id);
-    } else if (targetTask && targetTask.groupId) {
-      if (drag.task.groupId === targetTask.groupId) {
-        Game.chainTask(drag.task, target.id); // link within the same group
-      } else {
-        Game.moveTaskIntoGroup(drag.task.id, targetTask.groupId); // joining via a member
-      }
-    } else if (drag.task.groupId) {
-      // a grouped task is not linked to tasks outside its group: no-op
+    if (!targetTask) return;
+    if (drag.task.groupId || targetTask.groupId) {
+      // Group membership is only changed via the "+" tab button; dragging can
+      // still chain tasks within the same group.
+      if (drag.task.groupId && drag.task.groupId === targetTask.groupId) Game.chainTask(drag.task, target.id);
     } else {
       Game.chainTask(drag.task, target.id);
     }
@@ -104,11 +111,13 @@ function createHoldSession(li, e, onDragStart) {
     const dropEl = document.elementFromPoint(ev.clientX, ev.clientY);
     if (!dropEl) return;
     const target = dropTargetAt(dropEl, D.active);
-    const targetRow = target && target.kind === "subtask"
-      ? dropEl.closest(".subtask")
-      : target
-        ? dropEl.closest(".task")
-        : null;
+    const targetRow = !target
+      ? null
+      : target.kind === "add-group"
+        ? dropEl.closest("#add-group-btn")
+        : target.kind === "subtask"
+          ? dropEl.closest(".subtask")
+          : dropEl.closest(".task");
     if (targetRow && targetRow !== li) targetRow.classList.add("drop-target");
   };
 

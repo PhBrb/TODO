@@ -395,52 +395,8 @@ document.addEventListener("click", (ev) => {
   if (changed) render();
 });
 
-function groupNode(task, chainInfo = null, chainVis = null) {
-  const li = document.createElement("li");
-  li.className = "task group";
-  li.dataset.id = task.id;
-  li.style.setProperty("--imp-color", Game.importanceColor(task.importance));
-  li.title = "Group · importance " + (task.importance ?? 3);
-  const editingThisTask = E.taskId === task.id && E.pending && E.pending.kind === "task"
-    || (E.pending && E.pending.kind === "restore" && E.pending.taskId === task.id);
-  const body = document.createElement("div");
-  body.className = "task-body";
-  const { node: title, input: titleInput } = taskTitleNode(task, editingThisTask, chainInfo);
-  body.appendChild(title);
-  if (editingThisTask) {
-    activateEdit(li, titleInput, E.pending.controls, E.pending.onSave);
-    body.appendChild(buildEditControlsRow());
-  }
-  const children = document.createElement("div");
-  children.className = "group-children";
-  const members = Game.state.tasks.filter((t) => t.groupId === task.id);
-  const ordered = chainOrdered(members, sortTasks(members));
-  let prevM = null;
-  for (const m of ordered) {
-    const v = chainVis && chainVis.get(m.id) ? chainVis.get(m.id) : { hidden: false, zigzagAbove: false, zigzagBelow: false };
-    if (v.hidden) continue;
-    const prevIsPred = prevM && prevM.id === m.chainedAfter;
-    const mChainUi = {
-      inlineLink: Boolean(m.chainedAfter) && !v.zigzagAbove && !prevIsPred,
-      zigzagAbove: v.zigzagAbove,
-      zigzagBelow: v.zigzagBelow,
-    };
-    if (!v.zigzagAbove && prevIsPred) {
-      children.appendChild(chainLinkNode("chain-link-row", () => Game.unchainTask(m)));
-    }
-    children.appendChild(taskNode(m, chainInfo, mChainUi, chainVis));
-    prevM = m;
-  }
-  body.appendChild(children);
-  li.appendChild(body);
-  const { actions, startWrap } = taskActionsNode(task);
-  if (startWrap) li.appendChild(startWrap);
-  li.appendChild(actions);
-  return li;
-}
-
 function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
-  if (task.list === "group") return groupNode(task, chainInfo, chainVis);
+  // Groups are not list rows anymore - they live in the tab row (renderTabs).
   const li = document.createElement("li");
   li.className = "task diff-" + (task.difficulty || "fun") + (task.fun ? " fun" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
   li.dataset.id = task.id;
@@ -490,9 +446,52 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
 }
 
 function tasksForTab() {
-  if (AppUI.activeTab === "highlight") return Game.highlightTasks().filter((t) => !t.groupId);
-  if (AppUI.activeTab === "fun") return Game.state.tasks.filter((t) => !t.groupId && t.fun === true);
-  return Game.state.tasks.filter((t) => !t.groupId && !t.fun); // todo tab also shows group headers
+  if (AppUI.activeTab === "highlight") return Game.highlightTasks().filter((t) => !t.groupId && t.list !== "group");
+  if (AppUI.activeTab === "fun") return Game.state.tasks.filter((t) => !t.groupId && t.list !== "group" && t.fun === true);
+  if (AppUI.activeTab.startsWith("group:")) {
+    const gid = Number(AppUI.activeTab.slice("group:".length));
+    return Game.state.tasks.filter((t) => t.groupId === gid);
+  }
+  return Game.state.tasks.filter((t) => !t.groupId && t.list !== "group" && !t.fun);
+}
+
+// Rebuild the tab row: Highlight / Todo / Fun, one tab per group (with a
+// delete x in edit mode), then the "+" button. The edit (pencil) button sits
+// outside the scroll container in index.html.
+function renderTabs() {
+  const scroll = AppUI.els.tabsScrollEl || document.getElementById("task-tabs-scroll");
+  if (!scroll) return;
+  scroll.querySelectorAll(".tab-group").forEach((el) => el.remove());
+  const addBtn = document.getElementById("add-group-btn");
+  const groups = Game.state.tasks
+    .filter((t) => t.list === "group")
+    .sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
+  if (AppUI.activeTab.startsWith("group:")) {
+    const gid = Number(AppUI.activeTab.slice("group:".length));
+    if (!groups.some((g) => g.id === gid)) AppUI.activeTab = "todo";
+  }
+  for (const g of groups) {
+    const wrap = document.createElement("span");
+    wrap.className = "tab-group";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.tab = "group:" + g.id;
+    b.textContent = g.title;
+    b.title = "Group: " + g.title;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "group-del";
+    del.dataset.delGroup = String(g.id);
+    del.textContent = "×";
+    del.title = "Delete group";
+    del.setAttribute("aria-label", "Delete group " + g.title);
+    wrap.appendChild(b);
+    wrap.appendChild(del);
+    scroll.insertBefore(wrap, addBtn);
+  }
+  for (const b of scroll.querySelectorAll("button[data-tab]")) {
+    b.classList.toggle("active", b.dataset.tab === AppUI.activeTab);
+  }
 }
 
 let prevDailyReached = null;
@@ -570,6 +569,7 @@ function renderProgress() {
 }
 
 let render = function () {
+  renderTabs();
   const visible = tasksForTab();
   const base = AppUI.activeTab === "highlight" ? Game.sortHighlights(visible) : sortTasks(visible);
   const sorted = chainOrdered(visible, base);
@@ -702,4 +702,4 @@ function updateLiveClocks() {
 
 }
 
-export { deleteTaskWithConfirm, render, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
+export { deleteTaskWithConfirm, render, renderTabs, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
