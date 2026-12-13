@@ -481,16 +481,19 @@ body.actions-hidden .subtask-add { display: none; }
   border: none;
   border-radius: 0;
   background: rgba(0, 0, 0, 0.08);
-  overflow: hidden;
+  /* visible, not hidden: the golden glow must not be clipped, otherwise the
+     3px bar looks much darker than the (taller) golden goal bars */
+  overflow: visible;
   pointer-events: none;
 }
 
 #boost-bar-fill {
   height: 100%;
   width: 100%;
-  /* more golden, close to the goal-1 look of the daily/weekly bars */
+  /* golden like the goal-1 daily/weekly bars, glow slightly softer so the
+     boost bar stays a bit below their brightness */
   background: linear-gradient(90deg, #f7c04a, #f2a900 60%, #ffd700);
-  box-shadow: 0 0 6px 1px rgba(255, 215, 0, 0.45);
+  box-shadow: 0 0 5px 1px rgba(242, 169, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.5);
   transition: width 1s linear;
 }
 
