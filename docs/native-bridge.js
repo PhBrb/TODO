@@ -57,15 +57,36 @@ function nextOccurrence(hour) {
   return at;
 }
 
+// Ask for notification permission (Android: POST_NOTIFICATIONS). Called
+// once at app start; resolves true only when granted. Failures are logged,
+// not swallowed silently.
+async function ensureNotificationPermission() {
+  if (!isNative()) return false;
+  const notifications = await loadNotifications();
+  if (!notifications) {
+    console.warn("[notifications] plugin unavailable (not native or import failed)");
+    return false;
+  }
+  try {
+    const current = await notifications.checkPermissions();
+    if (current?.display === "granted") return true;
+    const requested = await notifications.requestPermissions();
+    if (requested?.display !== "granted") {
+      console.warn("[notifications] permission not granted:", JSON.stringify(requested));
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn("[notifications] permission request failed:", e);
+    return false;
+  }
+}
+
 async function syncDailyReminder({ streak = 0, dailyCompleted = 0, dailyGoal = 0 } = {}) {
+  if (!(await ensureNotificationPermission())) return;
   const notifications = await loadNotifications();
   if (!notifications) return;
   try {
-    const current = await notifications.checkPermissions();
-    if (current?.display !== "granted") {
-      const requested = await notifications.requestPermissions();
-      if (requested?.display !== "granted") return;
-    }
     await notifications.cancel({ notifications: [{ id: REMINDER_NOTIFICATION_ID }] });
     const goalText = dailyGoal > 0
       ? `Today: ${Math.min(dailyCompleted, dailyGoal)}/${dailyGoal} tasks done`
@@ -100,4 +121,4 @@ async function exportBackupFile(json, filename) {
   }
 }
 
-export { exportBackupFile, hapticImpact, hapticNotification, isNative, syncDailyReminder };
+export { ensureNotificationPermission, exportBackupFile, hapticImpact, hapticNotification, isNative, syncDailyReminder };
