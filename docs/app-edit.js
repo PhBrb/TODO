@@ -184,7 +184,12 @@ function buildEditSelectors(task, importance, funToggle, diff, rep, scheduleArea
   // bigger - exactly like the create form's fun button.
   const funRow = document.createElement("div");
   funRow.className = "form-row edit-fun-row";
-  funRow.appendChild(labeledField("Fun", [funToggle]));
+  // Bare labeled-field without a text label, exactly like the create form's
+  // #fun-field, so no "Fun" caption sits above the button.
+  const funField = document.createElement("div");
+  funField.className = "labeled-field";
+  funField.appendChild(funToggle);
+  funRow.appendChild(funField);
   const mainRow = document.createElement("div");
   mainRow.className = "edit-selectors-row";
   mainRow.appendChild(labeledField("Importance", [importance.el]));
