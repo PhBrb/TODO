@@ -490,10 +490,10 @@ body.actions-hidden .subtask-add { display: none; }
 #boost-bar-fill {
   height: 100%;
   width: 100%;
-  /* golden like the goal-1 daily/weekly bars, glow slightly softer so the
-     boost bar stays a bit below their brightness */
-  background: linear-gradient(90deg, #f7c04a, #f2a900 60%, #ffd700);
-  box-shadow: 0 0 5px 1px rgba(242, 169, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  /* clean bright gold (the amber #f2a900 mid-stop read as dirty on a 3px
+     bar); still a bit below the goal-1 bars' deep #ffd700 */
+  background: linear-gradient(90deg, #ffe082, #ffd54f 60%, #fff59d);
+  box-shadow: 0 0 5px 1px rgba(255, 213, 79, 0.55);
   transition: width 1s linear;
 }
 
