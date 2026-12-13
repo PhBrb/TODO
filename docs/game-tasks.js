@@ -93,7 +93,7 @@ function addTask(title, difficulty, repeat, deadlineInput, importance = 3, fun =
     list: taskList,
     importance: Math.min(10, Math.max(0, Math.round(Number(importance) || 0))),
     fun: isFun,
-    difficulty: isNonTask ? null : difficulty,
+    difficulty: difficulty || null, // fun tasks may carry a difficulty (fixed reward stays)
     repeat: isNonTask ? "none" : repeat,
     done: false,
     createdAt: Date.now(),

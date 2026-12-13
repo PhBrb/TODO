@@ -338,8 +338,7 @@ function buildRuleSection({ label, rule, enabled = true, onKind = null, compact 
 
 function updateCreateFormMode() {
   if (!W.importance || !W.diff || !W.repeat || !W.timeLimit) return;
-  const isNonTask = AppUI.createFun === true; // fun tasks keep fixed rewards
-  W.diff.disabled = isNonTask;
+  const isNonTask = AppUI.createFun === true; // fun tasks keep fixed rewards (no repeat/time limit), but difficulty stays editable
   W.repeat.disabled = isNonTask;
   W.timeLimit.disabled = isNonTask;
   const repeat = isNonTask ? "none" : W.repeat.value;
@@ -495,7 +494,7 @@ function initForm() {
     }
     const taskId = Game.addTask(
       title,
-      isNonTask ? null : W.diff.value,
+      W.diff.value,
       repeat,
       values.deadline || "",
       Number(W.importance.value) || 0,

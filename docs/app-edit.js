@@ -357,7 +357,7 @@ function syncEditDueAtLabel(scheduleArea) {
 
 function updateEditWheelsEnabled(task, edit) {
   const isFun = edit.funOn || task.list === "group";
-  edit.diff.disabled = isFun || task.subtasks.length > 0;
+  edit.diff.disabled = task.subtasks.length > 0; // chains derive difficulty from their subtasks; fun tasks may set it
   edit.rep.disabled = isFun;
   edit.diff.el.title = task.subtasks.length > 0
     ? "Difficulty is derived from the most difficult sub-task"
@@ -409,7 +409,7 @@ function saveEditRow(task, edit) {
     if (scheduleArea.resetSection) updates.resetRule = scheduleArea.resetSection.read();
     if (repeat === "weekly" && scheduleArea.ignoreSection) updates.ignoreRule = scheduleArea.ignoreSection.read();
   }
-  if (!isFun) updates.difficulty = diff.value;
+  updates.difficulty = diff.value; // fun tasks may carry a difficulty (reward stays fixed)
   clearEditing();
   Game.editTask(task.id, updates);
 }
