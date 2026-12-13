@@ -68,4 +68,16 @@ function vibrateShort(ms = 60) {
   hapticNotification("Success");
 }
 
-export { animateBalance, balanceAnim, displayNextToast, renderBalances, showToast, toastQueue, toastTimer, vibrateForReward, vibrateShort };
+// Little party burst at a fun toggle button when it is switched on (shared by
+// the create form and the edit form).
+function funToggleCelebration(btn) {
+  if (window.Confetti && btn) {
+    Confetti.burstAt(Confetti.originOf(btn), 14, {
+      colors: ["#FF5F6D", "#FFC371", "#F9F871", "#7BED9F", "#70A1FF", "#E056FD"],
+      sizePx: 4, vyMin: -280, vyMax: -120, vx: 120, spin: 420, gravity: 700, lifetimeMs: 800,
+    });
+  }
+  vibrateShort(60);
+}
+
+export { animateBalance, balanceAnim, displayNextToast, funToggleCelebration, renderBalances, showToast, toastQueue, toastTimer, vibrateForReward, vibrateShort };

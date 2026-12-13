@@ -2,7 +2,7 @@ import * as Game from "./game.js";
 import { buildRuleSection, buildScheduleControls, scheduleShowsTimeOfDay } from "./app-form.js";
 import { AppUI } from "./app-state.js";
 import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, buildSelect, createDueAtWheels, createFieldToggle, createTimeLimitField, createWheel, labeledField, readScheduleValues, scheduleValuesFromTask } from "./app-util.js";
-import { showToast } from "./app-ui.js";
+import { funToggleCelebration, showToast } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { ICONS } from "./game-icons.js";
 
@@ -180,13 +180,13 @@ function promptDifficultyRating(task) {
 function buildEditSelectors(task, importance, funToggle, diff, rep, scheduleArea, timeLimit) {
   const selectors = document.createElement("div");
   selectors.className = "edit-selectors";
+  // Fun toggle gets its own row above the selector row, left-aligned and
+  // bigger - exactly like the create form's fun button.
+  const funRow = document.createElement("div");
+  funRow.className = "form-row edit-fun-row";
+  funRow.appendChild(labeledField("Fun", [funToggle]));
   const mainRow = document.createElement("div");
   mainRow.className = "edit-selectors-row";
-  // Fun toggle sits at the left of the row and hugs its content width,
-  // matching the create form's fun button placement.
-  const funField = labeledField("Fun", [funToggle]);
-  funField.style.flex = "0 0 auto";
-  mainRow.appendChild(funField);
   mainRow.appendChild(labeledField("Importance", [importance.el]));
   mainRow.appendChild(labeledField("Difficulty", [diff.el]));
   mainRow.appendChild(labeledField("Repeat", [rep.el]));
@@ -196,6 +196,7 @@ function buildEditSelectors(task, importance, funToggle, diff, rep, scheduleArea
   const timeLimitRow = document.createElement("div");
   timeLimitRow.className = "edit-selectors-row";
   timeLimitRow.appendChild(timeLimit.el);
+  selectors.appendChild(funRow);
   selectors.appendChild(mainRow);
   selectors.appendChild(scheduleArea.scheduleWrap);
   selectors.appendChild(timeRow);
@@ -453,6 +454,7 @@ function openEditRow(task) {
   };
   edit.funToggle = createFieldToggle(edit.funOn, (on) => {
     edit.funOn = on;
+    if (on) funToggleCelebration(edit.funToggle); // same party burst as the create form
     onChange();
   }, ICONS.party + " Fun", "Toggle fun task (fixed reward, not counted toward goals)");
   edit.rep = createWheel(REPEAT_OPTIONS, task.repeat, "Repeat", onChange, true);

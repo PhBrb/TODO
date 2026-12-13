@@ -1,7 +1,7 @@
 import { initForm, updateCreateFormMode } from "./app-form.js";
 import { render, spawnBoostSparkle, spawnGoalSparkles, updateLiveClocks } from "./app-list.js";
 import { promptDifficultyRating } from "./app-edit.js";
-import { showToast, vibrateShort } from "./app-ui.js";
+import { funToggleCelebration, showToast } from "./app-ui.js";
 import { initOverlays, openWeekReview } from "./app-overlays.js";
 import { initInfoOverlay } from "./app-info.js";
 import { initActionsToggle, initUiSheet, setGlobalEditMode } from "./app-sheet.js";
@@ -69,16 +69,7 @@ AppUI.createFun = false;
     const funBtn = createFieldToggle(false, (on) => {
       AppUI.createFun = on;
       updateCreateFormMode(); // gray/ungray repeat + time limit immediately
-      if (on) {
-        // Little party burst at the button when fun is enabled.
-        if (window.Confetti) {
-          Confetti.burstAt(Confetti.originOf(funBtn), 14, {
-            colors: ["#FF5F6D", "#FFC371", "#F9F871", "#7BED9F", "#70A1FF", "#E056FD"],
-            sizePx: 4, vyMin: -280, vyMax: -120, vx: 120, spin: 420, gravity: 700, lifetimeMs: 800,
-          });
-        }
-        vibrateShort(60);
-      }
+      if (on) funToggleCelebration(funBtn); // party burst at the button + short vibration
     }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals");
     funField.appendChild(funBtn);
   }

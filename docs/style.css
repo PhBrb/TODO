@@ -932,13 +932,14 @@ body:not(.actions-hidden) .task.group > .task-actions { position: absolute; top:
 
 .form-row-labeled { align-items: flex-start; }
 
-/* The create-form fun toggle hugs the left side of its own row instead of
-   stretching the button across the full width. */
-#fun-row { justify-content: flex-start; }
-#fun-row .labeled-field { flex: 0 0 auto; }
+/* The fun toggle (own row in the create form, own row above the edit
+   selectors) hugs the left side instead of stretching the button across
+   the full width. */
+#fun-row, .edit-fun-row { justify-content: flex-start; }
+#fun-row .labeled-field, .edit-fun-row .labeled-field { flex: 0 0 auto; }
 /* ...and is 50% bigger than the other field-toggle buttons
    (0.62rem/2px 6px/8px -> 0.93rem/3px 9px/12px). */
-#fun-row .field-toggle-btn {
+#fun-row .field-toggle-btn, .edit-fun-row .field-toggle-btn {
   font-size: 0.93rem;
   padding: 3px 9px;
   border-radius: 12px;
