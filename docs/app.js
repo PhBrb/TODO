@@ -15,7 +15,7 @@ import { checkRecurringTasks } from "./game-schedule.js";
 import { ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks } from "./game-tasks.js";
 import { loadState, resetState, saveState, state, ui } from "./game-state.js";
 import { hydrateIcons } from "./game-icons.js";
-import { ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
+import { ensureNotificationPermission, hapticNotification, syncDailyReminder } from "./native-bridge.js";
 
 ui.render = () => render();
 ui.showToast = (message) => showToast(message);
@@ -66,7 +66,20 @@ AppUI.createFun = false;
 {
   const funField = document.getElementById("fun-field");
   if (funField) {
-    funField.appendChild(createFieldToggle(false, (on) => { AppUI.createFun = on; }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals"));
+    const funBtn = createFieldToggle(false, (on) => {
+      AppUI.createFun = on;
+      if (on) {
+        // Little party burst at the button when fun is enabled.
+        if (window.Confetti) {
+          Confetti.burstAt(Confetti.originOf(funBtn), 14, {
+            colors: ["#FF5F6D", "#FFC371", "#F9F871", "#7BED9F", "#70A1FF", "#E056FD"],
+            sizePx: 4, vyMin: -280, vyMax: -120, vx: 120, spin: 420, gravity: 700, lifetimeMs: 800,
+          });
+        }
+        hapticNotification("Success");
+      }
+    }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals");
+    funField.appendChild(funBtn);
   }
 }
 AppUI.wheels.diff = mountWheel("difficulty-wheel", DIFFICULTY_OPTIONS, "easy", "Difficulty");

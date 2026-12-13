@@ -919,6 +919,11 @@ body:not(.actions-hidden) .task.group > .task-actions { position: absolute; top:
 
 .form-row-labeled { align-items: flex-start; }
 
+/* The create-form fun toggle hugs the left side of its own row instead of
+   stretching the button across the full width. */
+#fun-row { justify-content: flex-start; }
+#fun-row .labeled-field { flex: 0 0 auto; }
+
 .labeled-field {
   flex: 1;
   min-width: 0;
