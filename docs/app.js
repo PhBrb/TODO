@@ -68,6 +68,7 @@ AppUI.createFun = false;
   if (funField) {
     const funBtn = createFieldToggle(false, (on) => {
       AppUI.createFun = on;
+      updateCreateFormMode(); // gray/ungray repeat + time limit immediately
       if (on) {
         // Little party burst at the button when fun is enabled.
         if (window.Confetti) {

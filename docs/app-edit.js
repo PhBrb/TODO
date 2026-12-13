@@ -182,8 +182,12 @@ function buildEditSelectors(task, importance, funToggle, diff, rep, scheduleArea
   selectors.className = "edit-selectors";
   const mainRow = document.createElement("div");
   mainRow.className = "edit-selectors-row";
+  // Fun toggle sits at the left of the row and hugs its content width,
+  // matching the create form's fun button placement.
+  const funField = labeledField("Fun", [funToggle]);
+  funField.style.flex = "0 0 auto";
+  mainRow.appendChild(funField);
   mainRow.appendChild(labeledField("Importance", [importance.el]));
-  mainRow.appendChild(labeledField("Fun", [funToggle]));
   mainRow.appendChild(labeledField("Difficulty", [diff.el]));
   mainRow.appendChild(labeledField("Repeat", [rep.el]));
   const timeRow = document.createElement("div");
