@@ -449,7 +449,7 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
 }
 
 function tasksForTab() {
-  if (AppUI.activeTab === "highlight") return Game.highlightTasks(); // highlightTasks() already excludes grouped tasks
+  if (AppUI.activeTab === "highlight") return Game.highlightTasks(); // grouped tasks are highlight-eligible; groups are not tasks
   if (AppUI.activeTab === "fun") return Game.state.tasks.filter((t) => !t.groupId && t.fun === true);
   if (AppUI.activeTab.startsWith("group:")) {
     const gid = Number(AppUI.activeTab.slice("group:".length));
