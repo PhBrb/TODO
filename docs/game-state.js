@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, ITEM_ROTATIONS, ITEM_TYPES, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STORAGE_KEY, TASK_LISTS } from "./game-constants.js";
+import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, ITEM_ROTATIONS, ITEM_TYPES, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STORAGE_KEY } from "./game-constants.js";
 import { normalizeRule } from "./game-rules.js";
 
 function defaultAchievementStats() {
@@ -25,6 +25,7 @@ function defaultState() {
     gems: 0,
     dailyCompleted: 0,
     tasks: [],
+    groups: [],
     nextId: 1,
     firstTaskStreak: 0,
     lastFirstTaskDayKey: null,
@@ -99,8 +100,8 @@ function migrateSubtask(st) {
 const TASK_FIELD_MIGRATORS = {
   id: (raw, i) => num(raw.id, i + 1),
   title: (raw) => str(raw.title, "Untitled"),
-  // schema 4: list keeps only "group"; everything else becomes importance + fun.
-  list: (raw) => (raw.list === "group" ? "group" : "todo"),
+  // schema 4: list kept only "group"; schema 5 drops the field (groups live in
+  // state.groups). importance/fun still fall back to the old list values.
   importance: (raw) => {
     const n = num(raw.importance, NaN);
     if (Number.isFinite(n)) return Math.min(10, Math.max(0, Math.round(n)));
@@ -223,15 +224,33 @@ function migrateAchievements(raw) {
 function migrateState(raw) {
   if (!isRecord(raw)) return null;
   const ownedIds = ownedItemIds(raw);
-  const tasks = Array.isArray(raw.tasks)
-    ? raw.tasks.map(migrateTask).filter(Boolean)
-    : [];
+  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+  // schema 5: groups used to be tasks with list === "group"; move them into
+  // their own collection and keep the shared id counter above all ids.
+  const rawGroups = Array.isArray(raw.groups)
+    ? raw.groups
+    : rawTasks.filter((t) => isRecord(t) && t.list === "group");
+  const tasks = rawTasks
+    .filter((t) => !(isRecord(t) && t.list === "group"))
+    .map(migrateTask)
+    .filter(Boolean);
+  let nextGroupId = tasks.reduce((m, t) => Math.max(m, t.id), 0) + 1;
+  const groups = rawGroups.filter(isRecord).map((g) => {
+    const id = num(g.id, 0);
+    return {
+      id: Number.isInteger(id) && id > 0 ? id : nextGroupId++,
+      title: str(g.title, "Group"),
+      createdAt: num(g.createdAt, Date.now()),
+    };
+  });
+  const allIds = [...tasks.map((t) => t.id), ...groups.map((g) => g.id)];
   return {
     coins: num(raw.coins, 0),
     gems: num(raw.gems, 0),
     dailyCompleted: num(raw.dailyCompleted, 0),
     tasks,
-    nextId: num(raw.nextId, tasks.length + 1),
+    groups,
+    nextId: num(raw.nextId, allIds.length ? Math.max(...allIds) + 1 : 1),
     firstTaskStreak: num(raw.firstTaskStreak, 0),
     lastFirstTaskDayKey: str(raw.lastFirstTaskDayKey, null),
     weeklyCompleted: num(raw.weeklyCompleted, 0),
@@ -271,7 +290,6 @@ function migrateState(raw) {
           .filter(isRecord)
           .map((e) => ({
             title: str(e.title, ""),
-            list: TASK_LISTS.includes(e.list) ? e.list : "todo",
             difficulty: e.difficulty ?? null,
             coins: num(e.coins, 0),
             gems: num(e.gems, 0),

@@ -1,5 +1,5 @@
 import { initForm, updateCreateFormMode } from "./app-form.js";
-import { deleteTaskWithConfirm, render, spawnBoostSparkle, spawnGoalSparkles, updateLiveClocks } from "./app-list.js";
+import { deleteGroupWithConfirm, render, spawnBoostSparkle, spawnGoalSparkles, updateLiveClocks } from "./app-list.js";
 import { promptDifficultyRating } from "./app-edit.js";
 import { funToggleCelebration, showToast } from "./app-ui.js";
 import { initOverlays, openWeekReview } from "./app-overlays.js";
@@ -52,8 +52,8 @@ AppUI.els.tabsEl.addEventListener("click", async (e) => {
   // Delete x on a group tab (visible in edit mode).
   const del = e.target.closest("[data-del-group]");
   if (del) {
-    const g = state.tasks.find((t) => t.id === Number(del.dataset.delGroup));
-    if (g) deleteTaskWithConfirm(g);
+    const g = state.groups.find((t) => t.id === Number(del.dataset.delGroup));
+    if (g) deleteGroupWithConfirm(g);
     return;
   }
   const btn = e.target.closest("button[data-tab]");

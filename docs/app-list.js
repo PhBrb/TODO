@@ -12,21 +12,6 @@ const E = AppUI.edit;
 async function deleteTaskWithConfirm(task) {
   const hasStreak = task.repeat !== "none" && task.streak > 0;
   const hasSubtasks = task.subtasks.length > 0;
-  const memberCount = Game.state.tasks.filter((t) => t.groupId === task.id).length;
-  const hasMembers = task.list === "group" && memberCount > 0;
-  if (hasMembers) {
-    const choice = await ConfirmDialog.choices(
-      `Delete group "${task.title}"? It has ${memberCount} grouped task${memberCount === 1 ? "" : "s"}.`,
-      [
-        { label: "Cancel", value: null, className: "confirm-cancel", focus: true },
-        { label: "Keep tasks", value: "keep", className: "confirm-btn" },
-        { label: "Delete grouped tasks", value: "deleteAll", className: "confirm-ok" },
-      ]
-    );
-    if (choice === "deleteAll") Game.deleteTask(task.id, { deleteMembers: true });
-    else if (choice === "keep") Game.deleteTask(task.id);
-    return;
-  }
   if (hasStreak || hasSubtasks) {
     const reasons = [];
     if (hasSubtasks) reasons.push(`${task.subtasks.length} subtask${task.subtasks.length === 1 ? "" : "s"}`);
@@ -37,6 +22,24 @@ async function deleteTaskWithConfirm(task) {
     if (!ok) return;
   }
   Game.deleteTask(task.id);
+}
+
+async function deleteGroupWithConfirm(group) {
+  const memberCount = Game.state.tasks.filter((t) => t.groupId === group.id).length;
+  if (memberCount === 0) {
+    Game.deleteGroup(group.id, false);
+    return;
+  }
+  const choice = await ConfirmDialog.choices(
+    `Delete group "${group.title}"? It has ${memberCount} grouped task${memberCount === 1 ? "" : "s"}.`,
+    [
+      { label: "Cancel", value: null, className: "confirm-cancel", focus: true },
+      { label: "Keep tasks", value: "keep", className: "confirm-btn" },
+      { label: "Delete grouped tasks", value: "deleteAll", className: "confirm-ok" },
+    ]
+  );
+  if (choice === "deleteAll") Game.deleteGroup(group.id, true);
+  else if (choice === "keep") Game.deleteGroup(group.id, false);
 }
 
 function taskCheckbox(li, task) {
@@ -339,7 +342,7 @@ function taskActionsNode(task) {
   const actions = document.createElement("div");
   const editingThis = E.taskId === task.id || editingSubtaskOf(task);
   actions.className = "task-actions" + (editingThis ? " hidden" : "");
-  if (task.list !== "group") actions.appendChild(pin);
+  actions.appendChild(pin);
   actions.appendChild(edit);
   actions.appendChild(del);
 
@@ -446,13 +449,13 @@ function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
 }
 
 function tasksForTab() {
-  if (AppUI.activeTab === "highlight") return Game.highlightTasks().filter((t) => !t.groupId && t.list !== "group");
-  if (AppUI.activeTab === "fun") return Game.state.tasks.filter((t) => !t.groupId && t.list !== "group" && t.fun === true);
+  if (AppUI.activeTab === "highlight") return Game.highlightTasks().filter((t) => !t.groupId);
+  if (AppUI.activeTab === "fun") return Game.state.tasks.filter((t) => !t.groupId && t.fun === true);
   if (AppUI.activeTab.startsWith("group:")) {
     const gid = Number(AppUI.activeTab.slice("group:".length));
     return Game.state.tasks.filter((t) => t.groupId === gid);
   }
-  return Game.state.tasks.filter((t) => !t.groupId && t.list !== "group" && !t.fun);
+  return Game.state.tasks.filter((t) => !t.groupId && !t.fun);
 }
 
 // Rebuild the tab row: Highlight / Todo / Fun, one tab per group (with a
@@ -463,8 +466,7 @@ function renderTabs() {
   if (!scroll) return;
   scroll.querySelectorAll(".tab-group").forEach((el) => el.remove());
   const addBtn = document.getElementById("add-group-btn");
-  const groups = Game.state.tasks
-    .filter((t) => t.list === "group")
+  const groups = [...Game.state.groups]
     .sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
   if (AppUI.activeTab.startsWith("group:")) {
     const gid = Number(AppUI.activeTab.slice("group:".length));
@@ -702,4 +704,4 @@ function updateLiveClocks() {
 
 }
 
-export { deleteTaskWithConfirm, render, renderTabs, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
+export { deleteGroupWithConfirm, deleteTaskWithConfirm, render, renderTabs, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
