@@ -1,7 +1,7 @@
 import { initForm, updateCreateFormMode } from "./app-form.js";
 import { render, spawnBoostSparkle, spawnGoalSparkles, updateLiveClocks } from "./app-list.js";
 import { promptDifficultyRating } from "./app-edit.js";
-import { showToast } from "./app-ui.js";
+import { showToast, vibrateShort } from "./app-ui.js";
 import { initOverlays, openWeekReview } from "./app-overlays.js";
 import { initInfoOverlay } from "./app-info.js";
 import { initActionsToggle, initUiSheet, setGlobalEditMode } from "./app-sheet.js";
@@ -15,7 +15,7 @@ import { checkRecurringTasks } from "./game-schedule.js";
 import { ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks } from "./game-tasks.js";
 import { loadState, resetState, saveState, state, ui } from "./game-state.js";
 import { hydrateIcons } from "./game-icons.js";
-import { ensureNotificationPermission, hapticNotification, syncDailyReminder } from "./native-bridge.js";
+import { ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
 
 ui.render = () => render();
 ui.showToast = (message) => showToast(message);
@@ -76,7 +76,7 @@ AppUI.createFun = false;
             sizePx: 4, vyMin: -280, vyMax: -120, vx: 120, spin: 420, gravity: 700, lifetimeMs: 800,
           });
         }
-        hapticNotification("Success");
+        vibrateShort(60);
       }
     }, ICONS.party + " Fun", "Fun task: fixed reward, not counted toward goals");
     funField.appendChild(funBtn);

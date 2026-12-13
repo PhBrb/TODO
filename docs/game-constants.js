@@ -1,12 +1,19 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.87.5";
+const VERSION = "0.87.6";
 const STORAGE_KEY = "todo-mwe-state";
 
-// Importance (priority) 0-10 stripe colors, green -> yellow -> red. Shared by
-// the app's task stripe (--imp-color) and the Android widget (impColor in the
-// mirror payload / game-bundle), so both always show the same color.
-const IMPORTANCE_COLORS = ["#42D742", "#5FD742", "#7DD742", "#9BD742", "#B9D742", "#D7D742", "#D7B942", "#D79B42", "#D77D42", "#D75F42", "#D74242"];
+// Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
+// the difficulty stripe (the --diff-color values): 0-2 too_easy gray,
+// 3-5 easy teal, 6-8 medium orange, 9-10 hard red. Shared by the app's task
+// stripe (--imp-color) and the Android widget (impColor in the mirror payload /
+// game-bundle), so both always show the same color.
+const IMPORTANCE_COLORS = [
+  "#b5b3c3", "#b5b3c3", "#b5b3c3",
+  "#70c4ae", "#70c4ae", "#70c4ae",
+  "#e9a470", "#e9a470", "#e9a470",
+  "#e08e87", "#e08e87",
+];
 
 function importanceColor(importance) {
   const i = Number.isFinite(importance) ? Math.min(10, Math.max(0, Math.round(importance))) : 3;

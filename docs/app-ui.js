@@ -1,6 +1,7 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
 import { state } from "./game-state.js";
+import { hapticNotification } from "./native-bridge.js";
 
 const balanceAnim = new Map();
 
@@ -56,4 +57,15 @@ function vibrateForReward(reward) {
   navigator.vibrate(Math.min(VIBRATE_MAX_MS, VIBRATE_BASE_MS + Math.round(score)));
 }
 
-export { animateBalance, balanceAnim, displayNextToast, renderBalances, showToast, toastQueue, toastTimer, vibrateForReward };
+// Short one-shot vibration (e.g. fun toggle). Prefers the WebView's
+// navigator.vibrate (works in the Android app); falls back to the Capacitor
+// haptics plugin where the web vibration API is missing.
+function vibrateShort(ms = 60) {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    navigator.vibrate(ms);
+    return;
+  }
+  hapticNotification("Success");
+}
+
+export { animateBalance, balanceAnim, displayNextToast, renderBalances, showToast, toastQueue, toastTimer, vibrateForReward, vibrateShort };
