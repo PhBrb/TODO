@@ -82,6 +82,34 @@ async function ensureNotificationPermission() {
   }
 }
 
+// Current notification permission without prompting ("granted" | "denied" | "prompt" | ...).
+async function notificationPermissionStatus() {
+  if (!isNative()) return "web";
+  const notifications = await loadNotifications();
+  if (!notifications) return "unavailable";
+  try {
+    const p = await notifications.checkPermissions();
+    return p?.display ?? "unknown";
+  } catch (e) {
+    console.warn("[notifications] checkPermissions failed:", e);
+    return "error";
+  }
+}
+
+// Open the Android system settings page for this app's notifications.
+async function openNotificationSettings() {
+  if (!isNative()) return false;
+  const plugin = window.Capacitor?.Plugins?.TodoAssistant;
+  if (!plugin || typeof plugin.openNotificationSettings !== "function") return false;
+  try {
+    await plugin.openNotificationSettings();
+    return true;
+  } catch (e) {
+    console.warn("[notifications] openNotificationSettings failed:", e);
+    return false;
+  }
+}
+
 async function syncDailyReminder({ streak = 0, dailyCompleted = 0, dailyGoal = 0 } = {}) {
   if (!(await ensureNotificationPermission())) return;
   const notifications = await loadNotifications();
@@ -121,4 +149,4 @@ async function exportBackupFile(json, filename) {
   }
 }
 
-export { ensureNotificationPermission, exportBackupFile, hapticImpact, hapticNotification, isNative, syncDailyReminder };
+export { ensureNotificationPermission, exportBackupFile, notificationPermissionStatus, openNotificationSettings, hapticImpact, hapticNotification, isNative, syncDailyReminder };
