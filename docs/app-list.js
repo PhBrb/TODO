@@ -416,7 +416,7 @@ document.addEventListener("click", (ev) => {
 function taskNode(task, chainInfo = null, chainUi = null, chainVis = null) {
   // Groups are not list rows anymore - they live in the tab row (renderTabs).
   const li = document.createElement("li");
-  li.className = "task diff-" + (task.difficulty || "fun") + (task.fun ? " fun" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
+  li.className = "task diff-" + (task.difficulty || "fun") + (task.fun ? " fun" : "") + (task.bonus ? " bonus" : "") + (task.done ? " done" : "") + (Game.isIgnored(task) ? " ignored" : "");
   li.dataset.id = task.id;
   li.style.setProperty("--imp-color", Game.importanceColor(task.importance));
   li.title = "Importance " + (task.importance ?? 3) + " · " + (task.fun ? "Fun task" : "Difficulty: " + String(task.difficulty || "fun").replace("_", " "));

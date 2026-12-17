@@ -271,6 +271,12 @@ body.actions-hidden .subtask-add { display: none; }
   margin: 0;
 }
 
+.task.bonus > input[type="checkbox"],
+.task.bonus > .task-check-wrap > input[type="checkbox"] {
+  outline: 2px solid #f2a900;
+  outline-offset: 2px;
+}
+
 .task-body { flex: 1; min-width: 0; }
 .task-title { font-weight: 600; overflow-wrap: break-word; }
 .task-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
