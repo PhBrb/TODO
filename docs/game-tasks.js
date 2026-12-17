@@ -21,7 +21,7 @@ function highlightRatingBreakdown(task, now = Date.now()) {
     steps.push({ id, label, detail, points });
   };
 
-  if (task.bonus) addStep("bonus", "Bonus task", "Random bonus task", 40);
+  if (task.bonus) addStep("bonus", "Bonus task", "Random bonus task", 5);
   if (task.deadline !== null) {
     const hoursLeft = (task.deadline - now) / 3600000;
     if (hoursLeft < 0) {
