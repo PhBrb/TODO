@@ -13,6 +13,7 @@ function normalizeTimeLimit(v) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+// After changing game logic, run npm run build:game-bundle to update the Android widget bundle.
 function highlightRatingBreakdown(task, now = Date.now()) {
   const steps = [];
   let score = 0;
