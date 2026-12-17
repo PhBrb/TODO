@@ -531,9 +531,17 @@ body.actions-hidden .subtask-add { display: none; }
 
 .settings-backup button:active { background: var(--bg); }
 
-.task-actions { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
-.task-edit-group { display: flex; align-items: center; justify-content: flex-end; }
-.task-highlight-info { font-size: 0.8rem; padding: 4px 2px; }
+.task-actions { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; margin-left: 24px; }
+.task-edit-group { position: relative; display: flex; align-items: center; justify-content: center; }
+.task-highlight-info {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 2px);
+  transform: translateY(-50%);
+  width: 20px;
+  font-size: 0.8rem;
+  padding: 4px 0;
+}
 
 #task-list.editing > .task > input[type="checkbox"],
 #task-list.editing > .task > .task-check-wrap,
