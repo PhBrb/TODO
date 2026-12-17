@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.88.9";
+const VERSION = "0.89.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -142,7 +142,7 @@ const FUN_TASK_COINS = 5;
 
 const FUN_TASK_XP = 5;
 
-const HIGHLIGHT_COUNT = 5;
+const HIGHLIGHT_COUNT = 6;
 
 const STREAK_FREEZE_GEM_COST = 2;
 
