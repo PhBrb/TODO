@@ -14,6 +14,7 @@ import { createInteraction } from "./room-interaction.js";
 import { roomSizeForLevel, WALL_HEIGHT } from "./room-layout.js";
 import { createLighting } from "./room-lighting.js";
 import { createRoomScene } from "./room-scene.js";
+import { SHOP_ITEMS } from "./game-constants.js";
 import { Game } from "./game.js";
 
 const CAMERA_FOV = 20;
@@ -53,11 +54,13 @@ function createRoom(container, getSceneDesc) {
     onMove(id, spot) {
       // Items that had to improvise a spot keep it, instead of jumping to their
       // favourite one as soon as the move makes it available.
-      Game.moveRoomItem(id, { ...room.layout, [id]: spot });
+      const layout = { ...room.layout, [id]: spot };
+      if (examplePlacements) examplePlacements = examplePlacements.map((p) => ({ ...p, spot: layout[p.itemId] || p.spot }));
+      else Game.moveRoomItem(id, layout);
       refresh();
     },
     onItemTap(id) {
-      if (id !== "pedestal") return false;
+      if (id !== "pedestal" || examplePlacements) return false;
       const chest = nextChest();
       if (!chest || !Game.chestReady(chest)) return false;
       Game.openChest(chest);
@@ -254,7 +257,29 @@ function createRoom(container, getSceneDesc) {
   };
 }
 
-window.Room = { create: createRoom };
+// While the example room is shown: every item of the shop, with the spots the
+// player gave them. Kept in memory only, so the player's own room, items and coins
+// stay untouched and a reload always leads back to them.
+let examplePlacements = null;
+
+function setExample(shown) {
+  examplePlacements = shown ? SHOP_ITEMS.map((item) => ({ itemId: item.id, spot: null })) : null;
+  window.Room.lastInstance.refresh();
+}
+
+function describeRoom() {
+  const level = Game.levelFromXp(Game.state.xp);
+  if (!examplePlacements) {
+    return { size: roomSizeForLevel(level), placements: Game.state.placedItems, chest: describeChest() };
+  }
+  return {
+    size: roomSizeForLevel(Math.max(level, ...SHOP_ITEMS.map((item) => item.minLevel))),
+    placements: examplePlacements,
+    chest: { state: "ready", fraction: 0 },
+  };
+}
+
+window.Room = { create: createRoom, setExample, isExample: () => examplePlacements !== null };
 
 function nextChest() {
   const unopened = Game.state.chests.filter((c) => !c.opened);
@@ -280,11 +305,7 @@ function describeChest() {
 
 const container = document.getElementById("room-view");
 if (container) {
-  const instance = createRoom(container, () => ({
-    size: roomSizeForLevel(Game.levelFromXp(Game.state.xp)),
-    placements: Game.state.placedItems,
-    chest: describeChest(),
-  }));
+  const instance = createRoom(container, describeRoom);
   window.addEventListener("game-state-changed", () => instance.refresh());
   window.Room.lastInstance = instance;
   window.dispatchEvent(new CustomEvent("room-ready"));
