@@ -5,6 +5,7 @@
 //   room-parts.js        colours and building blocks of the models
 //   room-animations.js   items with moving parts
 //   room-wind.js         the fan and its wind
+//   room-cat.js          the cat and everything it does (room-cat-*.js)
 //   room-shell.js        floor, walls, window
 //   room-lighting.js     soft light and shadows
 //   room-textures.js     wood, fabric, stone and other surfaces
@@ -25,8 +26,9 @@ import { Game } from "./game.js";
 const CAMERA_FOV = 20;
 const CAMERA_AZIMUTH = Math.PI / 4;
 const CAMERA_POLAR = THREE.MathUtils.degToRad(57);
-// A resting room only breathes; the full frame rate is kept for touches.
-const IDLE_FRAME_MS = 1000 / 24;
+// A resting room only breathes; the full frame rate is kept for touches and for a
+// cat on its way.
+const IDLE_FRAME_MS = 1000 / 30;
 const ACTIVE_MS = 400;
 const SLOW_FRAME_MS = 55;
 const SLOW_FRAMES_LIMIT = 8;
@@ -48,7 +50,7 @@ function createRoom(container, getSceneDesc) {
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 1, 200);
   const lighting = createLighting(renderer, scene);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const room = createRoomScene({ scene, lighting, reducedMotion });
+  const room = createRoomScene({ scene, camera, lighting, reducedMotion });
   let shaderFailed = false;
   renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
     console.error("Room shader failed", gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertexShader), gl.getShaderInfoLog(fragmentShader));
@@ -81,6 +83,10 @@ function createRoom(container, getSceneDesc) {
       if (id === "fan") {
         room.toggleFan();
         return "select";
+      }
+      if (id === "cat") {
+        room.cat.pet();
+        return true;
       }
       if (id !== "pedestal" || examplePlacements) return false;
       const chest = nextChest();
@@ -211,6 +217,7 @@ function createRoom(container, getSceneDesc) {
     if (pixelRatio <= 1 && !economical) {
       economical = true;
       lighting.economize();
+      room.cat?.economize();
       return;
     }
     const lowest = pixelRatio > 1 ? 1 : MIN_PIXEL_RATIO;
@@ -242,7 +249,7 @@ function createRoom(container, getSceneDesc) {
   function animate(now) {
     if (!animating) return;
     requestAnimationFrame(animate);
-    const active = interaction.isDragging() || now - lastActive < ACTIVE_MS;
+    const active = interaction.isDragging() || room.cat?.moving || now - lastActive < ACTIVE_MS;
     if (!active && now - lastFrame < IDLE_FRAME_MS - 4) return;
     const elapsed = now - lastFrame;
     lastFrame = now;
@@ -268,6 +275,8 @@ function createRoom(container, getSceneDesc) {
   return {
     refresh,
     renderFrame,
+    camera,
+    get cat() { return room.cat; },
     reduceQuality,
     setVisibleHeightRatio(ratio) {
       container.style.height = Math.min(100, Math.max(0, ratio * 100)) + "%";

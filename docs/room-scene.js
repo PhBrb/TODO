@@ -1,6 +1,7 @@
 // Contents of the room: shell, items, reward chest, lamps and small animations.
 import * as THREE from "three";
 import { createAnimation } from "./room-animations.js";
+import { createCat } from "./room-cat.js";
 import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
 import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
@@ -81,7 +82,7 @@ function gardenTexture() {
   });
 }
 
-export function createRoomScene({ scene, lighting, reducedMotion }) {
+export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   const root = new THREE.Group();
   const items = new Map(); // itemId -> { group, body, material, animate }
   const halo = haloTexture();
@@ -94,6 +95,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
   let chest = null;
   let chestInfo = { state: "none", fraction: 0 };
   let clockHands = null;
+  let cat = null;
   const wind = createWind();
   const drops = new Map(); // itemId -> start time, null while waiting
   scene.add(root);
@@ -165,6 +167,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
   // ---- Items -------------------------------------------------------------------
 
   function createItem(id) {
+    if (ITEMS[id].kind === "pet") return createPet(id);
     const group = new THREE.Group();
     const body = new THREE.Group();
     const material = lighting.createMaterial();
@@ -178,6 +181,20 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     const animate = createAnimation(id, { body, material, halo });
     root.add(group);
     return { group, body, material, animate, wind: material.userData.wind, onWall: ITEMS[id].kind === "wall" };
+  }
+
+  // Walks around by itself instead of being placed.
+  function createPet(id) {
+    const group = new THREE.Group();
+    const material = lighting.createMaterial({ companion: true });
+    group.userData.itemId = id;
+    root.add(group);
+    cat = createCat({
+      parent: root, group, material, lighting, reducedMotion,
+      viewer: () => camera.position.clone().multiplyScalar(0.4),
+      focusOf: (item) => items.get(item)?.animate?.focus ?? null,
+    });
+    return { group, body: group, material, animate: null, wind: material.userData.wind, onWall: false, pet: true };
   }
 
   function createChest(parent, material) {
@@ -207,6 +224,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
 
   function placeAll(shownLayout) {
     for (const [id, item] of items) {
+      if (item.pet) continue;
       const spot = shownLayout[id];
       item.group.visible = Boolean(spot) && drops.get(id) !== null;
       if (!spot) continue;
@@ -262,6 +280,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     get size() { return size; },
     itemGroups: () => [...items.values()].filter((i) => i.group.visible).map((i) => i.group),
     toggleFan: () => wind.toggle(),
+    get cat() { return cat; },
     invalidate: () => lighting.invalidate(bounds),
 
     // desc: { size, placements, chest: { state, fraction } }. Returns true if
@@ -280,6 +299,8 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
         buildShell();
       }
       layout = resolveLayout(desc.placements, size);
+      const known = items.size;
+      const arrivals = [];
       const owned = new Set(desc.placements.map((p) => p.itemId).filter((id) => ITEMS[id]));
       for (const [id, item] of items) {
         if (owned.has(id)) continue;
@@ -293,14 +314,23 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
         if (id === "pedestal") chest = null;
         if (id === "clock") clockHands = null;
         if (id === "fan") wind.stop();
+        if (item.pet) {
+          cat.dispose();
+          cat = null;
+        }
       }
       for (const id of owned) {
         if (items.has(id)) continue;
         items.set(id, createItem(id));
-        if (!firstBuild && !reducedMotion) drops.set(id, null);
+        if (firstBuild || reducedMotion || ITEMS[id].kind === "pet") continue;
+        drops.set(id, null);
+        arrivals.push(id);
       }
-      firstBuild = false;
       placeAll(layout);
+      cat?.setLayout(layout, size, { bought: !firstBuild && owned.size - known === 1 });
+      // The cat has a look at new things, unless the whole room is new to it.
+      if (arrivals.length <= 2) arrivals.forEach((id) => cat?.notice(id));
+      firstBuild = false;
       updateChest();
       lighting.invalidate(bounds);
       return resized;
@@ -309,6 +339,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     // Shows items at other spots without saving them (while dragging).
     preview(shownLayout) {
       placeAll(shownLayout);
+      cat?.setLayout(shownLayout, size);
       lighting.invalidate(bounds);
     },
 
@@ -350,14 +381,11 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
       }
       if (reducedMotion) return falling;
       lighting.flicker(time);
-      const sleeper = items.get("cat");
-      if (sleeper && !drops.has("cat")) {
-        const breath = Math.sin(time * 1.7);
-        sleeper.body.scale.set(1 + breath * 0.006, 1 + breath * 0.022, 1 + breath * 0.008);
-      }
       wind.update(time, items, size);
       lighting.setWindTime(time);
       for (const item of items.values()) item.animate?.(time, { wind: item.wind, fan: wind.state, turned: item.group.rotation.y });
+      if (mayDrop) cat?.enter(size);
+      cat?.update(time);
       if (chest && chestInfo.state === "ready") {
         const beat = Math.sin(time * 3);
         chest.lid.rotation.x = -0.42 - beat * 0.07;

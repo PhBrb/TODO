@@ -12,6 +12,8 @@ The 3D room is built entirely in code, without model or texture downloads. Each 
 
 To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js` or `docs/room-models-cozy.js`. Moving parts go into `docs/room-animations.js`.
 
+The cat lives in the `docs/room-cat*.js` files: `room-cat-model.js` builds its body and fur, `room-cat-rig.js` and `room-cat-poses.js` move its bones, `room-cat-body.js` walks and jumps, `room-cat-nav.js` knows where it can walk and sit, and `room-cat-mind.js` decides what it does next. To let it sit on a new item, add the item to `SEATS` in `room-cat-nav.js`. Tap the cat to pet it.
+
 Tap an item to select it, tap it again to turn it, drag it to move it. Drag anywhere else to pan, pinch to zoom, double-tap the background to reset the view.
 
 ## Android app (Capacitor)

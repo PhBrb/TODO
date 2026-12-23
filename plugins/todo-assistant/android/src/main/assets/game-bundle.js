@@ -770,6 +770,7 @@ var GameBundle = (() => {
     REPEAT_VALUES: () => REPEAT_VALUES,
     SCHEMA_VERSION: () => SCHEMA_VERSION,
     SHOP_ITEMS: () => SHOP_ITEMS,
+    STARTER_ITEMS: () => STARTER_ITEMS,
     STORAGE_KEY: () => STORAGE_KEY,
     STREAK_BONUS_MAX: () => STREAK_BONUS_MAX,
     STREAK_BONUS_PER_DAY: () => STREAK_BONUS_PER_DAY,
@@ -968,6 +969,7 @@ var GameBundle = (() => {
     REPEAT_VALUES: () => REPEAT_VALUES,
     SCHEMA_VERSION: () => SCHEMA_VERSION,
     SHOP_ITEMS: () => SHOP_ITEMS,
+    STARTER_ITEMS: () => STARTER_ITEMS,
     STORAGE_KEY: () => STORAGE_KEY,
     STREAK_BONUS_MAX: () => STREAK_BONUS_MAX,
     STREAK_BONUS_PER_DAY: () => STREAK_BONUS_PER_DAY,
@@ -1092,7 +1094,7 @@ var GameBundle = (() => {
   };
 
   // docs/game-constants.js
-  var VERSION = "0.96.1";
+  var VERSION = "0.98.0";
   var STORAGE_KEY = "todo-mwe-state";
   var IMPORTANCE_COLORS = [
     "#b5b3c3",
@@ -1165,7 +1167,7 @@ var GameBundle = (() => {
     { id: "boba", name: "Boba Plushie", emoji: ICONS.boba, costCoins: 120, costGems: 0, minLevel: 2 },
     { id: "dresser", name: "Drawer Cabinet", emoji: ICONS.drawer, costCoins: 130, costGems: 0, minLevel: 2 },
     { id: "clock", name: "Wall Clock", emoji: ICONS.clock, costCoins: 140, costGems: 0, minLevel: 2 },
-    { id: "bed", name: "Cozy Bed", emoji: ICONS.bed, costCoins: 300, costGems: 0, minLevel: 2 },
+    { id: "bed", name: "Cozy Bed", emoji: ICONS.bed, costCoins: 0, costGems: 0, minLevel: 1 },
     { id: "desklamp", name: "Desk Lamp", emoji: ICONS.flashlight, costCoins: 110, costGems: 0, minLevel: 3 },
     { id: "pinboard", name: "Pinboard", emoji: ICONS.pin, costCoins: 120, costGems: 0, minLevel: 3 },
     { id: "rug", name: "Checkered Rug", emoji: ICONS.rug, costCoins: 160, costGems: 0, minLevel: 3 },
@@ -1173,7 +1175,7 @@ var GameBundle = (() => {
     { id: "headphones", name: "Headphones", emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 },
     { id: "shelves", name: "Wall Shelves", emoji: ICONS.shelf, costCoins: 220, costGems: 0, minLevel: 3 },
     { id: "laptop", name: "Laptop", emoji: ICONS.laptop, costCoins: 280, costGems: 0, minLevel: 3 },
-    { id: "cat", name: "Sleepy Cat", emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
+    { id: "cat", name: "Cat Companion", emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
     { id: "bookcrate", name: "Crate of Books", emoji: ICONS.crate, costCoins: 120, costGems: 0, minLevel: 4 },
     { id: "lantern", name: "Lantern", emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
     { id: "roundrug", name: "Round Rug", emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
@@ -1205,6 +1207,7 @@ var GameBundle = (() => {
     { id: "fireplace", name: "Fireplace", emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 }
   ];
   var CHEST_ITEM_ID = "pedestal";
+  var STARTER_ITEMS = ["bed"];
   var PLACEMENT_VERSION = 2;
   var DIFFICULTY_ORDER = ["too_easy", "easy", "medium", "hard"];
   var REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"];
@@ -1349,8 +1352,8 @@ var GameBundle = (() => {
     cactus: { kind: "small", size: [0.6, 0.6], spots: [{ on: "bookcase", x: 0.6, z: 0, r: 0, min: 14 }, { on: "table", x: 0, z: -0.2, r: 0 }, { on: "desk", x: -1.9, z: -0.5, r: 0 }] },
     books: { kind: "small", size: [0.9, 0.7], spots: [{ on: "pouf", x: 0, z: 0, r: 0, min: 14 }, { on: "table", x: -1, z: 0.1, r: 0 }, { on: "desk", x: 0.4, z: -0.6, r: 0 }] },
     boba: { kind: "small", size: [0.8, 0.8], spots: [{ on: "table", x: 1.3, z: 0, r: 0, min: 14 }, { on: "table", x: 1.1, z: 0, r: 0 }, { on: "bed", x: 0.8, z: 0.9, r: 0 }] },
-    lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 13.2, z: 5.2, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
-    cat: { kind: "small", size: [1.7, 1.3], spots: [{ on: "bed", x: 0.1, z: 0.4, r: 0 }, { x: 5.5, z: 5, r: 0 }] },
+    lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 12.4, z: 6.1, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
+    cat: { kind: "pet", size: [1, 1] },
     radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: -0.3, z: 0, r: 0, min: 14 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
     candles: { kind: "small", size: [1.1, 0.9], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
     pencilcup: { kind: "small", size: [0.5, 0.5], spots: [{ on: "desk", x: 2.1, z: -0.55, r: 0 }, { on: "table", x: 0.6, z: -0.3, r: 0 }] },
@@ -1374,7 +1377,7 @@ var GameBundle = (() => {
   };
   function sanitizeSpot(id, raw) {
     const def = ITEMS[id];
-    if (!def || raw === null || typeof raw !== "object") return null;
+    if (!def || def.kind === "pet" || raw === null || typeof raw !== "object") return null;
     const ok = (...values) => values.every((v) => Number.isFinite(v) && Math.abs(v) < 100);
     if (def.kind === "wall") {
       return (raw.wall === "x" || raw.wall === "z") && ok(raw.u, raw.v) ? { wall: raw.wall, u: raw.u, v: raw.v } : null;
@@ -1514,12 +1517,12 @@ var GameBundle = (() => {
       boostCooldownUntil: 0,
       lastDailyMilestone: 0,
       lastWeeklyMilestone: 0,
-      ownedItems: [],
-      placedItems: [],
+      ownedItems: [...STARTER_ITEMS],
+      placedItems: STARTER_ITEMS.map((id) => normalizePlaced(id, null)),
       achievements: { unlocked: [], stats: defaultAchievementStats() },
       dayStartHour: 0,
       uiSheetHeightVh: 0,
-      roomEnabled: false,
+      roomEnabled: true,
       autoRemoveCompletedDays: 0,
       streakFreezes: 0,
       iceAgeUntil: 0,
@@ -1615,7 +1618,8 @@ var GameBundle = (() => {
     return task;
   }
   function ownedItemIds(raw) {
-    return Array.isArray(raw.ownedItems) ? raw.ownedItems.filter((id) => SHOP_ITEMS.some((it) => it.id === id)) : [];
+    const saved = Array.isArray(raw.ownedItems) ? raw.ownedItems : [];
+    return [.../* @__PURE__ */ new Set([...STARTER_ITEMS, ...saved])].filter((id) => SHOP_ITEMS.some((it) => it.id === id));
   }
   function normalizePlaced(itemId, spot) {
     return { itemId, spot: sanitizeSpot(itemId, spot), placementVersion: PLACEMENT_VERSION };
@@ -1695,7 +1699,7 @@ var GameBundle = (() => {
       achievements: migrateAchievements(raw.achievements),
       dayStartHour: Math.min(23, Math.max(0, Math.floor(num(raw.dayStartHour, 0)))),
       uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
-      roomEnabled: raw.roomEnabled === true,
+      roomEnabled: raw.roomEnabled !== false,
       autoRemoveCompletedDays: Math.max(0, Math.floor(num(raw.autoRemoveCompletedDays, 0))),
       streakFreezes: num(raw.streakFreezes, 0),
       iceAgeUntil: Math.max(0, num(raw.iceAgeUntil, 0)),

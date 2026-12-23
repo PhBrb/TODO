@@ -7,6 +7,7 @@
 //  - kind "rug":   lies flat, other items may stand on it
 //  - kind "small": stands on the floor or on any item that offers a surface
 //  - kind "wall":  hangs on wall "x" (the window wall) or wall "z"
+//  - kind "pet":   has no fixed place, see room-cat.js
 //
 // `spots` lists the places an item picks for itself until the player moves it,
 // best first (`min` = only in rooms of at least that size). size = [width, depth] (wall items: [width, height]).
@@ -78,8 +79,8 @@ export const ITEMS = {
   cactus: { kind: "small", size: [0.6, 0.6], spots: [{ on: "bookcase", x: 0.6, z: 0, r: 0, min: 14 }, { on: "table", x: 0, z: -0.2, r: 0 }, { on: "desk", x: -1.9, z: -0.5, r: 0 }] },
   books: { kind: "small", size: [0.9, 0.7], spots: [{ on: "pouf", x: 0, z: 0, r: 0, min: 14 }, { on: "table", x: -1, z: 0.1, r: 0 }, { on: "desk", x: 0.4, z: -0.6, r: 0 }] },
   boba: { kind: "small", size: [0.8, 0.8], spots: [{ on: "table", x: 1.3, z: 0, r: 0, min: 14 }, { on: "table", x: 1.1, z: 0, r: 0 }, { on: "bed", x: 0.8, z: 0.9, r: 0 }] },
-  lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 13.2, z: 5.2, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
-  cat: { kind: "small", size: [1.7, 1.3], spots: [{ on: "bed", x: 0.1, z: 0.4, r: 0 }, { x: 5.5, z: 5, r: 0 }] },
+  lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 12.4, z: 6.1, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
+  cat: { kind: "pet", size: [1, 1] },
 
   radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: -0.3, z: 0, r: 0, min: 14 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
   candles: { kind: "small", size: [1.1, 0.9], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
@@ -130,7 +131,7 @@ export function rotateOffset(x, z, r) {
   }
 }
 
-function floorBox(id, spot) {
+export function floorBox(id, spot) {
   const [w, d] = turned(ITEMS[id].size, spot.r);
   return [spot.x - w / 2, spot.z - d / 2, spot.x + w / 2, spot.z + d / 2];
 }
@@ -155,7 +156,7 @@ function insideWall(box, spot, size) {
 // are checked independently.
 export function spotIsFree(id, spot, layout, size) {
   const def = ITEMS[id];
-  if (!def || !spot) return false;
+  if (!def || !spot || def.kind === "pet") return false;
   const others = Object.entries(layout).filter(([other, s]) => other !== id && s);
   if (def.kind === "wall") {
     if (!spot.wall) return false;
@@ -226,7 +227,7 @@ function searchWall(id, layout, size, from) {
 // or the closest free place if that is taken or the room is still too small.
 export function resolveLayout(placements, size) {
   const layout = {};
-  const known = placements.filter((p) => ITEMS[p.itemId]);
+  const known = placements.filter((p) => ITEMS[p.itemId] && ITEMS[p.itemId].kind !== "pet");
   const hostsFirst = (a, b) => Number(Boolean(a.spot && a.spot.on)) - Number(Boolean(b.spot && b.spot.on));
   for (const p of known.filter((q) => q.spot).sort(hostsFirst)) {
     if (spotIsFree(p.itemId, p.spot, layout, size)) layout[p.itemId] = p.spot;
@@ -291,7 +292,7 @@ export function snapSurface(host, x, z, roomRotation, layout) {
 // Validates a spot from a save file; null means "let the item choose".
 export function sanitizeSpot(id, raw) {
   const def = ITEMS[id];
-  if (!def || raw === null || typeof raw !== "object") return null;
+  if (!def || def.kind === "pet" || raw === null || typeof raw !== "object") return null;
   const ok = (...values) => values.every((v) => Number.isFinite(v) && Math.abs(v) < 100);
   if (def.kind === "wall") {
     return (raw.wall === "x" || raw.wall === "z") && ok(raw.u, raw.v)

@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STORAGE_KEY } from "./game-constants.js";
+import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY } from "./game-constants.js";
 import { sanitizeSpot } from "./room-layout.js";
 import { normalizeRule } from "./game-rules.js";
 
@@ -38,12 +38,12 @@ function defaultState() {
     boostCooldownUntil: 0,
     lastDailyMilestone: 0,
     lastWeeklyMilestone: 0,
-    ownedItems: [],
-    placedItems: [],
+    ownedItems: [...STARTER_ITEMS],
+    placedItems: STARTER_ITEMS.map((id) => normalizePlaced(id, null)),
     achievements: { unlocked: [], stats: defaultAchievementStats() },
     dayStartHour: 0,
     uiSheetHeightVh: 0,
-    roomEnabled: false,
+    roomEnabled: true,
     autoRemoveCompletedDays: 0,
     streakFreezes: 0,
     iceAgeUntil: 0,
@@ -160,9 +160,8 @@ function migrateTask(raw, i) {
 }
 
 function ownedItemIds(raw) {
-  return Array.isArray(raw.ownedItems)
-    ? raw.ownedItems.filter((id) => SHOP_ITEMS.some((it) => it.id === id))
-    : [];
+  const saved = Array.isArray(raw.ownedItems) ? raw.ownedItems : [];
+  return [...new Set([...STARTER_ITEMS, ...saved])].filter((id) => SHOP_ITEMS.some((it) => it.id === id));
 }
 
 // spot: see room-layout.js; null = the item picks its own place in the room.
@@ -259,7 +258,7 @@ function migrateState(raw) {
     achievements: migrateAchievements(raw.achievements),
     dayStartHour: Math.min(23, Math.max(0, Math.floor(num(raw.dayStartHour, 0)))),
     uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
-    roomEnabled: raw.roomEnabled === true,
+    roomEnabled: raw.roomEnabled !== false,
     autoRemoveCompletedDays: Math.max(0, Math.floor(num(raw.autoRemoveCompletedDays, 0))),
     streakFreezes: num(raw.streakFreezes, 0),
     iceAgeUntil: Math.max(0, num(raw.iceAgeUntil, 0)),

@@ -48,6 +48,9 @@ function dot(parent, map, color) {
   return sprite;
 }
 
+// Marks what the cat follows with its eyes.
+const watchable = (object, update) => Object.assign(update, { focus: object });
+
 function flames(list, { body }) {
   // Fire is not lit by anything, so it keeps its colours next to its own light.
   const fire = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -85,7 +88,7 @@ function aquarium({ body, material, halo }) {
     return { group, tail, y, phase, speed };
   });
   const bubbles = [0, 1, 2, 3, 4].map(() => dot(body, halo, 0xf2fbff));
-  return (time) => {
+  return watchable(fish[0].group, (time) => {
     plants.forEach((plant, i) => { plant.rotation.z = 0.12 * Math.sin(time * 1.1 + i * 1.3); });
     for (const { group, tail, y, phase, speed } of fish) {
       // Flat ovals through the tank, nose first.
@@ -101,7 +104,7 @@ function aquarium({ body, material, halo }) {
       bubble.position.set(TANK.bubbles[0] + Math.sin(time * 2 + i * 2) * 0.03, 0.28 + t * 0.7, TANK.bubbles[1]);
       bubble.material.opacity = Math.min(1, Math.sin(t * Math.PI) * 2);
     });
-  };
+  });
 }
 
 function toyTrain({ body, material, halo }) {
@@ -124,7 +127,7 @@ function toyTrain({ body, material, halo }) {
     object.rotation.y = angle + Math.PI;
   };
   const ghost = new THREE.Object3D();
-  return (time, { wind }) => {
+  return watchable(cars[0], (time, { wind }) => {
     const angle = (time / TRAIN_SECONDS_PER_ROUND) * TAU;
     cars.forEach((car, i) => place(car, angle - (i * CAR_DISTANCE) / TRACK_RADIUS));
     smoke.forEach((puff, i) => {
@@ -137,7 +140,7 @@ function toyTrain({ body, material, halo }) {
       puff.scale.setScalar(0.16 + t * 0.34);
       puff.material.opacity = Math.min(1, Math.sin(t * Math.PI) * 1.6);
     });
-  };
+  });
 }
 
 // Steam over hot drinks. at: list of [x, y, z] where it rises.
@@ -306,7 +309,7 @@ function hamster({ body, material }) {
   let turn = 0;
   let speed = 0;
   let last = 0;
-  return (time) => {
+  return watchable(pet, (time) => {
     const dt = Math.min(0.1, Math.max(0, time - last));
     last = time;
     let t = time % HAMSTER_DAY_SECONDS;
@@ -341,7 +344,7 @@ function hamster({ body, material }) {
     torso.rotation.z = Math.sin(beat) * 0.05 * pace - nibble * (0.16 + 0.05 * Math.sin(time * 13));
     // Breathing.
     torso.scale.set(1, 1 + 0.02 * Math.sin(time * 5), 1 + 0.02 * Math.sin(time * 5));
-  };
+  });
 }
 
 function fan({ body, material }) {
@@ -374,7 +377,7 @@ const STILL = { wind: new THREE.Vector3(), fan: { yaw: 0, spin: 0 }, turned: 0 }
 
 // item: { body, material, halo }. Returns update(seconds, air), or null for items
 // that keep still. air: { wind (in the item's axes), fan (see room-wind.js),
-// turned (rotation of the item) }.
+// turned (rotation of the item) }. update.focus is the part that moves the most.
 export function createAnimation(id, item) {
   const update = ANIMATIONS[id]?.(item) ?? null;
   update?.(0, STILL);
