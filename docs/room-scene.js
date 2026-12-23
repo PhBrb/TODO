@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { createAnimation } from "./room-animations.js";
 import { createCat } from "./room-cat.js";
+import { surfacePoints } from "./room-cat-space.js";
 import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
 import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
@@ -82,6 +83,10 @@ function gardenTexture() {
   });
 }
 
+// Furniture that gives way when the cat lands on it, and how high it sits there.
+const SOFT = new Set(["beanbag", "pouf", "cushions"]);
+const SEAT_HEIGHT = 1.1;
+
 export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   const root = new THREE.Group();
   const items = new Map(); // itemId -> { group, body, material, animate }
@@ -96,6 +101,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   let chestInfo = { state: "none", fraction: 0 };
   let clockHands = null;
   let cat = null;
+  let lastTime = 0;
   const wind = createWind();
   const drops = new Map(); // itemId -> start time, null while waiting
   scene.add(root);
@@ -183,6 +189,30 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     return { group, body, material, animate, wind: material.userData.wind, onWall: ITEMS[id].kind === "wall" };
   }
 
+  // The cat does something to an item: the item may react, and soft ones give way.
+  function touch(id, what) {
+    const item = items.get(id);
+    item?.animate?.react?.(what, lastTime);
+    if (what === "land" && SOFT.has(id)) (item.squash ??= { by: 0, speed: 0 }).speed += 0.9;
+  }
+
+  function squashSoftItems(dt) {
+    for (const [id, item] of items) {
+      const { squash } = item;
+      if (!squash || drops.has(id)) continue;
+      const goal = cat?.mind.seat?.id === id ? 0.035 : 0;
+      for (let left = dt; left > 1e-5; left -= 1 / 120) {
+        const h = Math.min(left, 1 / 120);
+        squash.speed += ((goal - squash.by) * 190 - squash.speed * 11) * h;
+        squash.by += squash.speed * h;
+      }
+      if (Math.abs(squash.by - goal) + Math.abs(squash.speed) < 0.001) squash.by = goal;
+      if (Math.abs(1 - squash.by - item.body.scale.y) < 0.0004) continue;
+      item.body.scale.set(1 + squash.by * 0.5, 1 - squash.by, 1 + squash.by * 0.5);
+      lighting.invalidate(bounds);
+    }
+  }
+
   // Walks around by itself instead of being placed.
   function createPet(id) {
     const group = new THREE.Group();
@@ -192,6 +222,9 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     cat = createCat({
       parent: root, group, material, lighting, reducedMotion,
       viewer: () => camera.position.clone().multiplyScalar(0.4),
+      touch,
+      sag: (item) => (items.get(item)?.squash?.by || 0) * SEAT_HEIGHT,
+      shapeOf: (item) => (items.get(item).points ??= surfacePoints(items.get(item).body)),
       focusOf: (item) => items.get(item)?.animate?.focus ?? null,
     });
     return { group, body: group, material, animate: null, wind: material.userData.wind, onWall: false, pet: true };
@@ -339,7 +372,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     // Shows items at other spots without saving them (while dragging).
     preview(shownLayout) {
       placeAll(shownLayout);
-      cat?.setLayout(shownLayout, size);
+      cat?.setLayout(shownLayout, size, { dragging: true });
       lighting.invalidate(bounds);
     },
 
@@ -381,7 +414,9 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       }
       if (reducedMotion) return falling;
       lighting.flicker(time);
-      wind.update(time, items, size);
+      squashSoftItems(Math.min(0.1, Math.max(0, time - lastTime)));
+      lastTime = time;
+      wind.update(time, items, size, cat?.moving ? cat.body.pos : null);
       lighting.setWindTime(time);
       for (const item of items.values()) item.animate?.(time, { wind: item.wind, fan: wind.state, turned: item.group.rotation.y });
       if (mayDrop) cat?.enter(size);

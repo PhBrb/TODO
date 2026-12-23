@@ -12,7 +12,8 @@ const between = (a, b) => a + Math.random() * (b - a);
 const envelope = (t, total, edge = 0.35) => clamp(Math.min(t, total - t) / edge, 0, 1);
 
 // focus(id, target): where the moving part of an item is right now.
-export function createCatMind({ body, effects, focus, viewer }) {
+// touch(id, what): the cat does something to an item. sag(id): how far its seat gives way.
+export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
   let nav = null;
   let seat = null; // the furniture it is on, or null on the floor
   let current = null;
@@ -30,58 +31,111 @@ export function createCatMind({ body, effects, focus, viewer }) {
 
   // ---- Getting around ------------------------------------------------------------
 
+  // Walks around whatever is put in its way while it is walking.
   function* walkTo(goal, options) {
     if (seat) yield* climbDown(goal);
-    const way = nav.path({ x: pos.x, z: pos.z }, goal);
-    if (!way) return false;
-    yield* body.walk(way, options);
-    return true;
+    if (seat) return false;
+    for (let tries = 0; tries < 5; tries++) {
+      const way = nav.path({ x: pos.x, z: pos.z }, goal);
+      if (!way) return false;
+      let map = nav;
+      let blocked = false;
+      const stop = () => {
+        if (nav === map) return false;
+        map = nav;
+        blocked = !nav.open(way);
+        return blocked;
+      };
+      yield* body.walk(way, { ...options, stop });
+      if (!blocked) return true;
+    }
+    return false;
   }
 
-  function* climbUp(next) {
-    if (seat) {
-      if (seat.id === next.id) return true;
-      if (next.via?.id === seat.id) return yield* hopTo(next);
-      yield* climbDown(next);
+  // Everything may be moved around while it is on its way, so it plans again whenever
+  // the room has changed.
+  function* climbUp({ id }) {
+    for (let tries = 0; tries < 4; tries++) {
+      const map = nav;
+      const next = nav.seats.get(id);
+      if (!next) return false;
+      if (seat?.id === id) return true;
+      if (next.via) {
+        if (seat?.id !== next.via.id) {
+          if (!(yield* climbUp(next.via))) return false;
+          yield* body.hold(between(0.6, 1.4));
+        }
+        if (nav !== map) continue;
+        yield* moveOver(next.step);
+        if (nav !== map) continue;
+        if (yield* hopTo(next, next.up)) return true;
+        continue;
+      }
+      if (seat) {
+        yield* climbDown(next);
+        if (nav !== map) continue;
+      }
+      // The start that costs the least walking.
+      const start = next.launches
+        .filter((l) => l.up !== null)
+        .map((l) => ({ l, cost: Math.hypot(l.x - pos.x, l.z - pos.z) + Math.abs(l.reach - 1.3) * 1.5 + l.effort + Math.random() * 0.6 }))
+        .sort((a, b) => a.cost - b.cost)[0].l;
+      if (!(yield* walkTo(start))) return false;
+      if (nav !== map) continue;
+      body.lookAt(point(start.land.x, next.y, start.land.z));
+      yield* body.hold(between(0.2, 0.5));
+      if (nav !== map) continue;
+      if (!(yield* hopTo(next, start.up, start.land))) continue;
+      yield* moveOver(next);
+      return true;
     }
-    if (next.via) {
-      if (!(yield* climbUp(next.via))) return false;
-      yield* body.hold(between(0.6, 1.4));
-      return yield* hopTo(next);
-    }
-    // The start that costs the least walking.
-    const start = next.launches
-      .map((l) => ({ l, cost: Math.hypot(l.x - pos.x, l.z - pos.z) + Math.abs(l.reach - 1.3) * 1.5 + Math.random() * 0.6 }))
-      .sort((a, b) => a.cost - b.cost)[0].l;
-    if (!(yield* walkTo(start))) return false;
-    const land = point(start.land.x, next.y, start.land.z);
-    body.lookAt(land);
-    yield* body.hold(between(0.2, 0.5));
-    yield* body.jump(land, () => next.y);
-    seat = next;
-    if (Math.hypot(pos.x - next.x, pos.z - next.z) > 0.12) yield* body.walk([{ x: next.x, z: next.z }], { speed: 0.55 });
-    return true;
+    return false;
   }
 
-  // From one piece of furniture straight to another.
-  function* hopTo(next) {
-    yield* body.jump(point(next.x, next.y, next.z), () => next.y);
-    seat = next;
+  // A few steps on the furniture it is on.
+  function* moveOver({ x, z }) {
+    if (Math.hypot(pos.x - x, pos.z - z) > 0.12) yield* body.walk([{ x, z }], { speed: 0.55 });
+  }
+
+  // Leaves its seat, unless the room has changed since the jump was planned.
+  const takeOff = (map) => () => {
+    if (nav !== map) return false;
+    seat = null;
     return true;
+  };
+
+  // Jumps onto a seat, from the floor or from another one. at: where it lands there.
+  // Returns whether it did.
+  function* hopTo(next, arc, at = next) {
+    const map = nav;
+    const landed = () => {
+      seat = next;
+      touch(next.id, "land");
+      if (nav === map) return;
+      // Moved away while it was in the air?
+      seat = nav.seats.get(next.id) || next;
+      restless = Math.hypot(seat.x - next.x, seat.y - next.y, seat.z - next.z) > 0.05 || !nav.seats.has(next.id);
+    };
+    return yield* body.jump(point(at.x, next.y, at.z), () => next.y - sag(next.id), { arc, ready: takeOff(map), landed });
   }
 
   function* climbDown(goal) {
-    if (seat.via) yield* hopTo(seat.via);
-    const from = seat;
-    // Prefers the side it wants to go to.
-    const exit = from.launches
-      .map((l) => ({ l, cost: Math.hypot(l.x - goal.x, l.z - goal.z) * 0.6 + l.reach }))
-      .sort((a, b) => a.cost - b.cost)[0]?.l || nav.nearest(pos.x, pos.z);
-    if (exit.land && Math.hypot(exit.land.x - pos.x, exit.land.z - pos.z) > 0.12) {
-      yield* body.walk([exit.land], { speed: 0.55 });
+    while (seat && !restless) {
+      const map = nav;
+      if (seat.via) {
+        yield* moveOver(seat);
+        if (nav === map) yield* hopTo(seat.via, seat.down, seat.step);
+        continue;
+      }
+      // Prefers the side it wants to go to.
+      const exit = seat.launches
+        .filter((l) => l.down !== null)
+        .map((l) => ({ l, cost: Math.hypot(l.x - goal.x, l.z - goal.z) * 0.6 + l.reach + l.effort }))
+        .sort((a, b) => a.cost - b.cost)[0].l;
+      yield* moveOver(exit.land);
+      if (nav !== map) continue;
+      yield* body.jump(point(exit.x, floor(exit.x, exit.z), exit.z), floor, { arc: exit.down, ready: takeOff(map) });
     }
-    seat = null;
-    yield* body.jump(point(exit.x, floor(exit.x, exit.z), exit.z), floor);
   }
 
   function* faceViewer(spread = 0.5) {
@@ -202,6 +256,54 @@ export function createCatMind({ body, effects, focus, viewer }) {
       extra.earOut += 0.6 * envelope(t, 0.6, 0.1);
     }
     yield* body.hold(0.5);
+  }
+
+  // Paws on the keyboard, eyes on the screen.
+  function* type() {
+    const { x, y, z, r } = nav.center("laptop");
+    const back = (r * Math.PI) / 2;
+    const screen = point(x - Math.sin(back) * 0.6, y + 0.5, z - Math.cos(back) * 0.6);
+    yield* body.turnTo(towards(screen) + between(-0.2, 0.2));
+    body.lookAt(screen);
+    for (let bout = 0; bout < 3; bout++) {
+      body.setPose("stand", { lift: -0.06, headUp: -0.06, tail: 0.8, tailWave: 0.6 });
+      let down = 0;
+      for (let t = 0, total = between(1.6, 2.6); t < total;) {
+        t += yield;
+        const env = envelope(t, total);
+        const push = Math.sin(t * 8.5);
+        extraPaws.frontL = [0, Math.max(0, push) * 0.1 * env, 0.05 * env];
+        extraPaws.frontR = [0, Math.max(0, -push) * 0.1 * env, 0.05 * env];
+        extra.roll += push * 0.03 * env;
+        if (Math.sign(push) !== down) {
+          down = Math.sign(push);
+          touch("laptop", "key");
+        }
+      }
+      // What did that do?
+      body.setPose("stand", { headRoll: bout % 2 ? -0.3 : 0.3, earBack: -0.1, tailWave: 0.5 });
+      yield* body.hold(between(0.7, 1.2));
+    }
+    body.lookAt(null);
+  }
+
+  // A paw against the glass.
+  function* tapGlass(id, sight) {
+    for (let i = 0; i < 3; i++) {
+      let done = false;
+      for (let t = 0; t < 0.6;) {
+        t += yield;
+        focus(id, sight);
+        const reach = Math.sin(Math.PI * clamp(t / 0.6, 0, 1));
+        extraPaws.frontR = [0.02 * reach, 0.3 * reach, 0.22 * reach];
+        extra.headAhead += 0.04 * reach;
+        if (!done && t > 0.3) {
+          done = true;
+          touch(id, "tap");
+        }
+      }
+      yield* body.hold(between(0.15, 0.5));
+    }
   }
 
   function* knead() {
@@ -354,7 +456,8 @@ export function createCatMind({ body, effects, focus, viewer }) {
       weight: () => (nav.seats.size ? 1.6 : 0),
       * run() {
         const next = pick([...nav.seats.values()].filter((s) => s.shown && s !== seat));
-        if (!next || !(yield* climbUp(next))) return;
+        if (!next || !(yield* climbUp(next)) || restless) return;
+        if (seat.id === "laptop") yield* type();
         yield* faceViewer(0.6);
         yield* sit(between(2, 4));
         if (Math.random() < 0.5) yield* groom();
@@ -366,7 +469,7 @@ export function createCatMind({ body, effects, focus, viewer }) {
       * run() {
         const beds = softSeats();
         if (beds.length) {
-          if (!(yield* climbUp(pick(beds)))) return;
+          if (!(yield* climbUp(pick(beds))) || restless) return;
           yield* knead();
         } else {
           yield* walkTo(rugSpot() || strollGoal());
@@ -379,19 +482,30 @@ export function createCatMind({ body, effects, focus, viewer }) {
       * run() {
         const id = pick(Object.keys(SIGHTS).filter(nav.has));
         const places = nav.placesNear(id, SIGHTS[id]);
-        if (!places.length) return;
-        yield* walkTo(pick(seen(places)));
+        const chairs = nav.seatsNear(id, SIGHTS[id]);
+        if (!places.length && !chairs.length) return;
+        const tap = id === "aquarium" && Math.random() < 0.7;
+        const { x, z } = nav.center(id);
+        const near = (p) => Math.hypot(p.x - x, p.z - z);
+        const cozy = chairs.length && (!places.length || Math.random() < 0.6);
+        const goal = cozy ? pick(chairs) : tap ? seen(places).sort((a, b) => near(a) - near(b))[0] : pick(seen(places));
+        if (!(yield* cozy ? climbUp(goal) : walkTo(goal)) || restless) return;
         const sight = point(0, 0, 0);
         focus(id, sight);
         yield* body.turnTo(towards(sight));
         const hunting = id === "toytrain" || id === "hamster" || id === "aquarium";
-        const stalk = hunting && Math.random() < 0.45;
-        body.setPose(stalk ? "crouch" : Math.random() < 0.6 ? "sit" : "loaf", { tailWave: hunting ? 0.9 : 0.3 });
+        const stalk = hunting && !tap && Math.random() < 0.45;
+        body.setPose(stalk ? "crouch" : tap || Math.random() < 0.6 ? "sit" : "loaf", { tailWave: hunting ? 0.9 : 0.3 });
         body.lookAt(sight);
+        if (tap && !cozy) {
+          yield* body.hold(1);
+          yield* tapGlass(id, sight);
+        }
         for (let t = 0, total = between(7, 12); t < total;) {
           const dt = yield;
           t += dt;
           focus(id, sight);
+          touch(id, "watch");
           if (stalk) extra.twist += Math.sin(t * 19) * 0.07 * clamp(Math.sin(t * 1.3) * 2 - 1, 0, 1);
           if (!stalk && Math.abs(wrap(towards(sight) - body.heading)) > 1.2) break;
         }
@@ -451,7 +565,7 @@ export function createCatMind({ body, effects, focus, viewer }) {
         // Something only cats can see.
         const goal = nav.stage.filter((c) => {
           const d = Math.hypot(c.x - pos.x, c.z - pos.z);
-          return d > 1.1 && d < 1.6 && nav.path(pos, c)?.length === 1;
+          return d > 1.1 && d < 1.6 && nav.path(pos, c)?.length === 1 && nav.leap(pos, point(c.x, floor(c.x, c.z), c.z)) !== null;
         });
         if (!goal.length) return;
         const { x, z } = pick(goal);
@@ -463,7 +577,7 @@ export function createCatMind({ body, effects, focus, viewer }) {
           t += yield;
           extra.twist += Math.sin(t * 17) * 0.08 * envelope(t, 1.6);
         }
-        yield* body.jump(prey, floor, { hurry: true });
+        yield* body.jump(prey, floor, { hurry: true, arc: nav.leap(pos, prey) });
         body.lookAt(null);
         body.setPose("stand", { headPitch: 0.5, headUp: -0.12 });
         for (let t = 0; t < 1.5;) {
@@ -566,8 +680,13 @@ export function createCatMind({ body, effects, focus, viewer }) {
   function* getAway() {
     restless = false;
     seat = null;
-    const cell = nav.nearest(pos.x, pos.z);
-    if (cell) yield* body.jump(point(cell.x, floor(cell.x, cell.z), cell.z), floor, { hurry: true });
+    const spot = (c) => point(c.x, floor(c.x, c.z), c.z);
+    const free = nav.nearest(pos.x, pos.z, (c) => {
+      const d = Math.hypot(c.x - pos.x, c.z - pos.z);
+      return d > 0.3 && d < 2 && nav.fits(spot(c), towards(c)) && nav.leap(pos, spot(c)) !== null;
+    });
+    const cell = free || nav.nearest(pos.x, pos.z);
+    if (cell) yield* body.jump(point(cell.x, floor(cell.x, cell.z), cell.z), floor, { hurry: true, arc: free ? nav.leap(pos, spot(free)) : 0 });
     yield* sit(2);
   }
 
@@ -599,7 +718,7 @@ export function createCatMind({ body, effects, focus, viewer }) {
       nav = next;
       if (!seat) {
         if (!body.airborne) body.setGround(floor);
-        if (!nav.isFree(pos.x, pos.z)) restless = true;
+        if (!nav.isFree(pos.x, pos.z) || (!body.moving && !nav.fits(pos, body.heading))) restless = true;
         return;
       }
       const now = nav.seats.get(seat.id);
@@ -656,6 +775,11 @@ export function createCatMind({ body, effects, focus, viewer }) {
       })());
     },
 
+    // Its seat was moved while it was about to walk or jump off.
+    startOver() {
+      body.halt();
+      start(sit(2));
+    },
     pet() { pets++; },
     notice(id) { news.push(id); },
     // For tests and pictures.
@@ -675,6 +799,8 @@ export function createCatMind({ body, effects, focus, viewer }) {
         asleep = false;
         start(getAway());
       }
+      // Whatever it does there, it leans on the keys.
+      if (seat?.id === "laptop") touch("laptop", "lean");
       if (!current || current.next(dt).done) {
         asleep = false;
         body.lookAt(null);

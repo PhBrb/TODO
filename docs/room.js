@@ -283,6 +283,7 @@ function createRoom(container, getSceneDesc) {
       resize();
     },
     stop() { animating = false; },
+    room,
     // Page coordinates of an item, for tests.
     screenPosition(id) {
       const item = room.items.get(id);

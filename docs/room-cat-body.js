@@ -5,11 +5,11 @@ import * as THREE from "three";
 import { FEET, FOOT_HOME, NEUTRAL } from "./room-cat-rig.js";
 import { PAWS, POSES } from "./room-cat-poses.js";
 import { TAIL_BONES } from "./room-cat-model.js";
+import { jumpArc } from "./room-cat-space.js";
 
 export const CAT_SCALE = 1;
 const TAU = Math.PI * 2;
 const SOLE = 0.08; // height of the ankle above the ground
-const GRAVITY = 13;
 const WALK_SPEED = 0.95;
 const HEAD_KEYS = new Set(["headYaw", "headPitch", "headRoll", "headUp", "headAhead", "headSide"]);
 const FAST_KEYS = new Set(["eyes", "mouth", "tongue", "earBack", "earOut", "earLTwitch", "earRTwitch"]);
@@ -40,6 +40,7 @@ export function createCatBody(rig) {
   let tailPhase = 0;
   let tempo = 1;
 
+  let busy = false; // going somewhere, from the first step to the last
   let gait = null; // { phase, speed }
   let airborne = null; // paws in cat space while jumping
   let lookPoint = null;
@@ -260,9 +261,11 @@ export function createCatBody(rig) {
   }
 
   // points: [{ x, z }], starting anywhere near the cat.
-  function* walk(points, { speed: top = WALK_SPEED, look = true, posture = "stand", tail } = {}) {
+  // stop(): asked every frame whether it should not go on.
+  function* walk(points, { speed: top = WALK_SPEED, look = true, posture = "stand", tail, stop = () => false } = {}) {
     const curve = roundCorners([{ x: pos.x, z: pos.z }, ...points]);
     if (curve.total < 0.06) return;
+    busy = true;
     const first = curve.at(Math.min(0.35, curve.total));
     const start = Math.atan2(first.x - pos.x, first.z - pos.z);
     setPose(posture, tail);
@@ -276,6 +279,7 @@ export function createCatBody(rig) {
     const ahead = new THREE.Vector3();
     while (gone < curve.total - 0.004) {
       const dt = yield;
+      if (stop()) break;
       const next = curve.at(Math.min(curve.total, gone + 0.3));
       const angle = gone < curve.total - 0.12 ? Math.atan2(next.x - pos.x, next.z - pos.z) : heading;
       const off = wrap(angle - heading);
@@ -298,15 +302,17 @@ export function createCatBody(rig) {
     }
     velocity.set(0, 0, 0);
     gait = null;
+    busy = false;
     if (look) lookPoint = null;
   }
 
-  // to: Vector3. floor: height of the ground over there. Never stops halfway.
-  function* jump(to, floor = () => to.y, { hurry = false } = {}) {
+  // to: Vector3. floor: height of the ground over there. arc: extra height, to get
+  // over something. ready(): asked when it takes off; if not, it stays and the result
+  // is false. landed(): told when its paws touch down. Never stops halfway.
+  function* jump(to, floor = () => to.y, { hurry = false, arc: extraHeight = 0, ready = () => true, landed } = {}) {
+    busy = true;
     const from = pos.clone();
-    const flat = Math.hypot(to.x - from.x, to.z - from.z);
-    const rise = to.y - from.y;
-    const angle = Math.atan2(to.x - from.x, to.z - from.z);
+    const { rise, height, angle, total, yAt, pitchAt } = jumpArc(from, to, extraHeight || 0);
     lookPoint = to.clone().setY(to.y + 0.3);
     setPose("stand");
     yield* turnTo(angle);
@@ -321,10 +327,10 @@ export function createCatBody(rig) {
       extra.slide += Math.sin(t * 21) * 0.02 * env;
       if (t > aim - 0.12) extra.lift -= 0.03 * (t - aim + 0.12) / 0.12;
     }
-    const height = Math.max(0, rise) + 0.3 + flat * 0.07;
-    const up = Math.sqrt((2 * height) / GRAVITY);
-    const total = up + Math.sqrt((2 * (height - rise)) / GRAVITY);
-    const v0 = GRAVITY * up;
+    if (!ready()) {
+      busy = false;
+      return false;
+    }
     ground = floor;
     airborne = { follow: 1 };
     setPose("stand", { tail: 0.5, tailCurl: 0.3, earBack: 0.35 });
@@ -336,9 +342,8 @@ export function createCatBody(rig) {
       const u = t / total;
       pos.x = lerp(from.x, to.x, u);
       pos.z = lerp(from.z, to.z, u);
-      pos.y = from.y + v0 * t - (GRAVITY * t * t) / 2;
-      const climb = Math.atan2(v0 - GRAVITY * t, (flat / total) * 1.6);
-      wanted.pitch = clamp(climb * 0.6, -0.55, 0.8) * (1 - smoothstep(u, 0.86, 1) * 0.6);
+      pos.y = yAt(t);
+      wanted.pitch = pitchAt(t) * (1 - smoothstep(u, 0.86, 1) * 0.6);
       wanted.stretch = 0.13 * (1 - smoothstep(u, 0.15, 0.55)) + 0.05 * smoothstep(u, 0.6, 0.9);
       wanted.lift = -0.02;
       wanted.tail = lerp(0.15, 1.3, smoothstep(u, 0.3, 0.9));
@@ -359,6 +364,8 @@ export function createCatBody(rig) {
     }
     pos.copy(to);
     airborne = null;
+    busy = false;
+    landed?.();
     for (const name of FEET) {
       const foot = feet[name];
       foot.wait = name.startsWith("back") ? 0.04 : 0;
@@ -374,6 +381,7 @@ export function createCatBody(rig) {
     setPose("stand");
     lookPoint = null;
     yield* hold(0.3);
+    return true;
   }
 
   // ---- Every frame -------------------------------------------------------------
@@ -488,6 +496,7 @@ export function createCatBody(rig) {
     extraPaws, // [x, y, z] added to a paw for one frame
     get heading() { return heading; },
     get poseName() { return poseName; },
+    get busy() { return busy; },
     get airborne() { return airborne !== null; },
     get moving() { return airborne !== null || gait !== null; },
     setPose,
@@ -495,6 +504,7 @@ export function createCatBody(rig) {
     setGround(floor) { ground = floor; },
     // Ends a walk that is given up halfway.
     halt() {
+      busy = false;
       gait = null;
       velocity.set(0, 0, 0);
     },

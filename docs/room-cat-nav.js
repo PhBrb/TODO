@@ -1,5 +1,6 @@
 // Where the cat can go: free floor, furniture it can jump onto, and good places to
-// watch something from. Pure arithmetic on the layout of the room (no three.js).
+// watch something from.
+import { createSpace } from "./room-cat-space.js";
 import { ITEMS, floorBox, rotateOffset, spotTransform } from "./room-layout.js";
 
 const CELL = 0.25;
@@ -8,21 +9,22 @@ const WALL_GAP = 0.34;
 const EDGE_GAP = 0.42;
 const MAX_CLIMB = 2.45;
 const MAX_LEAP = 1.55;
+const MAX_NARROW_LEAP = 1.9; // onto seats too small to land at their edge
 const MAX_CROSSING = 2.3; // from one piece of furniture to the next
 const RUG_HEIGHT = { rug: 0.085, roundrug: 0.08, doormat: 0.1 };
 
 // What it can sit on. y: height of the seat above the item, at: [x, z] on it,
-// from: the open sides, soft: good for sleeping. Everything else about items with a
+// soft: good for sleeping, back: has a back rest at its back. Everything else about items with a
 // surface comes from room-layout.js.
 const SEATS = {
-  bed: { y: 1.53, at: [0.1, 0.42], from: ["left", "right", "front"], soft: true },
-  armchair: { y: 1.1, back: true, from: ["front"], soft: true },
+  bed: { y: 1.53, at: [0.1, 0.42], soft: true },
+  armchair: { y: 1.1, back: true, soft: true },
   pouf: { y: 0.79, soft: true },
   beanbag: { y: 1.2, at: [0, 0], soft: true },
   cushions: { y: 1.13, at: [0, 0], soft: true },
-  chair: { y: 1.36, back: true, at: [0.02, 0.06], from: ["front", "left", "right"], soft: true },
-  laptop: { y: 0.085, at: [0, 0.12], from: ["front"] },
-  table: {}, nightstand: {}, dresser: {}, desk: {}, fireplace: { from: ["front"] },
+  chair: { y: 1.36, back: true, at: [0.02, 0.06], soft: true },
+  laptop: { y: 0.085, at: [0, 0.12] },
+  table: {}, nightstand: {}, dresser: {}, desk: {}, fireplace: {},
 };
 
 // Round things leave more space at their corners than their footprint says.
@@ -56,7 +58,8 @@ const touches = ({ id, box }, x, z, gap) => (ROUND[id]
   : inBox(box, x, z, gap));
 const inBox = (box, x, z, gap) => x > box[0] - gap && x < box[2] + gap && z > box[1] - gap && z < box[3] + gap;
 
-export function createNav(layout, size) {
+// shapeOf(id): points on the surface of an item, see surfacePoints().
+export function createNav(layout, size, shapeOf) {
   const spots = Object.entries(layout).filter(([id, s]) => s && ITEMS[id].kind !== "pet");
   const boxes = spots
     .filter(([id, s]) => !s.on && !s.wall && ITEMS[id].kind !== "rug")
@@ -66,12 +69,21 @@ export function createNav(layout, size) {
       height: (HEIGHT[id] ?? OTHER_HEIGHT) + (spots.some(([, other]) => other.on === id) ? TOPPED : 0),
     }));
   const rugs = spots.filter(([id]) => ITEMS[id].kind === "rug").map(([id, s]) => ({ id, x: s.x, z: s.z, box: floorBox(id, s) }));
+  const space = createSpace(
+    spots.filter(([id]) => ITEMS[id].kind !== "rug").map(([id, s]) => ({ points: shapeOf(id), ...spotTransform(s, layout) })), size);
   const n = Math.ceil(size / CELL) + 1;
   const free = new Uint8Array(n * n);
   const open = (x, z) =>
     x > WALL_GAP && z > WALL_GAP && x < size - EDGE_GAP && z < size - EDGE_GAP &&
-    !boxes.some((solid) => touches(solid, x, z, GIRTH));
+    !boxes.some((solid) => touches(solid, x, z, GIRTH)) &&
+    ![0.3, 0.6].some((y) => space.hits(x, y, z, 0.2));
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) free[i + j * n] = open(i * CELL, j * CELL) ? 1 : 0;
+
+  const walkable = (a, b) => {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.08));
+    for (let i = 0; i <= steps; i++) if (!open(a.x + ((b.x - a.x) * i) / steps, a.z + ((b.z - a.z) * i) / steps)) return false;
+    return true;
+  };
 
   // Only the largest connected area counts, so the cat never gets locked in.
   const area = new Int32Array(n * n).fill(-1);
@@ -163,11 +175,29 @@ export function createNav(layout, size) {
     let at = 0;
     while (at < line.length - 1) {
       let to2 = line.length - 1;
-      while (to2 > at + 1 && !clear(line[at], line[to2])) to2--;
+      while (to2 > at + 1 && !walkable(line[at], line[to2])) to2--;
       corners.push(line[to2]);
       at = to2;
     }
     return start === from ? corners : [start, ...corners];
+  }
+
+  // Whether it can turn around there without touching anything with its head.
+  function roomy({ x, z }) {
+    for (let a = 0; a < 6.2; a += Math.PI / 4) {
+      if (space.hits(x + Math.sin(a) * 0.42, 0.65, z + Math.cos(a) * 0.42, 0.17)) return false;
+    }
+    return true;
+  }
+
+  // Height of the floor, with the rugs on it.
+  function floorAt(x, z) {
+    let y = 0;
+    for (const { id, box, x: cx, z: cz } of rugs) {
+      const inside = ITEMS[id].round ? Math.hypot(x - cx, z - cz) < ITEMS[id].size[0] / 2 : inBox(box, x, z, 0);
+      if (inside) y = Math.max(y, RUG_HEIGHT[id]);
+    }
+    return y;
   }
 
   // ---- Furniture ---------------------------------------------------------------
@@ -201,41 +231,58 @@ export function createNav(layout, size) {
     return { id, base: spot.on || id, x: place.x + ox, y, z: place.z + oz, r: place.r, soft: Boolean(seat.soft), local: at, half, middle, place };
   }
 
-  // Floor cells from which it can jump up, with the point where it lands.
-  // `room` keeps its nose and its bottom out of the furniture.
-  function launches(seat, room = 0.52) {
+  // Floor cells next to a seat: up and down say with how much extra height it can jump
+  // onto it from there and back (null: not at all), land is the point on the seat.
+  // Every other cell is enough where there is plenty of room.
+  function launches(seat, among = cells.filter(({ x, z }) => (x / CELL) % 2 === 0 && (z / CELL) % 2 === 0)) {
     if (seat.y > MAX_CLIMB) return [];
-    const { from } = SEATS[seat.id];
-    const host = ITEMS[seat.base];
-    const base = spotTransform(layout[seat.base], layout);
     const found = [];
-    const solid = boxes.find(({ id }) => id === seat.base);
-    for (const cell of cells) {
-      if (touches(solid, cell.x, cell.z, room)) continue;
+    for (const cell of among) {
       const reach = Math.hypot(cell.x - seat.x, cell.z - seat.z);
       if (reach < 0.85 || reach > 3.1) continue;
-      if (from) {
-        const [lx, lz] = rotateOffset(cell.x - base.x, cell.z - base.z, -base.r);
-        const side = lz > host.size[1] / 2 ? "front" : lz < -host.size[1] / 2 ? "back" : lx < 0 ? "left" : "right";
-        if (!from.includes(side)) continue;
-      }
-      let land = { x: seat.x, z: seat.z };
-      if (reach > MAX_LEAP) {
+      let land = { x: seat.x, y: seat.y, z: seat.z };
+      if (reach > (seat.half[0] ? MAX_LEAP : MAX_NARROW_LEAP)) {
         // Lands near the edge and walks the rest, if the surface is big enough.
+        if (!seat.half[0]) continue;
         const t = MAX_LEAP / reach;
-        land = { x: cell.x + (seat.x - cell.x) * t, z: cell.z + (seat.z - cell.z) * t };
+        land = { x: cell.x + (seat.x - cell.x) * t, y: seat.y, z: cell.z + (seat.z - cell.z) * t };
         const [lx, lz] = rotateOffset(land.x - seat.place.x, land.z - seat.place.z, -seat.place.r);
         if (Math.abs(lx - seat.middle[0]) > seat.half[0] - 0.15 || Math.abs(lz - seat.middle[1]) > seat.half[1] - 0.15) continue;
       }
-      if (!clear(cell, land, 0.12, [seat.base])) continue;
-      found.push({ x: cell.x, z: cell.z, land, reach });
+      const ground = { x: cell.x, y: floorAt(cell.x, cell.z), z: cell.z };
+      const up = space.leap(ground, land);
+      const down = space.leap(land, ground);
+      if (up === null && down === null) continue;
+      found.push({ x: cell.x, z: cell.z, land, reach, up, down, effort: (up || 0) + (down || 0) + (roomy(cell) ? 0 : 1.5) });
     }
-    return found.length || room < 0.3 ? found : launches(seat, 0.26);
+    if (among !== cells && found.filter((l) => l.up !== null && l.down !== null).length < 6) return launches(seat, cells);
+    return found.some((l) => l.up !== null) && found.some((l) => l.down !== null) ? found : [];
   }
 
-  // via: the seat from which it gets on and off, if that can't be done from the floor.
+  // Places on a seat from which it can jump somewhere else: its middle and, on larger
+  // furniture, all others that it can walk to from there.
+  function standsOn(seat) {
+    const stands = [{ x: seat.x, y: seat.y, z: seat.z }];
+    for (let lx = -seat.half[0] + 0.2; lx <= seat.half[0] - 0.2 + 1e-6; lx += 0.3) {
+      for (let lz = -seat.half[1] + 0.2; lz <= seat.half[1] - 0.2 + 1e-6; lz += 0.3) {
+        const [ox, oz] = rotateOffset(seat.middle[0] + lx, seat.middle[1] + lz, seat.place.r);
+        const stand = { x: seat.place.x + ox, y: seat.y, z: seat.place.z + oz };
+        const way = Math.hypot(stand.x - seat.x, stand.z - seat.z);
+        const heading = Math.atan2(stand.x - seat.x, stand.z - seat.z);
+        let open = way > 0.12;
+        for (let d = 0; open && d <= way; d += 0.15) {
+          open = space.fits(seat.x + Math.sin(heading) * d, seat.y, seat.z + Math.cos(heading) * d, heading);
+        }
+        if (open) stands.push(stand);
+      }
+    }
+    return stands;
+  }
+
+  // Seats that can't be reached from the floor are reached from another seat.
+  // via: that seat, step: the place on it, up and down: extra height of the jumps.
   const seats = new Map();
-  const remote = [];
+  let remote = [];
   for (const id of Object.keys(SEATS)) {
     const seat = seatOn(id);
     if (!seat) continue;
@@ -243,12 +290,22 @@ export function createNav(layout, size) {
     if (seat.launches.length) seats.set(id, seat);
     else remote.push(seat);
   }
-  for (const seat of remote) {
-    const steps = [...seats.values()].filter((s) => !s.via && Math.abs(seat.y - s.y) < 1.4 &&
-      Math.hypot(s.x - seat.x, s.z - seat.z) < MAX_CROSSING && clear(s, seat, 0.1, [seat.base, s.base]));
-    if (!steps.length) continue;
-    [seat.via] = steps.sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z));
-    seats.set(seat.id, seat);
+  for (let known = -1; remote.length && known !== seats.size;) {
+    known = seats.size;
+    const steps = [...seats.values()].flatMap((via) => standsOn(via).map((step) => ({ via, step })));
+    for (const seat of remote) {
+      const way = steps
+        .filter(({ step }) => Math.abs(seat.y - step.y) < 1.4)
+        .map((s) => ({ ...s, far: Math.hypot(s.step.x - seat.x, s.step.z - seat.z) }))
+        .filter(({ far }) => far > 0.7 && far < MAX_CROSSING)
+        .sort((a, b) => a.far - b.far)
+        .find((s) => (s.up = space.leap(s.step, seat)) !== null && (s.down = space.leap(seat, s.step)) !== null);
+      if (!way) continue;
+      const { via, step, up, down } = way;
+      Object.assign(seat, { via, step, up, down });
+      seats.set(seat.id, seat);
+    }
+    remote = remote.filter((seat) => !seats.has(seat.id));
   }
 
   // Whether something of that height above the floor can be seen from the camera, which
@@ -260,7 +317,9 @@ export function createNav(layout, size) {
     }
     return true;
   }
-  const stage = cells.filter((cell) => visible(cell));
+  const inView = cells.filter((cell) => visible(cell));
+  const inViewAndRoomy = inView.filter(roomy);
+  const stage = inViewAndRoomy.length > 12 ? inViewAndRoomy : inView;
 
   // Seats where the cat would sit hidden, such as a chair with its back to the camera,
   // only serve as a step on the way to another seat.
@@ -277,13 +336,26 @@ export function createNav(layout, size) {
     const own = [id, spot.on].filter(Boolean);
     const around = cells.filter((cell) => {
       const d = Math.hypot(cell.x - t.x, cell.z - t.z);
-      return d >= near && d <= far && clear(cell, t, 0, own);
+      if (d < near || d > far || !clear(cell, t, 0, own)) return false;
+      // Its head has to fit there too when it looks at it.
+      const [x, z] = [cell.x + ((t.x - cell.x) / d) * 0.42, cell.z + ((t.z - cell.z) / d) * 0.42];
+      return !space.hits(x, 0.7, z, 0.18) && !space.hits(x, 0.98, z, 0.18);
     });
     const before = around.filter((cell) => {
       const [lx, lz] = rotateOffset(cell.x - t.x, cell.z - t.z, -t.r);
       return lz > Math.abs(lx) * 0.45;
     });
     return front && (before.length || !SIGHTS[id]?.allSides) ? before : around;
+  }
+
+  // Seats from which it can watch something in front of it.
+  function seatsNear(id, { near, far }) {
+    const t = spotTransform(layout[id], layout);
+    return [...seats.values()].filter((seat) => {
+      const d = Math.hypot(seat.x - t.x, seat.z - t.z);
+      const [lx, lz] = rotateOffset(seat.x - t.x, seat.z - t.z, -t.r);
+      return seat.shown && d > near && d < far + 1 && lz > Math.abs(lx) * 0.6 && clear(seat, t, 0, [id, seat.id, seat.base]);
+    });
   }
 
   return {
@@ -296,17 +368,15 @@ export function createNav(layout, size) {
     nearest,
     isFree,
     placesNear,
+    seatsNear,
     rugs,
     center: (id) => spotTransform(layout[id], layout),
     has: (id) => Boolean(layout[id]),
-    // Height of the floor, with the rugs on it.
-    floorAt(x, z) {
-      let y = 0;
-      for (const { id, box, x: cx, z: cz } of rugs) {
-        const inside = ITEMS[id].round ? Math.hypot(x - cx, z - cz) < ITEMS[id].size[0] / 2 : inBox(box, x, z, 0);
-        if (inside) y = Math.max(y, RUG_HEIGHT[id]);
-      }
-      return y;
-    },
+    floorAt,
+    leap: space.leap,
+    // Whether the cat touches nothing, neither standing nor sitting.
+    fits: ({ x, y, z }, heading) => space.fits(x, y, z, heading) && !space.hits(x + Math.sin(heading) * 0.36, y + 0.96, z + Math.cos(heading) * 0.36, 0.17),
+    // Whether the cat can walk along these points.
+    open: (points) => points.every((p, i) => isFree(p.x, p.z) && (i === 0 || walkable(points[i - 1], p))),
   };
 }

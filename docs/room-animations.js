@@ -48,6 +48,22 @@ function dot(parent, map, color) {
   return sprite;
 }
 
+// How the item reacts to the cat: react(what, time), see touch in room-cat-mind.js.
+const reacting = (update, react) => Object.assign(update, { react });
+
+// A picture that is drawn anew several times a second.
+function createScreen(geometry, width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshBasicMaterial({ map });
+  material.addEventListener("dispose", () => map.dispose());
+  const mesh = new THREE.Mesh(geometry, material);
+  return { mesh, ctx: canvas.getContext("2d"), width, height, changed: () => { map.needsUpdate = true; } };
+}
+
 // Marks what the cat follows with its eyes.
 const watchable = (object, update) => Object.assign(update, { focus: object });
 
@@ -88,15 +104,22 @@ function aquarium({ body, material, halo }) {
     return { group, tail, y, phase, speed };
   });
   const bubbles = [0, 1, 2, 3, 4].map(() => dot(body, halo, 0xf2fbff));
-  return watchable(fish[0].group, (time) => {
+  let last = 0;
+  let fright = 0; // after a tap on the glass
+  let swum = 0; // seconds of swimming gained by hurrying
+  return watchable(fish[0].group, reacting((time) => {
+    const dt = Math.min(0.1, Math.max(0, time - last));
+    last = time;
+    fright = Math.max(0, fright - dt * 0.55);
+    swum += dt * fright * 7;
     plants.forEach((plant, i) => { plant.rotation.z = 0.12 * Math.sin(time * 1.1 + i * 1.3); });
     for (const { group, tail, y, phase, speed } of fish) {
       // Flat ovals through the tank, nose first.
-      const a = time * speed + phase;
+      const a = (time + swum) * speed + phase;
       const direction = Math.sign(speed);
       group.position.set(Math.cos(a) * 0.36, y + 0.05 * Math.sin(time * 0.9 + phase), Math.sin(a) * 0.13 + 0.05);
       group.rotation.y = Math.atan2(-Math.cos(a) * 0.13 * direction, -Math.sin(a) * 0.36 * direction);
-      tail.rotation.y = 0.5 * Math.sin(time * 7 + phase);
+      tail.rotation.y = 0.5 * Math.sin((time + swum) * 7 + phase);
     }
     bubbles.forEach((bubble, i) => {
       const t = (time * 0.3 + i / 5) % 1;
@@ -104,7 +127,7 @@ function aquarium({ body, material, halo }) {
       bubble.position.set(TANK.bubbles[0] + Math.sin(time * 2 + i * 2) * 0.03, 0.28 + t * 0.7, TANK.bubbles[1]);
       bubble.material.opacity = Math.min(1, Math.sin(t * Math.PI) * 2);
     });
-  });
+  }, (what) => { if (what === "tap") fright = 1; }));
 }
 
 function toyTrain({ body, material, halo }) {
@@ -160,8 +183,17 @@ function steam(at, { body }) {
 const TV_FRAMES_PER_SECOND = 10;
 const TV_SCENE_SECONDS = 9;
 
+function drawHeart(ctx, x, y, size) {
+  ctx.fillStyle = "#ff6f86";
+  ctx.beginPath();
+  ctx.moveTo(x, y + size);
+  ctx.bezierCurveTo(x - size * 1.8, y - size * 0.2, x - size * 0.9, y - size * 1.5, x, y - size * 0.5);
+  ctx.bezierCurveTo(x + size * 0.9, y - size * 1.5, x + size * 1.8, y - size * 0.2, x, y + size);
+  ctx.fill();
+}
+
 // A cartoon cat strolls over green hills; then it is night and a rocket passes.
-function drawTv(ctx, w, h, time) {
+function drawTv(ctx, w, h, time, watched) {
   const inScene = time % TV_SCENE_SECONDS;
   const night = Math.floor(time / TV_SCENE_SECONDS) % 2 === 1;
   const circle = (x, y, r, color) => {
@@ -215,7 +247,8 @@ function drawTv(ctx, w, h, time) {
     ctx.restore();
     return;
   }
-  const hop = Math.abs(Math.sin(time * 6)) * 3;
+  // It stops and waves when a real cat is watching.
+  const hop = Math.abs(Math.sin(time * 6)) * (watched ? 1.2 : 3);
   const y = h * 0.74 - hop;
   ctx.fillStyle = "#f0924a";
   ctx.strokeStyle = "#f0924a";
@@ -227,7 +260,13 @@ function drawTv(ctx, w, h, time) {
   for (const [dx, k] of [[-8, 0], [-4, 2], [5, 1], [9, 3]]) {
     ctx.beginPath();
     ctx.moveTo(w * 0.42 + dx, y + 4);
-    ctx.lineTo(w * 0.42 + dx + Math.sin(time * 12 + k * 1.6) * 4, y + 13);
+    ctx.lineTo(w * 0.42 + dx + (watched ? 0 : Math.sin(time * 12 + k * 1.6) * 4), y + 13);
+    ctx.stroke();
+  }
+  if (watched) {
+    ctx.beginPath();
+    ctx.moveTo(w * 0.42 + 9, y);
+    ctx.lineTo(w * 0.42 + 24 + Math.sin(time * 9) * 5, y - 4 - Math.cos(time * 9) * 3);
     ctx.stroke();
   }
   ctx.beginPath();
@@ -243,28 +282,121 @@ function drawTv(ctx, w, h, time) {
   }
   ctx.fill();
   circle(w * 0.42 + 17, y - 9, 1.6, "#3a2620");
+  if (!watched) return;
+  circle(w * 0.42 + 11, y - 9, 1.6, "#3a2620");
+  const beat = 1 + 0.15 * Math.sin(time * 7);
+  drawHeart(ctx, w * 0.42 + 14, y - 32, 6 * beat);
 }
 
 function retroTv({ body }) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 100;
-  const ctx = canvas.getContext("2d");
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({ map });
-  material.addEventListener("dispose", () => map.dispose());
-  const screen = new THREE.Mesh(tvScreen(), material);
-  screen.position.set(...TV_SCREEN_AT);
-  body.add(screen);
+  const screen = createScreen(tvScreen(), 128, 100);
+  screen.mesh.position.set(...TV_SCREEN_AT);
+  body.add(screen.mesh);
   let shown = -1;
-  return (time) => {
+  let watchedAt = -Infinity;
+  return reacting((time) => {
     const frame = Math.floor(time * TV_FRAMES_PER_SECOND);
     if (frame === shown) return;
     shown = frame;
-    drawTv(ctx, canvas.width, canvas.height, frame / TV_FRAMES_PER_SECOND + 1);
-    map.needsUpdate = true;
-  };
+    drawTv(screen.ctx, screen.width, screen.height, frame / TV_FRAMES_PER_SECOND + 1, time - watchedAt < 0.5);
+    screen.changed();
+  }, (what, time) => { if (what === "watch") watchedAt = time; });
+}
+
+const LAPTOP_FRAMES_PER_SECOND = 12;
+const CAT_LETTERS = "asdfghjkl;qwertyuiopnm,.";
+const LETTERS_PER_LINE = 17;
+const LETTERS_PER_MAIL = 62;
+
+// A to-do list, until the cat writes a mail.
+function laptop({ body }) {
+  const screen = createScreen(new THREE.PlaneGeometry(1.3, 0.76), 208, 122);
+  const lid = new THREE.Group();
+  lid.position.set(0, 0.05, -0.49);
+  lid.rotation.x = -0.3;
+  screen.mesh.position.set(0, 0.5, 0.043);
+  lid.add(screen.mesh);
+  body.add(lid);
+  const { ctx, width: w, height: h } = screen;
+  let text = "";
+  let letter = "j";
+  let typedAt = -Infinity;
+  let sentAt = -Infinity;
+  let sent = false; // the list shows what the cat has done
+  let shown = "";
+
+  function box(x, y, bw, bh, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, bh, r);
+    ctx.fill();
+  }
+
+  function drawList() {
+    box(0, 0, w, h, 0, "#31437f");
+    const rows = [["#7fe0a5", 98], ["#9db5ff", 80], ["#9db5ff", 60]];
+    if (sent) rows.push(["#7fe0a5", 0]);
+    const gap = sent ? 27 : 30;
+    rows.forEach(([color, length], i) => {
+      const y = (sent ? 12 : 18) + i * gap;
+      box(18, y, 16, 16, 4, color);
+      if (length) return box(46, y + 4, length, 8, 4, "#dfe7ff");
+      ctx.fillStyle = "#ffd9a0";
+      ctx.font = "bold 15px ui-rounded, sans-serif";
+      ctx.fillText("mail from cat", 46, y + 13);
+    });
+  }
+
+  function drawMail(time) {
+    box(0, 0, w, h, 0, "#fff8ef");
+    box(0, 0, w, 20, 0, "#ff9a5c");
+    ["#fff8ef", "#ffd9a0", "#ffd9a0"].forEach((color, i) => box(8 + i * 13, 6, 8, 8, 4, color));
+    if (time - sentAt < 1.8) {
+      drawHeart(ctx, w / 2, 54, 13);
+      ctx.fillStyle = "#5a4a55";
+      ctx.font = "bold 20px ui-rounded, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Sent!", w / 2, 98);
+      ctx.textAlign = "left";
+      return;
+    }
+    ctx.fillStyle = "#4a3f58";
+    ctx.font = "bold 18px ui-monospace, monospace";
+    const lines = text.match(new RegExp(`.{1,${LETTERS_PER_LINE}}`, "g")) || [""];
+    lines.forEach((line, i) => ctx.fillText(line, 10, 42 + i * 22));
+    if (Math.floor(time * 3) % 2) return;
+    const end = lines[lines.length - 1];
+    ctx.fillRect(11 + ctx.measureText(end).width, 27 + (lines.length - 1) * 22, 3, 18);
+  }
+
+  function put(letters, time) {
+    if (time - sentAt < 1.8) return;
+    if (time - typedAt > 7) text = "";
+    typedAt = time;
+    text += letters;
+    if (text.length < LETTERS_PER_MAIL) return;
+    text = "";
+    sentAt = time;
+    sent = true;
+  }
+
+  return reacting((time) => {
+    const writing = time - typedAt < 7 || time - sentAt < 1.8;
+    if (!writing && time - typedAt > 90) sent = false;
+    // Only drawn when it looks different.
+    const state = writing ? `${text}|${Math.floor(time * 3) % 2}|${time - sentAt < 1.8}` : `list ${sent}`;
+    if (state === shown) return;
+    shown = state;
+    if (writing) drawMail(time);
+    else drawList();
+    screen.changed();
+  }, (what, time) => {
+    if (what === "key" || what === "land") {
+      const pick = () => CAT_LETTERS[Math.floor(Math.random() * CAT_LETTERS.length)];
+      letter = pick();
+      put(what === "land" ? pick() + pick() + pick() + letter : pick() + letter, time);
+    } else if (what === "lean" && time - typedAt > 1 / LAPTOP_FRAMES_PER_SECOND * 3) put(letter, time);
+  });
 }
 
 function arcade({ body, material }) {
@@ -309,15 +441,20 @@ function hamster({ body, material }) {
   let turn = 0;
   let speed = 0;
   let last = 0;
-  return watchable(pet, (time) => {
+  let watchedAt = -Infinity;
+  let watchedFor = 0;
+  return watchable(pet, reacting((time) => {
     const dt = Math.min(0.1, Math.max(0, time - last));
     last = time;
+    watchedFor = time - watchedAt < 0.5 ? watchedFor + dt : 0;
     let t = time % HAMSTER_DAY_SECONDS;
     let index = 0;
     while (t >= HAMSTER_DAY[index][0]) t -= HAMSTER_DAY[index++][0];
     const [seconds, activity] = HAMSTER_DAY[index];
     const walking = activity === "toBowl" || activity === "toWheel";
-    const running = activity === "run";
+    // It freezes for a moment when it notices the cat.
+    const startled = activity === "run" && watchedFor > 0.6 && watchedFor < 4.5;
+    const running = activity === "run" && !startled;
     const eased = THREE.MathUtils.smoothstep(t / seconds, 0, 1);
     const along = activity === "toBowl" ? eased : activity === "toWheel" ? 1 - eased : activity === "eat" || activity === "look" ? 1 : 0;
     HAMSTER_PATH.getPoint(along, pet.position);
@@ -327,6 +464,7 @@ function hamster({ body, material }) {
       const direction = activity === "toBowl" ? 1 : -1;
       wanted = Math.atan2(-ahead.z * direction, ahead.x * direction);
     } else if (activity === "look") wanted = -1.1 * Math.sin((t / seconds) * Math.PI);
+    if (startled) wanted = -1.2;
     // Turns the short way round, never on the spot.
     heading += Math.atan2(Math.sin(wanted - heading), Math.cos(wanted - heading)) * Math.min(1, dt * 7);
     pet.rotation.y = heading;
@@ -344,7 +482,7 @@ function hamster({ body, material }) {
     torso.rotation.z = Math.sin(beat) * 0.05 * pace - nibble * (0.16 + 0.05 * Math.sin(time * 13));
     // Breathing.
     torso.scale.set(1, 1 + 0.02 * Math.sin(time * 5), 1 + 0.02 * Math.sin(time * 5));
-  });
+  }, (what, time) => { if (what === "watch") watchedAt = time; }));
 }
 
 function fan({ body, material }) {
@@ -367,6 +505,7 @@ const ANIMATIONS = {
   arcade,
   fan,
   hamster,
+  laptop,
   mug: (item) => steam([[0, 0.38, 0]], item),
   retrotv: retroTv,
   teaset: (item) => steam(TEA_STEAM, item),
@@ -376,7 +515,7 @@ const ANIMATIONS = {
 const STILL = { wind: new THREE.Vector3(), fan: { yaw: 0, spin: 0 }, turned: 0 };
 
 // item: { body, material, halo }. Returns update(seconds, air), or null for items
-// that keep still. air: { wind (in the item's axes), fan (see room-wind.js),
+// that keep still. update.react(what, time): the cat did something to it. air: { wind (in the item's axes), fan (see room-wind.js),
 // turned (rotation of the item) }. update.focus is the part that moves the most.
 export function createAnimation(id, item) {
   const update = ANIMATIONS[id]?.(item) ?? null;

@@ -112,6 +112,8 @@ function createEffects(parent, head) {
   };
 }
 
+const REMAP_SECONDS = 0.3; // while furniture is dragged around
+
 // Round shapes that stand for the cat where it darkens the room around it.
 // [bone, radius, offset in the bone's axes]
 const SHADOW_SHAPES = [
@@ -120,14 +122,15 @@ const SHADOW_SHAPES = [
 ];
 
 // viewer(): position of the camera. focusOf(id): moving part of an item, or null.
-export function createCat({ parent, group, material, lighting, viewer, focusOf, reducedMotion }) {
+// shapeOf(id): points on the surface of an item. touch and sag: see room-cat-mind.js.
+export function createCat({ parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, reducedMotion }) {
   const furMaterial = lighting.createMaterial({ companion: true, fur: true });
   const rig = createCatRig(material, furMaterial);
   group.add(rig.root);
   const body = createCatBody(rig);
   const effects = createEffects(parent, rig.bones.head);
   const mind = createCatMind({
-    body, effects, viewer,
+    body, effects, viewer, touch, sag,
     focus(id, target) {
       const part = focusOf(id);
       if (part) part.getWorldPosition(target);
@@ -141,6 +144,9 @@ export function createCat({ parent, group, material, lighting, viewer, focusOf, 
   const at = new THREE.Vector3();
   let nav = null;
   let last = null;
+  let mapped = -Infinity; // when the map of the room was made
+  let shown = null; // the layout that is on it
+  let waiting = null; // a newer layout that is not on it yet
   let state = "new"; // new, waiting (just bought), living
 
   function castShadow() {
@@ -165,8 +171,18 @@ export function createCat({ parent, group, material, lighting, viewer, focusOf, 
     get moving() { return body.moving; },
 
     // bought: it was not there before, and comes in once the room can be seen.
-    setLayout(layout, size, { bought = false } = {}) {
-      nav = createNav(layout, size);
+    // dragging: more layouts will follow soon, so not every one of them counts.
+    setLayout(layout, size, { bought = false, dragging = false } = {}) {
+      const base = mind.seat?.base;
+      const carried = base && JSON.stringify(shown?.[base]) !== JSON.stringify(layout[base]);
+      if (dragging && !carried && last - mapped < REMAP_SECONDS) {
+        waiting = [layout, size];
+        return;
+      }
+      waiting = null;
+      shown = layout;
+      mapped = last ?? -Infinity;
+      nav = createNav(layout, size, shapeOf);
       const seat = mind.seat;
       mind.setNav(nav);
       if (state === "new") {
@@ -203,6 +219,7 @@ export function createCat({ parent, group, material, lighting, viewer, focusOf, 
       const dx = body.pos.x - before.place.x;
       const dz = body.pos.z - before.place.z;
       body.carry(now.place.x + dx * c + dz * s, now.y, now.place.z + dz * c - dx * s, turn);
+      if (body.busy) mind.startOver();
       step(0);
     },
     pet() { mind.pet(); },
@@ -219,6 +236,7 @@ export function createCat({ parent, group, material, lighting, viewer, focusOf, 
       const dt = last === null ? 0 : Math.min(0.1, Math.max(0, time - last));
       last = time;
       if (state !== "living" || dt === 0) return;
+      if (waiting && time - mapped >= REMAP_SECONDS) this.setLayout(...waiting);
       mind.update(dt);
       step(dt);
     },
