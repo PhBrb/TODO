@@ -3,6 +3,9 @@
 // derives the relief that catches the light.
 import { TEXTURE } from "./room-geometry.js";
 
+// How strongly the textures of furniture and items show, from 0 to 1.
+const PART_STRENGTH = 0.55;
+
 export const TEXTURE_GLSL = /* glsl */ `
 float roomHash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -23,7 +26,9 @@ float roomNoise(vec3 p) {
 
 // Look of one stone tile: every tile has its own shade, tint, brushed texture and
 // a barely noticeable tilt. Changes the colour and returns the bent normal.
-vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color, out float relief) {
+vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color) {
+  float mottle = roomNoise(position * 2.3) * 0.6 + roomNoise(position * 7.0) * 0.4;
+  color *= 0.95 + 0.10 * mottle;
   vec3 size = isWall ? vec3(1.0, 0.95, 1.0) : vec3(1.0, 0.8, 1.0);
   vec3 cell = floor((position - normal * 0.05) / size);
   float shade = roomHash(cell + 7.31);
@@ -47,9 +52,8 @@ vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color, out 
   vec3 strokes = isWall ? vec3(5.0, 26.0, 5.0) : (turned ? vec3(26.0, 9.0, 4.0) : vec3(4.0, 9.0, 26.0));
   float clouds = roomNoise(local * 3.1) * 0.65 + roomNoise(local * 8.3) * 0.35;
   float brush = roomNoise(local * strokes);
-  float pores = smoothstep(0.78, 0.96, roomNoise(local * 15.0));
-  color *= 1.0 + (isWall ? 0.24 : 0.30) * (clouds - 0.5) + 0.20 * (brush - 0.5) - 0.09 * pores;
-  relief = 0.030 * clouds + 0.0035 * brush - 0.002 * pores;
+  float pores = smoothstep(0.80, 0.92, roomNoise(local * 19.0));
+  color *= 1.0 + (isWall ? 0.14 : 0.20) * (clouds - 0.5) + 0.10 * (brush - 0.5) - 0.07 * pores;
 
   // Shallow joints, a little deeper where four tiles meet, with worn light edges.
   vec3 offset = (fract(position / size - 0.5) - 0.5) * size;
@@ -67,11 +71,12 @@ vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color, out 
   color *= 1.0 - (isWall ? vec3(0.16, 0.15, 0.09) : vec3(0.16, 0.26, 0.32)) * min(1.0, crossing);
 
   vec3 tilt = (vec3(shade, tint, rare) - 0.5) * 0.09 * across;
-  return normalize(normal + tilt - sign(offset) * smoothstep(0.0, 0.012, abs(offset)) * dent * 0.24);
+  vec3 grit = (vec3(brush, clouds, pores) - 0.5) * 0.05 * across;
+  return normalize(normal + tilt + grit - sign(offset) * smoothstep(0.0, 0.012, abs(offset)) * dent * 0.24);
 }
 
 // p is the position inside the part (see "grain" in room-geometry.js).
-float partSurface(int kind, vec3 p, inout vec3 color) {
+float fullPartSurface(int kind, vec3 p, inout vec3 color) {
   // Patterns finer than the pixels fade out instead of flickering.
   float pixel = max(length(dFdx(p)), length(dFdy(p)));
   float clouds = roomNoise(p * 2.6) * 0.6 + roomNoise(p * 7.0) * 0.4;
@@ -131,6 +136,13 @@ float partSurface(int kind, vec3 p, inout vec3 color) {
   }
   color *= 1.0 + 0.09 * (clouds - 0.5);
   return 0.0;
+}
+
+float partSurface(int kind, vec3 p, inout vec3 color) {
+  vec3 textured = color;
+  float height = fullPartSurface(kind, p, textured);
+  color = mix(color, textured, ${PART_STRENGTH.toFixed(2)});
+  return height * ${PART_STRENGTH.toFixed(2)};
 }
 
 vec3 bendNormal(vec3 position, vec3 normal, float height) {

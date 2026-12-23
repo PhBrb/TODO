@@ -265,11 +265,13 @@ vGrain = grain;`);
           .replace("#include <common>", "#include <common>\n" + AMBIENT_PARS)
           .replace("#include <color_fragment>", `#include <color_fragment>
 vec3 roomNormal = normalize(vRoomNormal);
-float relief = 0.0;
 int kind = int(vSurface.z + 0.5);
-if (kind >= ${TEXTURE.floor}) roomNormal = tileSurface(vRoomPosition, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb, relief);
-else relief = partSurface(kind, vGrain, diffuseColor.rgb);
-roomNormal = bendNormal(vRoomPosition, roomNormal, relief);`)
+if (kind >= ${TEXTURE.floor}) {
+  roomNormal = tileSurface(vRoomPosition, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb);
+} else {
+  float relief = partSurface(kind, vGrain, diffuseColor.rgb);
+  roomNormal = bendNormal(vRoomPosition, roomNormal, relief);
+}`)
           .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(roomNormal, 0.0)).xyz);")
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurface.x;")
           .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += diffuseColor.rgb * vSurface.y;
