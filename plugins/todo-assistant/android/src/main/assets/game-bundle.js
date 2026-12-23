@@ -758,6 +758,7 @@ var GameBundle = (() => {
     Game: () => Game,
     HIGHLIGHT_COUNT: () => HIGHLIGHT_COUNT,
     ICE_AGE_OPTIONS: () => ICE_AGE_OPTIONS,
+    IMPORTANCE_COLORS: () => IMPORTANCE_COLORS,
     INITIAL_SLABS: () => INITIAL_SLABS,
     ITEM_ROTATIONS: () => ITEM_ROTATIONS,
     ITEM_TYPES: () => ITEM_TYPES,
@@ -778,9 +779,7 @@ var GameBundle = (() => {
     STREAK_BONUS_PER_DAY: () => STREAK_BONUS_PER_DAY,
     STREAK_BONUS_START_DAY: () => STREAK_BONUS_START_DAY,
     STREAK_FREEZE_GEM_COST: () => STREAK_FREEZE_GEM_COST,
-    TASK_LISTS: () => TASK_LISTS,
     TIME_BONUS_COINS: () => TIME_BONUS_COINS,
-    TIME_LIMIT_MINUTES: () => TIME_LIMIT_MINUTES,
     VERSION: () => VERSION,
     WEEKDAY_LABELS: () => WEEKDAY_LABELS,
     WEEKLY_GOALS: () => WEEKLY_GOALS,
@@ -820,11 +819,13 @@ var GameBundle = (() => {
     completeFunTask: () => completeFunTask,
     completeTask: () => completeTask,
     computeReward: () => computeReward,
+    createGroup: () => createGroup,
     dayKey: () => dayKey,
     daysInMonth: () => daysInMonth,
     defaultAchievementStats: () => defaultAchievementStats,
     defaultPlaceItem: () => defaultPlaceItem,
     defaultState: () => defaultState,
+    deleteGroup: () => deleteGroup,
     deleteSubtask: () => deleteSubtask,
     deleteTask: () => deleteTask,
     deriveDifficulty: () => deriveDifficulty,
@@ -845,9 +846,11 @@ var GameBundle = (() => {
     grantMilestones: () => grantMilestones,
     grantXpAndCoins: () => grantXpAndCoins,
     highlightRating: () => highlightRating,
+    highlightRatingBreakdown: () => highlightRatingBreakdown,
     highlightTasks: () => highlightTasks,
     ignoreWindow: () => ignoreWindow,
     importState: () => importState,
+    importanceColor: () => importanceColor,
     isBoostActive: () => isBoostActive,
     isIgnored: () => isIgnored,
     isRecord: () => isRecord,
@@ -888,6 +891,7 @@ var GameBundle = (() => {
     randomMultiplier: () => randomMultiplier,
     reachedGoalCount: () => reachedGoalCount,
     reachedWeeklyGoalCount: () => reachedWeeklyGoalCount,
+    removeTaskFromGroup: () => removeTaskFromGroup,
     repeatKey: () => repeatKey,
     resetState: () => resetState,
     rolloverCheckpoints: () => rolloverCheckpoints,
@@ -900,6 +904,7 @@ var GameBundle = (() => {
     shopItemById: () => shopItemById,
     slabCountForLevel: () => slabCountForLevel,
     slabOffsets: () => slabOffsets,
+    sortHighlights: () => sortHighlights,
     startTask: () => startTask,
     state: () => state,
     str: () => str,
@@ -960,6 +965,7 @@ var GameBundle = (() => {
     GOAL_REWARD: () => GOAL_REWARD,
     HIGHLIGHT_COUNT: () => HIGHLIGHT_COUNT,
     ICE_AGE_OPTIONS: () => ICE_AGE_OPTIONS,
+    IMPORTANCE_COLORS: () => IMPORTANCE_COLORS,
     INITIAL_SLABS: () => INITIAL_SLABS,
     ITEM_ROTATIONS: () => ITEM_ROTATIONS,
     ITEM_TYPES: () => ITEM_TYPES,
@@ -980,14 +986,13 @@ var GameBundle = (() => {
     STREAK_BONUS_PER_DAY: () => STREAK_BONUS_PER_DAY,
     STREAK_BONUS_START_DAY: () => STREAK_BONUS_START_DAY,
     STREAK_FREEZE_GEM_COST: () => STREAK_FREEZE_GEM_COST,
-    TASK_LISTS: () => TASK_LISTS,
     TIME_BONUS_COINS: () => TIME_BONUS_COINS,
-    TIME_LIMIT_MINUTES: () => TIME_LIMIT_MINUTES,
     VERSION: () => VERSION,
     WEEKLY_GOALS: () => WEEKLY_GOALS,
     WEEKLY_GOAL_REWARD: () => WEEKLY_GOAL_REWARD,
     XP_BASE_LEVEL: () => XP_BASE_LEVEL,
     XP_REWARD: () => XP_REWARD,
+    importanceColor: () => importanceColor,
     slabCountForLevel: () => slabCountForLevel,
     slabOffsets: () => slabOffsets
   });
@@ -1064,13 +1069,29 @@ var GameBundle = (() => {
   };
 
   // docs/game-constants.js
-  var VERSION = "0.80.14";
+  var VERSION = "0.90.4";
   var STORAGE_KEY = "todo-mwe-state";
+  var IMPORTANCE_COLORS = [
+    "#b5b3c3",
+    "#b5b3c3",
+    "#b5b3c3",
+    "#70c4ae",
+    "#70c4ae",
+    "#70c4ae",
+    "#e9a470",
+    "#e9a470",
+    "#e9a470",
+    "#e08e87",
+    "#e08e87"
+  ];
+  function importanceColor(importance) {
+    const i = Number.isFinite(importance) ? Math.min(10, Math.max(0, Math.round(importance))) : 3;
+    return IMPORTANCE_COLORS[i];
+  }
   var REMINDER_HOUR = 20;
   var BACKUP_REMINDER_MS = 30 * 864e5;
   var BACKUP_TASK_TITLE = "create a backup";
-  var SCHEMA_VERSION = 3;
-  var TIME_LIMIT_MINUTES = [5, 15, 30, 60];
+  var SCHEMA_VERSION = 5;
   var TIME_BONUS_COINS = { too_easy: 0, easy: 5, medium: 10, hard: 20 };
   var COIN_REWARD = { too_easy: 0, easy: 10, medium: 25, hard: 50 };
   var DAILY_GOALS = [5, 10, 15, 25];
@@ -1137,10 +1158,9 @@ var GameBundle = (() => {
   var DIFFICULTY_ORDER = ["too_easy", "easy", "medium", "hard"];
   var REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"];
   var CUSTOM_REPEAT_DEFAULT_MS = 864e5;
-  var TASK_LISTS = ["todo", "backlog", "fun", "group"];
   var FUN_TASK_COINS = 5;
   var FUN_TASK_XP = 5;
-  var HIGHLIGHT_COUNT = 5;
+  var HIGHLIGHT_COUNT = 6;
   var STREAK_FREEZE_GEM_COST = 2;
   var ICE_AGE_OPTIONS = [
     { hours: 24, gems: 3 },
@@ -1313,6 +1333,7 @@ var GameBundle = (() => {
       gems: 0,
       dailyCompleted: 0,
       tasks: [],
+      groups: [],
       nextId: 1,
       firstTaskStreak: 0,
       lastFirstTaskDayKey: null,
@@ -1329,7 +1350,7 @@ var GameBundle = (() => {
       achievements: { unlocked: [], stats: defaultAchievementStats() },
       dayStartHour: 0,
       uiSheetHeightVh: 0,
-      roomEnabled: true,
+      roomEnabled: false,
       autoRemoveCompletedDays: 0,
       streakFreezes: 0,
       iceAgeUntil: 0,
@@ -1373,7 +1394,14 @@ var GameBundle = (() => {
   var TASK_FIELD_MIGRATORS = {
     id: (raw, i) => num(raw.id, i + 1),
     title: (raw) => str(raw.title, "Untitled"),
-    list: (raw) => TASK_LISTS.includes(raw.list) ? raw.list : "todo",
+    // schema 4: list kept only "group"; schema 5 drops the field (groups live in
+    // state.groups). importance/fun still fall back to the old list values.
+    importance: (raw) => {
+      const n = num(raw.importance, NaN);
+      if (Number.isFinite(n)) return Math.min(10, Math.max(0, Math.round(n)));
+      return raw.list === "backlog" ? 2 : raw.list === "fun" ? 3 : 5;
+    },
+    fun: (raw) => raw.fun === true || raw.list === "fun",
     difficulty: (raw) => raw.difficulty in COIN_REWARD ? raw.difficulty : "easy",
     repeat: (raw) => REPEAT_VALUES.includes(raw.repeat) ? raw.repeat : "none",
     done: (raw) => raw.done === true,
@@ -1465,13 +1493,35 @@ var GameBundle = (() => {
     var _a, _b;
     if (!isRecord(raw)) return null;
     const ownedIds = ownedItemIds(raw);
-    const tasks = Array.isArray(raw.tasks) ? raw.tasks.map(migrateTask).filter(Boolean) : [];
+    const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+    const legacyGroupTasks = rawTasks.filter((t) => isRecord(t) && t.list === "group");
+    const rawGroups = [...Array.isArray(raw.groups) ? raw.groups : [], ...legacyGroupTasks];
+    const tasks = rawTasks.filter((t) => !(isRecord(t) && t.list === "group")).map(migrateTask).filter(Boolean);
+    const seenGroupIds = /* @__PURE__ */ new Set();
+    let nextGroupId = tasks.reduce((m, t) => Math.max(m, t.id), 0) + 1;
+    const freshGroupId = () => {
+      while (seenGroupIds.has(nextGroupId)) nextGroupId++;
+      return nextGroupId++;
+    };
+    const groups = [];
+    for (const g of rawGroups.filter(isRecord)) {
+      const rawId = num(g.id, 0);
+      if (Number.isInteger(rawId) && rawId > 0 && seenGroupIds.has(rawId)) continue;
+      const id = Number.isInteger(rawId) && rawId > 0 ? rawId : freshGroupId();
+      seenGroupIds.add(id);
+      groups.push({ id, title: str(g.title, "Group"), createdAt: num(g.createdAt, Date.now()) });
+    }
+    for (const t of tasks) {
+      if (t.groupId !== null && !seenGroupIds.has(t.groupId)) t.groupId = null;
+    }
+    const allIds = [...tasks.map((t) => t.id), ...groups.map((g) => g.id)];
     return {
       coins: num(raw.coins, 0),
       gems: num(raw.gems, 0),
       dailyCompleted: num(raw.dailyCompleted, 0),
       tasks,
-      nextId: num(raw.nextId, tasks.length + 1),
+      groups,
+      nextId: num(raw.nextId, allIds.length ? Math.max(...allIds) + 1 : 1),
       firstTaskStreak: num(raw.firstTaskStreak, 0),
       lastFirstTaskDayKey: str(raw.lastFirstTaskDayKey, null),
       weeklyCompleted: num(raw.weeklyCompleted, 0),
@@ -1494,7 +1544,7 @@ var GameBundle = (() => {
       achievements: migrateAchievements(raw.achievements),
       dayStartHour: Math.min(23, Math.max(0, Math.floor(num(raw.dayStartHour, 0)))),
       uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
-      roomEnabled: raw.roomEnabled !== false,
+      roomEnabled: raw.roomEnabled === true,
       autoRemoveCompletedDays: Math.max(0, Math.floor(num(raw.autoRemoveCompletedDays, 0))),
       streakFreezes: num(raw.streakFreezes, 0),
       iceAgeUntil: Math.max(0, num(raw.iceAgeUntil, 0)),
@@ -1506,7 +1556,6 @@ var GameBundle = (() => {
         var _a2;
         return {
           title: str(e.title, ""),
-          list: TASK_LISTS.includes(e.list) ? e.list : "todo",
           difficulty: (_a2 = e.difficulty) != null ? _a2 : null,
           coins: num(e.coins, 0),
           gems: num(e.gems, 0),
@@ -1828,6 +1877,15 @@ var GameBundle = (() => {
           if (task.bonus && !hadBonus) emitToast(`${ICONS.star} "${task.title}" has a bonus reward this time!`);
           if (hadBonus !== task.bonus) changed = true;
           changed = true;
+        }
+      } else if (task.deadline && task.deadline <= now && task.deadlineEnabled !== false) {
+        const resetAt = task.resetRule ? nextRuleOccurrence(task.resetRule, task.deadline) : nextOccurrence(task, task.deadline);
+        if (resetAt !== null && Number.isFinite(resetAt) && resetAt <= now) {
+          const next = nextDeadlineFor(task, now);
+          if (next !== null && Number.isFinite(next) && next > task.deadline) {
+            task.deadline = next;
+            changed = true;
+          }
         }
       }
       if (streakHasFailed(task, now)) {
@@ -2173,6 +2231,8 @@ var GameBundle = (() => {
     clawBackReward: () => clawBackReward,
     completeFunTask: () => completeFunTask,
     completeTask: () => completeTask,
+    createGroup: () => createGroup,
+    deleteGroup: () => deleteGroup,
     deleteSubtask: () => deleteSubtask,
     deleteTask: () => deleteTask,
     deriveDifficulty: () => deriveDifficulty,
@@ -2181,15 +2241,18 @@ var GameBundle = (() => {
     enableTask: () => enableTask,
     ensureBackupReminder: () => ensureBackupReminder,
     highlightRating: () => highlightRating,
+    highlightRatingBreakdown: () => highlightRatingBreakdown,
     highlightTasks: () => highlightTasks,
     maybeAutoWeekReview: () => maybeAutoWeekReview,
     maybeSuggestDifficultyReduction: () => maybeSuggestDifficultyReduction,
     moveTaskIntoGroup: () => moveTaskIntoGroup,
     purgeOldCompletedTasks: () => purgeOldCompletedTasks,
+    removeTaskFromGroup: () => removeTaskFromGroup,
     setAutoRemoveCompletedDays: () => setAutoRemoveCompletedDays,
     setDayStartHour: () => setDayStartHour,
     setRoomEnabled: () => setRoomEnabled,
     setUiSheetHeightVh: () => setUiSheetHeightVh,
+    sortHighlights: () => sortHighlights,
     startTask: () => startTask,
     subtaskChainSatisfies: () => subtaskChainSatisfies,
     subtaskPredecessor: () => subtaskPredecessor,
@@ -2247,23 +2310,51 @@ var GameBundle = (() => {
   }
 
   // docs/game-tasks.js
-  function highlightRating(task, now) {
+  function normalizeTimeLimit(v) {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  function highlightRatingBreakdown(task, now = Date.now()) {
+    const steps = [];
     let score = 0;
-    if (task.bonus) score += 40;
+    const addStep = (id, label, detail, points) => {
+      score += points;
+      steps.push({ id, label, detail, points });
+    };
+    if (task.bonus) addStep("bonus", "Bonus task", "Random bonus task", 5);
     if (task.deadline !== null) {
       const hoursLeft = (task.deadline - now) / 36e5;
-      if (hoursLeft < 0) score += 50;
-      else if (hoursLeft < 48) score += Math.round(40 * (1 - hoursLeft / 48));
+      if (hoursLeft < 0) {
+        addStep("deadline", "Deadline urgency", "Overdue \xB7 fixed bonus", 50);
+      } else if (hoursLeft < 48) {
+        const points = Math.round(40 * (1 - hoursLeft / 48));
+        addStep("deadline", "Deadline urgency", `${hoursLeft.toFixed(1)} h left \xB7 40 \xD7 (1 \u2212 hours / 48), rounded`, points);
+      }
     }
     if (task.repeat !== "none" && task.streak > 0) {
-      score = Math.min(50, score + 15 + task.streak * 2);
+      const previousScore = score;
+      const streakPoints = 15 + task.streak * 2;
+      score = Math.min(50, score + streakPoints);
+      steps.push({
+        id: "streak",
+        label: `Streak (${task.streak})`,
+        detail: `15 + ${task.streak} \xD7 2 = ${streakPoints}; running total ${previousScore} \u2192 ${score} (cap 50)`,
+        points: score - previousScore
+      });
     }
-    if (task.difficulty === "hard") score += 10;
-    else if (task.difficulty === "medium") score += 5;
-    if (task.list === "backlog") score -= 10;
-    if (isIgnored(task, now)) score -= 30;
-    if (task.list === "fun") score += 1;
-    return score;
+    if (task.timeLimit && task.startedAt && now - task.startedAt < task.timeLimit * 6e4) {
+      addStep("time-limit", "Running time limit", "Currently within the time limit", 30);
+    }
+    if (task.difficulty === "hard") addStep("difficulty", "Hard difficulty", "Fixed difficulty bonus", 10);
+    else if (task.difficulty === "medium") addStep("difficulty", "Medium difficulty", "Fixed difficulty bonus", 5);
+    if (isIgnored(task, now)) addStep("ignored", "Ignored", "Ignore rule is active", -30);
+    const importance = task.importance || 0;
+    addStep("importance", "Importance", `${importance} \xD7 2`, importance * 2);
+    if (task.fun) addStep("fun", "Fun task", "Fixed fun-task adjustment", 1);
+    return { score, steps };
+  }
+  function highlightRating(task, now = Date.now()) {
+    return highlightRatingBreakdown(task, now).score;
   }
   function highlightTasks() {
     const now = Date.now();
@@ -2293,16 +2384,26 @@ var GameBundle = (() => {
     }
     return result;
   }
-  function addTask(title, difficulty, repeat, deadlineInput, list, timeLimit = 0) {
-    const taskList = TASK_LISTS.includes(list) ? list : "todo";
-    const isFun = taskList === "fun";
-    const isNonTask = isFun || taskList === "group";
+  function sortHighlights(tasks, now = Date.now()) {
+    return [...tasks].sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      const byScore = highlightRating(b, now) - highlightRating(a, now);
+      if (byScore !== 0) return byScore;
+      if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+      return a.id - b.id;
+    });
+  }
+  function addTask(title, difficulty, repeat, deadlineInput, importance = 3, fun = false, timeLimit = 0) {
+    const isFun = fun === true;
+    const isNonTask = isFun;
     const isBonus = !isNonTask && Math.random() < BONUS_TASK_RATE;
     const task = {
       id: state.nextId++,
       title,
-      list: taskList,
-      difficulty: isNonTask ? null : difficulty,
+      importance: Math.min(10, Math.max(0, Math.round(Number(importance) || 0))),
+      fun: isFun,
+      difficulty: difficulty || null,
+      // fun tasks may carry a difficulty (fixed reward stays)
       repeat: isNonTask ? "none" : repeat,
       done: false,
       createdAt: Date.now(),
@@ -2326,7 +2427,7 @@ var GameBundle = (() => {
       ignoreRule: null,
       pinned: false,
       streakFreezeKey: null,
-      timeLimit: isNonTask ? 0 : TIME_LIMIT_MINUTES.includes(timeLimit) ? timeLimit : 0,
+      timeLimit: isNonTask ? 0 : normalizeTimeLimit(timeLimit),
       startedAt: 0,
       ratedDifficulty: null,
       difficultySuggested: false,
@@ -2398,20 +2499,15 @@ var GameBundle = (() => {
     if (!item) return { ok: false, reason: "not chainable" };
     const target = siblings.find((s) => s.id === targetId);
     if (!target || target.id === item.id) return { ok: false, reason: "invalid target" };
-    if (item.list === "fun" || target.list === "fun") {
+    if (item.fun || target.fun) {
       return { ok: false, reason: "fun not chainable" };
     }
-    if (item.list !== target.list) {
-      return { ok: false, reason: "different lists" };
+    if ((item.groupId || 0) !== (target.groupId || 0)) {
+      return { ok: false, reason: "different groups" };
     }
     if (target.chainedAfter === item.id) return { ok: false, reason: "would swap" };
     if (chainWouldCycleIn(siblings, item, target)) return { ok: false, reason: "cycle" };
     item.chainedAfter = target.id;
-    const headList = chainHead(siblings, item).list;
-    for (const other of siblings) {
-      if (other.list === "fun") continue;
-      if (chainHead(siblings, other) === chainHead(siblings, item)) other.list = headList;
-    }
     saveState();
     emitRender();
     emitToast(`${linkEmoji} "${item.title}" is now chained after "${target.title}"`);
@@ -2527,12 +2623,45 @@ var GameBundle = (() => {
     saveState();
     emitRender();
   }
+  function createGroup(title) {
+    const group = { id: state.nextId++, title: title || "New group", createdAt: Date.now() };
+    state.groups.push(group);
+    saveState();
+    emitRender();
+    return group.id;
+  }
+  function unlinkTaskChains(task) {
+    task.chainedAfter = 0;
+    for (const other of state.tasks) {
+      if (other.chainedAfter === task.id) other.chainedAfter = 0;
+    }
+  }
   function moveTaskIntoGroup(taskId, groupId) {
     const task = state.tasks.find((t) => t.id === taskId);
-    const group = state.tasks.find((t) => t.id === groupId);
-    if (!task || !group || group.list !== "group") return;
-    if (task.list === "group" || task.id === groupId || task.groupId === groupId) return;
+    const group = state.groups.find((g) => g.id === groupId);
+    if (!task || !group || task.groupId === groupId) return;
+    unlinkTaskChains(task);
     task.groupId = groupId;
+    saveState();
+    emitRender();
+  }
+  function removeTaskFromGroup(taskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task || !task.groupId) return;
+    unlinkTaskChains(task);
+    task.groupId = null;
+    saveState();
+    emitRender();
+  }
+  function deleteGroup(groupId, deleteMembers = false) {
+    if (!state.groups.some((g) => g.id === groupId)) return;
+    state.groups = state.groups.filter((g) => g.id !== groupId);
+    const memberIds = new Set(state.tasks.filter((t) => t.groupId === groupId).map((t) => t.id));
+    for (const t of state.tasks) {
+      if (memberIds.has(t.chainedAfter)) t.chainedAfter = 0;
+      if (t.groupId === groupId && !deleteMembers) t.groupId = null;
+    }
+    if (deleteMembers) state.tasks = state.tasks.filter((t) => !memberIds.has(t.id));
     saveState();
     emitRender();
   }
@@ -2552,7 +2681,7 @@ var GameBundle = (() => {
     emitRender();
   }
   function completeTask(task) {
-    if (task.list === "fun") return completeFunTask(task);
+    if (task.fun) return completeFunTask(task);
     if (!chainSatisfiesDependency(task)) {
       emitToast(`${ICONS.brick} "${task.title}" is chained ${ICONS.emDash} complete "${chainPredecessor(task).title}" first`);
       return;
@@ -2631,7 +2760,6 @@ var GameBundle = (() => {
     const at = task.completedAt || Date.now();
     state.completionLog.push({
       title: task.title,
-      list: task.list || "todo",
       difficulty: (_a = task.difficulty) != null ? _a : null,
       coins: reward && reward.coins ? reward.coins : 0,
       gems: reward && reward.gems ? reward.gems : 0,
@@ -2726,7 +2854,7 @@ var GameBundle = (() => {
     return out;
   }
   function uncompleteTask(task, cascadeSubtasks = true) {
-    if (task.list === "fun") return uncompleteFunTask(task);
+    if (task.fun) return uncompleteFunTask(task);
     if (cascadeSubtasks && task.subtasks && task.subtasks.length > 0) {
       for (const st of task.subtasks) {
         if (!st.done) continue;
@@ -2750,18 +2878,13 @@ var GameBundle = (() => {
     saveState();
     emitRender();
   }
-  function deleteTask(id, opts = {}) {
+  function deleteTask(id) {
     const deleted = state.tasks.find((t) => t.id === id);
-    if (deleted && deleted.backupReminder) state.backupReminderSnoozedAt = Date.now();
-    const isGroup = Boolean(deleted && deleted.list === "group");
-    const deleteMembers = isGroup && opts.deleteMembers === true;
+    if (!deleted) return;
+    if (deleted.backupReminder) state.backupReminderSnoozedAt = Date.now();
     const removedIds = /* @__PURE__ */ new Set([id]);
-    if (deleteMembers) {
-      for (const t of state.tasks) if (t.groupId === id) removedIds.add(t.id);
-    }
     for (const other of state.tasks) {
       if (removedIds.has(other.chainedAfter)) other.chainedAfter = 0;
-      if (isGroup && !deleteMembers && other.groupId === id) other.groupId = null;
     }
     state.tasks = state.tasks.filter((t) => !removedIds.has(t.id));
     saveState();
@@ -2793,10 +2916,10 @@ var GameBundle = (() => {
     if (now - lastExport < BACKUP_REMINDER_MS) return false;
     if (state.backupReminderSnoozedAt > 0 && now - state.backupReminderSnoozedAt < BACKUP_REMINDER_MS) return false;
     const exists = state.tasks.some(
-      (t) => !t.done && t.list !== "group" && normalizeTaskTitle(t.title) === BACKUP_TASK_TITLE
+      (t) => !t.done && normalizeTaskTitle(t.title) === BACKUP_TASK_TITLE
     );
     if (exists) return false;
-    const id = addTask(BACKUP_TASK_TITLE, "easy", "none", null, "todo");
+    const id = addTask(BACKUP_TASK_TITLE, "easy", "none", null, 3, false, 0);
     const task = state.tasks.find((t) => t.id === id);
     if (task) {
       task.backupReminder = true;
@@ -2809,7 +2932,7 @@ var GameBundle = (() => {
     if (days <= 0) return;
     const cutoff = Date.now() - days * 864e5;
     const removed = state.tasks.filter(
-      (t) => t.done && t.completedAt && t.repeat === "none" && t.list !== "fun" && t.list !== "group" && t.completedAt <= cutoff
+      (t) => t.done && t.completedAt && t.repeat === "none" && !t.fun && t.completedAt <= cutoff
     );
     if (!removed.length) return;
     const removedIds = new Set(removed.map((t) => t.id));
@@ -2839,14 +2962,12 @@ var GameBundle = (() => {
       const t = String(v).trim();
       if (t) task.title = t;
     },
-    list(task, v) {
-      if (!TASK_LISTS.includes(v) || v === task.list) return;
-      task.list = v;
-      task.chainedAfter = null;
-      for (const st of task.subtasks) st.chainedAfter = null;
-      for (const other of state.tasks) {
-        if (other.chainedAfter === task.id) other.chainedAfter = null;
-      }
+    importance(task, v) {
+      const n = Math.round(Number(v));
+      task.importance = Number.isFinite(n) ? Math.min(10, Math.max(0, n)) : 0;
+    },
+    fun(task, v) {
+      task.fun = v === true;
     },
     difficulty(task, v) {
       if (v in COIN_REWARD && task.subtasks.length === 0) task.difficulty = v;
@@ -2893,7 +3014,7 @@ var GameBundle = (() => {
       task.repeatCustomMs = Math.max(6e4, Math.floor(v));
     },
     timeLimit(task, v) {
-      task.timeLimit = TIME_LIMIT_MINUTES.includes(v) ? v : 0;
+      task.timeLimit = normalizeTimeLimit(v);
     },
     pinned(task, v) {
       task.pinned = v === true;
