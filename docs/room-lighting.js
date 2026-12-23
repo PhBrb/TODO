@@ -31,6 +31,7 @@ function domeDirections() {
 const AMBIENT_PARS = /* glsl */ `
 uniform highp sampler2DShadow uDomeMap;
 uniform vec4 uDomeRows[${DOME_SAMPLES * 3}];
+uniform int uDomeStep;
 uniform vec3 uGlow;
 varying vec3 vRoomPosition;
 varying vec3 vRoomNormal;
@@ -44,6 +45,7 @@ vec3 roomAmbient(vec3 position, vec3 normal) {
   vec3 light = vec3(0.0);
   float total = 0.0;
   for (int i = 0; i < ${DOME_SAMPLES}; i++) {
+    if (i % uDomeStep != 0) continue;
     vec4 rx = uDomeRows[i * 3];
     vec4 ry = uDomeRows[i * 3 + 1];
     vec4 rz = uDomeRows[i * 3 + 2];
@@ -83,7 +85,7 @@ export function createLighting(renderer, scene) {
   const directions = domeDirections();
   const rows = [];
   for (let i = 0; i < DOME_SAMPLES * 3; i++) rows.push(new THREE.Vector4());
-  const uniforms = { uDomeMap: { value: depth }, uDomeRows: { value: rows } };
+  const uniforms = { uDomeMap: { value: depth }, uDomeRows: { value: rows }, uDomeStep: { value: 1 } };
   const occluder = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const camera = new THREE.OrthographicCamera();
   camera.layers.set(OCCLUDER_LAYER);
@@ -113,6 +115,8 @@ export function createLighting(renderer, scene) {
   // Warm glow the window spreads through the middle of the room.
   const warmth = new THREE.PointLight(0xffb870, 6, 11, 1.5);
   scene.add(warmth);
+
+  const plainLight = new THREE.AmbientLight(0xcfd0ff, 1.6);
 
   const box = new THREE.Box3();
   const corner = new THREE.Vector3();
@@ -266,12 +270,10 @@ vGrain = grain;`);
           .replace("#include <color_fragment>", `#include <color_fragment>
 vec3 roomNormal = normalize(vRoomNormal);
 int kind = int(vSurface.z + 0.5);
-if (kind >= ${TEXTURE.floor}) {
-  roomNormal = tileSurface(vRoomPosition, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb);
-} else {
-  float relief = partSurface(kind, vGrain, diffuseColor.rgb);
-  roomNormal = bendNormal(vRoomPosition, roomNormal, relief);
-}`)
+float relief = 0.0;
+if (kind >= ${TEXTURE.floor}) roomNormal = tileSurface(vRoomPosition, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb);
+else relief = partSurface(kind, vGrain, diffuseColor.rgb);
+roomNormal = bendNormal(vRoomPosition, roomNormal, relief);`)
           .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(roomNormal, 0.0)).xyz);")
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurface.x;")
           .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += diffuseColor.rgb * vSurface.y;
@@ -283,6 +285,19 @@ if (kind >= ${TEXTURE.floor}) {
 #include <lights_fragment_end>`);
       };
       return material;
+    },
+    // Fewer light directions: a bit less soft, but clearly cheaper.
+    economize() { uniforms.uDomeStep.value = 3; },
+    // Last resort for graphics drivers that reject the room's own shader: standard
+    // materials without surface textures and soft shadows.
+    simplify() {
+      scene.traverse(({ material }) => {
+        if (!material || !material.userData.glow) return;
+        material.onBeforeCompile = () => {};
+        material.customProgramCacheKey = () => "room-plain";
+        material.needsUpdate = true;
+      });
+      if (!plainLight.parent) scene.add(plainLight);
     },
     dispose() {
       beam.dispose();

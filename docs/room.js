@@ -7,12 +7,14 @@
 //   room-textures.js     wood, fabric, stone and other surfaces
 //   room-sunbeam.js      sun rays and dust in the window light
 //   room-scene.js        keeps the scene in sync with the game state
+//   room-recovery.js     repairs a page mixed from two versions
 //   room-interaction.js  selecting, moving and turning items
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createInteraction } from "./room-interaction.js";
 import { roomSizeForLevel, WALL_HEIGHT } from "./room-layout.js";
 import { createLighting } from "./room-lighting.js";
+import { reloadFresh } from "./room-recovery.js";
 import { createRoomScene } from "./room-scene.js";
 import { SHOP_ITEMS } from "./game-constants.js";
 import { Game } from "./game.js";
@@ -20,9 +22,13 @@ import { Game } from "./game.js";
 const CAMERA_FOV = 20;
 const CAMERA_AZIMUTH = Math.PI / 4;
 const CAMERA_POLAR = THREE.MathUtils.degToRad(57);
-const FRAME_MS = 1000 / 30;
-const SLOW_FRAME_MS = 50;
+// A resting room only breathes; the full frame rate is kept for touches.
+const IDLE_FRAME_MS = 1000 / 24;
+const ACTIVE_MS = 400;
+const SLOW_FRAME_MS = 55;
+const SLOW_FRAMES_LIMIT = 8;
 const MAX_PIXEL_RATIO = 2;
+const MIN_PIXEL_RATIO = 0.5;
 const DOME_MAPS_PER_FRAME = 5;
 const MARGIN_PX = 10;
 const CHEST_RING_START_GAP = 5 / 360;
@@ -40,6 +46,13 @@ function createRoom(container, getSceneDesc) {
   const lighting = createLighting(renderer, scene);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const room = createRoomScene({ scene, lighting, reducedMotion });
+  let shaderFailed = false;
+  renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
+    console.error("Room shader failed", gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertexShader), gl.getShaderInfoLog(fragmentShader));
+    if (shaderFailed) return;
+    shaderFailed = true;
+    if (!reloadFresh()) setTimeout(() => lighting.simplify());
+  };
 
   let controls = null;
   let fitDistance = 0;
@@ -185,8 +198,23 @@ function createRoom(container, getSceneDesc) {
     renderer.render(scene, camera);
   }
 
+  function reduceQuality() {
+    if (pixelRatio <= 1 && !economical) {
+      economical = true;
+      lighting.economize();
+      return;
+    }
+    const lowest = pixelRatio > 1 ? 1 : MIN_PIXEL_RATIO;
+    if (pixelRatio <= lowest) return;
+    pixelRatio = Math.max(lowest, pixelRatio * 0.75);
+    renderer.setPixelRatio(pixelRatio);
+  }
+
+  let economical = false;
   let animating = true;
   let lastFrame = 0;
+  let lastActive = 0;
+  controls.addEventListener("change", () => { lastActive = performance.now(); });
   let lastChestTick = 0;
   let slowFrames = 0;
 
@@ -205,16 +233,16 @@ function createRoom(container, getSceneDesc) {
   function animate(now) {
     if (!animating) return;
     requestAnimationFrame(animate);
-    if (now - lastFrame < FRAME_MS - 4) return;
+    const active = interaction.isDragging() || now - lastActive < ACTIVE_MS;
+    if (!active && now - lastFrame < IDLE_FRAME_MS - 4) return;
     const elapsed = now - lastFrame;
     lastFrame = now;
     if (container.clientHeight < 40) return;
-    // Slow phones get fewer pixels rather than a stuttering room.
-    slowFrames = elapsed > SLOW_FRAME_MS && elapsed < 500 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 20 && pixelRatio > 1) {
+    // Slow devices get fewer pixels rather than a stuttering room.
+    slowFrames = elapsed > SLOW_FRAME_MS && elapsed < 3000 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames > SLOW_FRAMES_LIMIT) {
       slowFrames = 0;
-      pixelRatio = Math.max(1, pixelRatio - 0.35);
-      renderer.setPixelRatio(pixelRatio);
+      reduceQuality();
     }
     if (now - lastChestTick >= 1000) {
       lastChestTick = now;
@@ -231,6 +259,7 @@ function createRoom(container, getSceneDesc) {
   return {
     refresh,
     renderFrame,
+    reduceQuality,
     setVisibleHeightRatio(ratio) {
       container.style.height = Math.min(100, Math.max(0, ratio * 100)) + "%";
       resize();

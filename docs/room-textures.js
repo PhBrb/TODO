@@ -76,7 +76,11 @@ vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color) {
 }
 
 // p is the position inside the part (see "grain" in room-geometry.js).
-float fullPartSurface(int kind, vec3 p, inout vec3 color) {
+// It has a single exit on purpose: Direct3D's shader compiler, which Firefox on
+// Windows uses, rejects the whole material when a function like this returns early.
+float partSurface(int kind, vec3 p, inout vec3 color) {
+  vec3 plain = color;
+  float height = 0.0;
   // Patterns finer than the pixels fade out instead of flickering.
   float pixel = max(length(dFdx(p)), length(dFdy(p)));
   float clouds = roomNoise(p * 2.6) * 0.6 + roomNoise(p * 7.0) * 0.4;
@@ -92,9 +96,8 @@ float fullPartSurface(int kind, vec3 p, inout vec3 color) {
     late = mix(0.4, late, detail);
     color *= 1.0 + 0.16 * (clouds - 0.5) + 0.16 * (fibre - 0.5) * detail;
     color *= mix(vec3(1.07, 1.06, 1.04), vec3(0.74, 0.66, 0.60), late);
-    return (0.007 * fibre - 0.010 * late) * detail;
-  }
-  if (kind == ${TEXTURE.fabric}) {
+    height = (0.007 * fibre - 0.010 * late) * detail;
+  } else if (kind == ${TEXTURE.fabric}) {
     // Plain weave with loose threads and soft creases.
     vec3 w = sin(p * 56.0);
     float weave = w.x * w.z + w.x * w.y + w.y * w.z;
@@ -102,46 +105,37 @@ float fullPartSurface(int kind, vec3 p, inout vec3 color) {
     float crease = roomNoise(p * vec3(1.5, 1.2, 2.6) + 3.0);
     float detail = smoothstep(0.035, 0.012, pixel);
     color *= 1.0 + 0.16 * (clouds - 0.5) + 0.11 * weave * detail + 0.20 * (thread - 0.5);
-    return (0.0045 * weave + 0.003 * thread) * detail + 0.09 * crease;
-  }
-  if (kind == ${TEXTURE.rug}) {
+    height = (0.0045 * weave + 0.003 * thread) * detail + 0.09 * crease;
+  } else if (kind == ${TEXTURE.rug}) {
     // Thick pile in rows.
     float tufts = roomNoise(p * vec3(21.0, 21.0, 21.0));
     float rows = sin(p.x * 46.0 + 2.0 * tufts);
     float detail = smoothstep(0.05, 0.018, pixel);
     color *= 1.0 + 0.18 * (clouds - 0.5) + (0.26 * (tufts - 0.5) + 0.08 * rows) * detail;
-    return (0.024 * tufts + 0.008 * rows) * detail;
-  }
-  if (kind == ${TEXTURE.leaf}) {
+    height = (0.024 * tufts + 0.008 * rows) * detail;
+  } else if (kind == ${TEXTURE.leaf}) {
     // Midrib with side veins that point towards the tip.
     float side = abs(p.x);
     float vein = abs(fract((p.z - side * 0.9) * 8.0) - 0.5) * 2.0;
     vein = smoothstep(0.24, 0.0, vein) * smoothstep(0.0, 0.03, side) * smoothstep(0.03, 0.012, pixel);
     float rib = smoothstep(0.022, 0.004, side);
     color *= 1.0 + 0.30 * (clouds - 0.5) + 0.20 * vein + 0.30 * rib;
-    return 0.012 * clouds - 0.008 * vein;
-  }
-  if (kind == ${TEXTURE.clay}) {
+    height = 0.012 * clouds - 0.008 * vein;
+  } else if (kind == ${TEXTURE.clay}) {
     // Hand-thrown pottery: turning marks and iron speckles.
     float marks = sin(p.y * 58.0 + 2.0 * clouds);
     float speckle = smoothstep(0.80, 0.90, roomNoise(p * 26.0));
     color *= 1.0 + 0.13 * (clouds - 0.5) + 0.025 * marks;
     color = mix(color, color * vec3(0.55, 0.44, 0.38), speckle * 0.75);
-    return 0.0035 * marks;
-  }
-  if (kind == ${TEXTURE.fur}) {
+    height = 0.0035 * marks;
+  } else if (kind == ${TEXTURE.fur}) {
     float hair = roomNoise(p * vec3(16.0, 44.0, 44.0)) * 0.6 + roomNoise(p * vec3(30.0, 80.0, 80.0)) * 0.4;
     color *= 1.0 + 0.34 * (hair - 0.5) + 0.12 * (clouds - 0.5);
-    return 0.016 * hair;
+    height = 0.016 * hair;
+  } else {
+    color *= 1.0 + 0.09 * (clouds - 0.5);
   }
-  color *= 1.0 + 0.09 * (clouds - 0.5);
-  return 0.0;
-}
-
-float partSurface(int kind, vec3 p, inout vec3 color) {
-  vec3 textured = color;
-  float height = fullPartSurface(kind, p, textured);
-  color = mix(color, textured, ${PART_STRENGTH.toFixed(2)});
+  color = mix(plain, color, ${PART_STRENGTH.toFixed(2)});
   return height * ${PART_STRENGTH.toFixed(2)};
 }
 
