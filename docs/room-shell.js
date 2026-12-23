@@ -9,7 +9,7 @@ const BASE_DEPTH = 1.5;
 const CAP_HEIGHT = 0.4;
 const FLOOR_COLOR = 0xfedcb8;
 const FLOOR_LOW = 0xb48a86;
-const WALL_COLOR = 0xa5b4f2;
+const WALL_COLOR = 0x9cb0f6;
 const CAP_COLOR = 0xaccaff;
 
 // Floor and walls are large, softly rounded bodies. Their tiles are only faint
