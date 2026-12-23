@@ -97,6 +97,10 @@ function migrateSubtask(st) {
   };
 }
 
+function normalizeNotifyBefore(v) {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+}
+
 const TASK_FIELD_MIGRATORS = {
   id: (raw, i) => num(raw.id, i + 1),
   title: (raw) => str(raw.title, "Untitled"),
@@ -125,6 +129,8 @@ const TASK_FIELD_MIGRATORS = {
   deadlineRule: (raw) => normalizeRule(raw.deadlineRule, { allowOffset: true }),
   resetRule: (raw) => normalizeRule(raw.resetRule, { allowOffset: true }),
   ignoreRule: (raw) => normalizeRule(raw.ignoreRule, { allowOffset: false }),
+  // lead time of the deadline notification; null = no notification
+  notifyBeforeMs: (raw) => normalizeNotifyBefore(raw.notifyBeforeMs),
   repeatTime: (raw) => num(raw.repeatTime, NaN),
   repeatAfterCompletion: (raw) =>
     raw.repeatAfterCompletion === true || raw.repeatCustomFromCompletion === true,
@@ -402,4 +408,4 @@ function itemIsOwned(id) {
   return state.ownedItems.includes(id);
 }
 
-export { clampWeekdays, defaultAchievementStats, exportState, importState, defaultState, emitPromptDifficultyRating, emitRender, emitToast, isRecord, itemIsOwned, loadState, migrateAchievements, migratePlacedItems, migrateState, migrateTask, normalizePlaced, normalizeWeekdays, noteExport, num, ownedItemIds, resetState, saveState, state, str, totalStreakSum, ui };
+export { clampWeekdays, defaultAchievementStats, exportState, importState, defaultState, emitPromptDifficultyRating, emitRender, emitToast, isRecord, itemIsOwned, loadState, migrateAchievements, migratePlacedItems, migrateState, migrateTask, normalizeNotifyBefore, normalizePlaced, normalizeWeekdays, noteExport, num, ownedItemIds, resetState, saveState, state, str, totalStreakSum, ui };

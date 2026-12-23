@@ -21,7 +21,17 @@ npm run cap:open        # open in Android Studio
 
 The APK build is currently on hold (assistant-side AppFunctions support is not available yet): `.github/workflows/android.yml` runs manually only via `workflow_dispatch` on any branch — the push trigger is commented out and can be re-enabled there. The Pages site deploys on every push to any branch that touches `docs/`.
 
-Native OS features are wired through `docs/native-bridge.js`, which no-ops on the web: haptics on task completion and a daily local-notification reminder (hour configurable via `REMINDER_HOUR` in `docs/game-constants.js`). Plugin web code is vendored into `docs/vendor/capacitor/` by `scripts/prepare-capacitor.mjs` at sync time (gitignored; only present in the native build). To move progress between the web app and the Android app, use the backup export/import in the app's settings — it works in both environments.
+Native OS features are wired through `docs/native-bridge.js`, which no-ops on the web: haptics on task completion and a daily local-notification reminder (hour configurable via `REMINDER_HOUR` in `docs/game-constants.js`). Per-task deadline notifications are described [below](#deadline-notifications). Plugin web code is vendored into `docs/vendor/capacitor/` by `scripts/prepare-capacitor.mjs` at sync time (gitignored; only present in the native build). To move progress between the web app and the Android app, use the backup export/import in the app's settings — it works in both environments.
+
+## Deadline notifications
+
+Each task can notify a chosen number of days/hours/minutes before its deadline (`notifyBeforeMs`, the 🔔 Notify block in the create and edit forms). `docs/game-notifications.js` decides when a task notifies and whether a notification is still relevant; `DeadlineNotifier.kt` does the Android part:
+
+1. Every state save sends the next notification of each task to the native side, which sets one alarm for the earliest.
+2. When the alarm fires, also with the app closed, the check runs on the last saved state. The notification is dropped if the task is done, deleted, ignored, no longer wants a notification, has another deadline, or the deadline passed more than 15 minutes ago.
+3. The same run schedules the next notifications, so repeating tasks keep notifying while the app is closed. Alarms are set again after a reboot or app update.
+
+The native side runs the game logic from `game-bundle.js` in Rhino; run `npm run build:game-bundle` after changing `docs/game-*.js`. The app declares `USE_EXACT_ALARM` so notifications arrive on the minute; Google Play only accepts that permission for alarm and calendar apps.
 
 ## AI assistant support (AppFunctions)
 

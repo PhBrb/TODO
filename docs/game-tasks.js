@@ -3,7 +3,7 @@ import { normalizeRule } from "./game-rules.js";
 import { applyFirstTaskBonus, maybeStartBoost } from "./game-progression.js";
 import { achievementProgressFromCompletion, announceAchievements, announceLevelUp, awardSubtask, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestones, grantXpAndCoins, reachedGoalCount, reachedWeeklyGoalCount, trackAchievement, trackDailyGoal, updateStreak } from "./game-rewards.js";
 import { isIgnored, isoWeekKey, nextDeadlineFor, nextOccurrence, repeatKey } from "./game-schedule.js";
-import { clampWeekdays, itemIsOwned, emitPromptDifficultyRating, emitRender, saveState, emitToast, state } from "./game-state.js";
+import { clampWeekdays, normalizeNotifyBefore, itemIsOwned, emitPromptDifficultyRating, emitRender, saveState, emitToast, state } from "./game-state.js";
 import { hapticImpact, hapticNotification } from "./native-bridge.js";
 import { ICONS } from "./game-icons.js";
 
@@ -115,6 +115,7 @@ function addTask(title, difficulty, repeat, deadlineInput, importance = 3, fun =
     deadlineRule: null,
     resetRule: null,
     ignoreRule: null,
+    notifyBeforeMs: null,
     pinned: false,
     streakFreezeKey: null,
     timeLimit: isNonTask ? 0 : normalizeTimeLimit(timeLimit),
@@ -771,6 +772,9 @@ const EDIT_UPDATERS = {
   },
   ignoreRule(task, v) {
     task.ignoreRule = normalizeRule(v, { allowOffset: false });
+  },
+  notifyBeforeMs(task, v) {
+    task.notifyBeforeMs = normalizeNotifyBefore(v);
   },
   repeatAfterCompletion(task, v) {
     task.repeatAfterCompletion = v === true;
