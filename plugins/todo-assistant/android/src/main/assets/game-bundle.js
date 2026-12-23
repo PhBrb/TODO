@@ -115,9 +115,6 @@ var GameBundle = (function () {
         HIGHLIGHT_COUNT: function () { return HIGHLIGHT_COUNT; },
         ICE_AGE_OPTIONS: function () { return ICE_AGE_OPTIONS; },
         IMPORTANCE_COLORS: function () { return IMPORTANCE_COLORS; },
-        INITIAL_SLABS: function () { return INITIAL_SLABS; },
-        ITEM_ROTATIONS: function () { return ITEM_ROTATIONS; },
-        ITEM_TYPES: function () { return ITEM_TYPES; },
         MORNING_END_HOUR: function () { return MORNING_END_HOUR; },
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
@@ -130,7 +127,6 @@ var GameBundle = (function () {
         REPEAT_VALUES: function () { return REPEAT_VALUES; },
         SCHEMA_VERSION: function () { return SCHEMA_VERSION; },
         SHOP_ITEMS: function () { return SHOP_ITEMS; },
-        SLABS_PER_LEVEL: function () { return SLABS_PER_LEVEL; },
         STORAGE_KEY: function () { return STORAGE_KEY; },
         STREAK_BONUS_MAX: function () { return STREAK_BONUS_MAX; },
         STREAK_BONUS_PER_DAY: function () { return STREAK_BONUS_PER_DAY; },
@@ -158,7 +154,6 @@ var GameBundle = (function () {
         buildRewardMessage: function () { return buildRewardMessage; },
         buyIceAge: function () { return buyIceAge; },
         buyStreakFreeze: function () { return buyStreakFreeze; },
-        cellTakenBy: function () { return cellTakenBy; },
         chainHead: function () { return chainHead; },
         chainIn: function () { return chainIn; },
         chainPredecessor: function () { return chainPredecessor; },
@@ -197,7 +192,6 @@ var GameBundle = (function () {
         enabledAtMs: function () { return enabledAtMs; },
         ensureBackupReminder: function () { return ensureBackupReminder; },
         exportState: function () { return exportState; },
-        firstFreeCell: function () { return firstFreeCell; },
         firstTaskTier: function () { return firstTaskTier; },
         fiveMinKey: function () { return fiveMinKey; },
         grantMilestone: function () { return grantMilestone; },
@@ -229,6 +223,7 @@ var GameBundle = (function () {
         migratePlacedItems: function () { return migratePlacedItems; },
         migrateState: function () { return migrateState; },
         migrateTask: function () { return migrateTask; },
+        moveRoomItem: function () { return moveRoomItem; },
         moveTaskIntoGroup: function () { return moveTaskIntoGroup; },
         nextDeadlineFor: function () { return nextDeadlineFor; },
         nextNotification: function () { return nextNotification; },
@@ -247,7 +242,6 @@ var GameBundle = (function () {
         num: function () { return num; },
         openChest: function () { return openChest; },
         ownedItemIds: function () { return ownedItemIds; },
-        placeItem: function () { return placeItem; },
         prevRepeatKey: function () { return prevRepeatKey; },
         purchaseItem: function () { return purchaseItem; },
         purgeOldCompletedTasks: function () { return purgeOldCompletedTasks; },
@@ -258,15 +252,12 @@ var GameBundle = (function () {
         repeatKey: function () { return repeatKey; },
         resetState: function () { return resetState; },
         rolloverCheckpoints: function () { return rolloverCheckpoints; },
-        rotateItem: function () { return rotateItem; },
         saveState: function () { return saveState; },
         setAutoRemoveCompletedDays: function () { return setAutoRemoveCompletedDays; },
         setDayStartHour: function () { return setDayStartHour; },
         setRoomEnabled: function () { return setRoomEnabled; },
         setUiSheetHeightVh: function () { return setUiSheetHeightVh; },
         shopItemById: function () { return shopItemById; },
-        slabCountForLevel: function () { return slabCountForLevel; },
-        slabOffsets: function () { return slabOffsets; },
         sortHighlights: function () { return sortHighlights; },
         startTask: function () { return startTask; },
         state: function () { return state; },
@@ -329,9 +320,6 @@ var GameBundle = (function () {
         HIGHLIGHT_COUNT: function () { return HIGHLIGHT_COUNT; },
         ICE_AGE_OPTIONS: function () { return ICE_AGE_OPTIONS; },
         IMPORTANCE_COLORS: function () { return IMPORTANCE_COLORS; },
-        INITIAL_SLABS: function () { return INITIAL_SLABS; },
-        ITEM_ROTATIONS: function () { return ITEM_ROTATIONS; },
-        ITEM_TYPES: function () { return ITEM_TYPES; },
         MORNING_END_HOUR: function () { return MORNING_END_HOUR; },
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
@@ -343,7 +331,6 @@ var GameBundle = (function () {
         REPEAT_VALUES: function () { return REPEAT_VALUES; },
         SCHEMA_VERSION: function () { return SCHEMA_VERSION; },
         SHOP_ITEMS: function () { return SHOP_ITEMS; },
-        SLABS_PER_LEVEL: function () { return SLABS_PER_LEVEL; },
         STORAGE_KEY: function () { return STORAGE_KEY; },
         STREAK_BONUS_MAX: function () { return STREAK_BONUS_MAX; },
         STREAK_BONUS_PER_DAY: function () { return STREAK_BONUS_PER_DAY; },
@@ -355,15 +342,18 @@ var GameBundle = (function () {
         WEEKLY_GOAL_REWARD: function () { return WEEKLY_GOAL_REWARD; },
         XP_BASE_LEVEL: function () { return XP_BASE_LEVEL; },
         XP_REWARD: function () { return XP_REWARD; },
-        importanceColor: function () { return importanceColor; },
-        slabCountForLevel: function () { return slabCountForLevel; },
-        slabOffsets: function () { return slabOffsets; }
+        importanceColor: function () { return importanceColor; }
     });
     // docs/game-icons.js
     var ICONS = {
         alarm: "\u23F0",
+        arcade: "\uD83D\uDD79\uFE0F",
+        armchair: "\uD83D\uDCBA",
         arrowRight: "\u2192",
         beach: "\u26F1\uFE0F",
+        beanbag: "\uD83E\uDED8",
+        bear: "\uD83E\uDDF8",
+        bed: "\uD83D\uDECF\uFE0F",
         bell: "\uD83D\uDD14",
         boba: "\uD83E\uDDCB",
         bolt: "\u26A1",
@@ -372,65 +362,98 @@ var GameBundle = (function () {
         brick: "\uD83E\uDDF1",
         brokenHeart: "\uD83D\uDC94",
         bulb: "\uD83D\uDCA1",
+        bunny: "\uD83D\uDC07",
         cactus: "\uD83C\uDF35",
+        cake: "\uD83C\uDF70",
         calendar: "\uD83D\uDCC5",
+        camera: "\uD83D\uDCF7",
+        candle: "\uD83D\uDD6F\uFE0F",
         cart: "\uD83D\uDED2",
         castle: "\uD83C\uDFF0",
+        cat: "\uD83D\uDC08",
+        chair: "\uD83E\uDE91",
         check: "\u2705",
-        checkMark: "\u2713",
         checkeredFlag: "\uD83C\uDFC1",
+        checkMark: "\u2713",
         chest: "\uD83D\uDCE6",
         clock: "\uD83D\uDD54",
+        coat: "\uD83E\uDDE3",
         coffee: "\u2615",
         coin: "\uD83E\uDE99",
         couch: "\uD83D\uDECB\uFE0F",
+        crate: "\uD83E\uDEB5",
+        cushion: "\uD83D\uDFE6",
+        desk: "\uD83D\uDDA5\uFE0F",
+        drawer: "\uD83D\uDDC4\uFE0F",
         emDash: "\u2014",
+        fan: "\uD83C\uDF00",
         fire: "\uD83D\uDD25",
+        fish: "\uD83D\uDC20",
         flag: "\uD83C\uDDF8\uFE0F",
+        flashlight: "\uD83D\uDD26",
         floppy: "\uD83D\uDCBE",
+        flowers: "\uD83D\uDC90",
         folder: "\uD83D\uDCC2",
         gear: "\u2699\uFE0F",
         gem: "\uD83D\uDC8E",
+        gift: "\uD83C\uDF81",
         grin: "\uD83D\uDE04",
+        hamster: "\uD83D\uDC39",
         headphones: "\uD83C\uDFA7",
         herb: "\uD83C\uDF3F",
         hourglass: "\u23F3",
         info: "\u2139\uFE0F",
+        lantern: "\uD83C\uDFEE",
+        laptop: "\uD83D\uDCBB",
+        library: "\uD83D\uDCD6",
         link: "\uD83D\uDD17",
         lock: "\uD83D\uDD12",
         menu: "\u2630",
         moon: "\uD83C\uDF19",
+        mushroom: "\uD83C\uDF44",
         noEntry: "\uD83D\uDEAB",
         okHand: "\uD83D\uDC4C",
         party: "\uD83C\uDF89",
+        paw: "\uD83D\uDC3E",
         pencil: "\u270E",
+        pencils: "\u270F\uFE0F",
         pin: "\uD83D\uDCCC",
         plant: "\uD83E\uDEB4",
         play: "\u25B6",
+        pouf: "\uD83D\uDFE1",
+        radio: "\uD83D\uDCFB",
         repeat: "\uD83D\uDD01",
         resetIn: "\uD83D\uDD04",
         returnArrow: "\u21A9",
+        roundrug: "\uD83D\uDD35",
+        rug: "\uD83E\uDDF6",
         running: "\uD83C\uDFBD",
         scroll: "\uD83D\uDCDC",
+        shelf: "\uD83E\uDE9C",
+        slippers: "\uD83E\uDE74",
         smile: "\uD83D\uDE0A",
         snowflake: "\u2744\uFE0F",
         sparkles: "\u2728",
         star: "\u2B50",
         sunrise: "\uD83C\uDF05",
+        teapot: "\uD83E\uDED6",
+        tent: "\u26FA",
         testTube: "\uD83E\uDDEA",
         timeLimit: "\u23F1\uFE0F",
         times: "\xD7",
+        train: "\uD83D\uDE82",
         trash: "\uD83D\uDDD1",
         triDown: "\u25BE",
         triRight: "\u25B8",
         trophy: "\uD83C\uDFC6",
+        tv: "\uD83D\uDCFA",
         warning: "\u26A0\uFE0F",
         wave: "\uD83D\uDC4B",
         weary: "\uD83D\uDE2B",
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.91.0";
+    var VERSION = "0.97.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -482,42 +505,68 @@ var GameBundle = (function () {
     var CHEST_COINS = [20, 30, 40];
     var CHEST_GEMS = [1, 2];
     var CHEST_XP = [10, 20];
-    var SLABS_PER_LEVEL = 4;
-    var INITIAL_SLABS = 4;
-    function slabOffsets(count) {
-        var cells = [[0, 0], [1, 0], [1, 1], [0, 1]];
-        var k = 1;
-        while (cells.length < count) {
-            k += 1;
-            for (var z = 0; z <= k; z++)
-                cells.push([k, z]);
-            for (var x = k - 1; x >= 0; x--)
-                cells.push([x, k]);
-        }
-        return cells.slice(0, count);
-    }
-    function slabCountForLevel(level) {
-        return INITIAL_SLABS + (Math.max(1, level) - 1) * SLABS_PER_LEVEL;
-    }
     var BOOST_MULT = 1.5;
     var BOOST_DURATION_MS = 60 * 60 * 1e3;
     var BOOST_CHANCE_PER_COMPLETION = 0.1;
     var BOOST_COOLDOWN_MS = 2 * 60 * 60 * 1e3;
     var SHOP_ITEMS = [
-        { id: "plant", name: "Plant", emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1 },
-        { id: "table", name: "Table", emoji: ICONS.couch, costCoins: 150, costGems: 0, minLevel: 1 },
-        { id: "lamp", name: "Lamp", emoji: ICONS.bulb, costCoins: 100, costGems: 0, minLevel: 2 },
-        { id: "pedestal", name: "Chest Pedestal", emoji: ICONS.chest, costCoins: 75, costGems: 0, minLevel: 1 },
+        { id: "plant", name: "Corner Plant", emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1 },
         { id: "mug", name: "Coffee Mug", emoji: ICONS.coffee, costCoins: 60, costGems: 0, minLevel: 1 },
+        { id: "poster", name: "Done Poster", emoji: ICONS.checkeredFlag, costCoins: 60, costGems: 0, minLevel: 1 },
+        { id: "chair", name: "Desk Chair", emoji: ICONS.chair, costCoins: 70, costGems: 0, minLevel: 1 },
+        { id: "pedestal", name: "Chest Pedestal", emoji: ICONS.chest, costCoins: 75, costGems: 0, minLevel: 1 },
         { id: "cactus", name: "Cactus", emoji: ICONS.cactus, costCoins: 80, costGems: 0, minLevel: 1 },
+        { id: "doormat", name: "Paw Doormat", emoji: ICONS.paw, costCoins: 80, costGems: 0, minLevel: 1 },
+        { id: "fern", name: "Leafy Plant", emoji: ICONS.herb, costCoins: 90, costGems: 0, minLevel: 1 },
+        { id: "table", name: "Coffee Table", emoji: ICONS.couch, costCoins: 150, costGems: 0, minLevel: 1 },
+        { id: "desk", name: "Work Desk", emoji: ICONS.desk, costCoins: 180, costGems: 0, minLevel: 1 },
         { id: "books", name: "Book Stack", emoji: ICONS.books, costCoins: 90, costGems: 0, minLevel: 2 },
+        { id: "lamp", name: "Table Lamp", emoji: ICONS.bulb, costCoins: 100, costGems: 0, minLevel: 2 },
+        { id: "nightstand", name: "Nightstand", emoji: ICONS.drawer, costCoins: 110, costGems: 0, minLevel: 2 },
         { id: "boba", name: "Boba Plushie", emoji: ICONS.boba, costCoins: 120, costGems: 0, minLevel: 2 },
-        { id: "headphones", name: "Headphones", emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 }
+        { id: "dresser", name: "Drawer Cabinet", emoji: ICONS.drawer, costCoins: 130, costGems: 0, minLevel: 2 },
+        { id: "clock", name: "Wall Clock", emoji: ICONS.clock, costCoins: 140, costGems: 0, minLevel: 2 },
+        { id: "bed", name: "Cozy Bed", emoji: ICONS.bed, costCoins: 300, costGems: 0, minLevel: 2 },
+        { id: "desklamp", name: "Desk Lamp", emoji: ICONS.flashlight, costCoins: 110, costGems: 0, minLevel: 3 },
+        { id: "pinboard", name: "Pinboard", emoji: ICONS.pin, costCoins: 120, costGems: 0, minLevel: 3 },
+        { id: "rug", name: "Checkered Rug", emoji: ICONS.rug, costCoins: 160, costGems: 0, minLevel: 3 },
+        { id: "beanbag", name: "Bean Bag", emoji: ICONS.beanbag, costCoins: 180, costGems: 0, minLevel: 3 },
+        { id: "headphones", name: "Headphones", emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 },
+        { id: "shelves", name: "Wall Shelves", emoji: ICONS.shelf, costCoins: 220, costGems: 0, minLevel: 3 },
+        { id: "laptop", name: "Laptop", emoji: ICONS.laptop, costCoins: 280, costGems: 0, minLevel: 3 },
+        { id: "cat", name: "Sleepy Cat", emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
+        { id: "bookcrate", name: "Crate of Books", emoji: ICONS.crate, costCoins: 120, costGems: 0, minLevel: 4 },
+        { id: "lantern", name: "Lantern", emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
+        { id: "roundrug", name: "Round Rug", emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
+        { id: "bookcase", name: "Bookcase", emoji: ICONS.library, costCoins: 320, costGems: 0, minLevel: 4 },
+        { id: "pencilcup", name: "Pencil Cup", emoji: ICONS.pencils, costCoins: 70, costGems: 0, minLevel: 1 },
+        { id: "cushions", name: "Floor Cushions", emoji: ICONS.cushion, costCoins: 90, costGems: 0, minLevel: 4 },
+        { id: "gift", name: "Gift Box", emoji: ICONS.gift, costCoins: 90, costGems: 0, minLevel: 2 },
+        { id: "flowervase", name: "Flower Vase", emoji: ICONS.flowers, costCoins: 100, costGems: 0, minLevel: 2 },
+        { id: "slippers", name: "Bunny Slippers", emoji: ICONS.slippers, costCoins: 110, costGems: 0, minLevel: 3 },
+        { id: "teddy", name: "Teddy Bear", emoji: ICONS.bear, costCoins: 140, costGems: 0, minLevel: 3 },
+        { id: "cake", name: "Strawberry Cake", emoji: ICONS.cake, costCoins: 130, costGems: 0, minLevel: 4 },
+        { id: "photogarland", name: "Photo Garland", emoji: ICONS.camera, costCoins: 160, costGems: 0, minLevel: 4 },
+        { id: "mushroomlamp", name: "Mushroom Lamp", emoji: ICONS.mushroom, costCoins: 150, costGems: 0, minLevel: 5 },
+        { id: "candles", name: "Candle Tray", emoji: ICONS.candle, costCoins: 150, costGems: 0, minLevel: 5 },
+        { id: "pouf", name: "Round Pouf", emoji: ICONS.pouf, costCoins: 150, costGems: 0, minLevel: 5 },
+        { id: "teaset", name: "Tea Set", emoji: ICONS.teapot, costCoins: 160, costGems: 0, minLevel: 5 },
+        { id: "coatrack", name: "Coat Rack", emoji: ICONS.coat, costCoins: 170, costGems: 0, minLevel: 6 },
+        { id: "radio", name: "Retro Radio", emoji: ICONS.radio, costCoins: 190, costGems: 0, minLevel: 6 },
+        { id: "floorlamp", name: "Arc Floor Lamp", emoji: ICONS.bulb, costCoins: 220, costGems: 0, minLevel: 6 },
+        { id: "armchair", name: "Wing Armchair", emoji: ICONS.armchair, costCoins: 280, costGems: 0, minLevel: 7 },
+        { id: "toytrain", name: "Toy Train", emoji: ICONS.train, costCoins: 300, costGems: 0, minLevel: 9 },
+        { id: "retrotv", name: "Retro TV", emoji: ICONS.tv, costCoins: 320, costGems: 0, minLevel: 8 },
+        { id: "aquarium", name: "Little Aquarium", emoji: ICONS.fish, costCoins: 350, costGems: 0, minLevel: 8 },
+        { id: "bunny", name: "Bunny", emoji: ICONS.bunny, costCoins: 400, costGems: 5, minLevel: 8 },
+        { id: "readingtent", name: "Reading Tent", emoji: ICONS.tent, costCoins: 380, costGems: 0, minLevel: 9 },
+        { id: "arcade", name: "Arcade Machine", emoji: ICONS.arcade, costCoins: 450, costGems: 0, minLevel: 9 },
+        { id: "fan", name: "Fan", emoji: ICONS.fan, costCoins: 200, costGems: 0, minLevel: 6 },
+        { id: "hamster", name: "Pet Hamster", emoji: ICONS.hamster, costCoins: 420, costGems: 5, minLevel: 8 },
+        { id: "fireplace", name: "Fireplace", emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 }
     ];
-    var ITEM_TYPES = { plant: "top", table: "slab", lamp: "top", pedestal: "slab", mug: "top", cactus: "top", books: "top", boba: "top", headphones: "top" };
     var CHEST_ITEM_ID = "pedestal";
-    var ITEM_ROTATIONS = 4;
-    var PLACEMENT_VERSION = 1;
+    var PLACEMENT_VERSION = 2;
     var DIFFICULTY_ORDER = ["too_easy", "easy", "medium", "hard"];
     var REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"];
     var CUSTOM_REPEAT_DEFAULT_MS = 864e5;
@@ -536,7 +585,7 @@ var GameBundle = (function () {
         { id: "streak_3", name: "On Fire", emoji: ICONS.fire, hint: "Reach a 3-day streak on a task", goal: 3 },
         { id: "early_bird", name: "Early Bird", emoji: ICONS.calendar, hint: "Complete 5 tasks before noon", goal: 5 },
         { id: "night_owl", name: "Night Owl", emoji: ICONS.moon, hint: "Complete 5 tasks after 8 PM", goal: 5 },
-        { id: "collector", name: "Collector", emoji: ICONS.castle, hint: "Own all 9 room items", goal: 9 },
+        { id: "collector", name: "Collector", emoji: ICONS.castle, hint: "Own 9 room items", goal: 9 },
         { id: "redecorator", name: "Redecorator", emoji: ICONS.brick, hint: "Move or rotate room items 10 times", goal: 10 },
         { id: "fun_lover", name: "Fun Lover", emoji: ICONS.party, hint: "Complete 10 fun tasks", goal: 10 },
         { id: "weekend_warrior", name: "Weekend Warrior", emoji: ICONS.beach, hint: "Complete 5 tasks on weekends", goal: 5 },
@@ -581,6 +630,132 @@ var GameBundle = (function () {
         totalStreakSum: function () { return totalStreakSum; },
         ui: function () { return ui; }
     });
+    // docs/room-layout.js
+    var ITEMS = {
+        rug: { kind: "rug", size: [4.8, 3.6], spots: [{ x: 3.9, z: 9, r: 1, min: 14 }, { x: 5.6, z: 7.8, r: 0, min: 10 }, { x: 5.5, z: 7.1, r: 0 }] },
+        roundrug: { kind: "rug", size: [5, 5], round: true, spots: [{ x: 10.9, z: 4.9, r: 0, min: 14 }, { x: 5.9, z: 4.9, r: 0, min: 10 }, { x: 5.6, z: 4.5, r: 0 }] },
+        doormat: { kind: "rug", size: [1.7, 1.2], spots: [{ x: 3, z: 13.2, r: 0, min: 14 }, { x: 2.8, z: 9.3, r: 0, min: 10 }, { x: 2.8, z: 8.3, r: 0 }] },
+        desk: {
+            kind: "floor",
+            size: [4.8, 2.1],
+            spots: [{ x: 1.15, z: 4.4, r: 1 }],
+            surface: { y: 1.95, size: [4.5, 1.8] }
+        },
+        bed: {
+            kind: "floor",
+            size: [3.2, 4.7],
+            spots: [{ x: 4.6, z: 2.4, r: 0 }],
+            surface: { y: 1.47, size: [2.6, 2.4], center: [0, 0.7] }
+        },
+        bookcase: {
+            kind: "floor",
+            size: [2, 1],
+            spots: [{ x: 0.6, z: 10.05, r: 1, min: 14 }, { x: 7.95, z: 0.6, r: 0 }],
+            surface: { y: 4.15, size: [1.7, 0.7] }
+        },
+        nightstand: {
+            kind: "floor",
+            size: [1.4, 1.4],
+            spots: [{ x: 7, z: 0.85, r: 0, min: 14 }, { x: 6.95, z: 2.5, r: 0 }],
+            surface: { y: 1.2, size: [1.1, 1.1] }
+        },
+        dresser: {
+            kind: "floor",
+            size: [1.5, 1.4],
+            spots: [{ x: 13.1, z: 9.6, r: 0, min: 14 }, { x: 0.8, z: 7.6, r: 1 }],
+            surface: { y: 1.6, size: [1.2, 1.1] }
+        },
+        table: {
+            kind: "floor",
+            size: [3.4, 1.7],
+            spots: [{ x: 11, z: 4.4, r: 0, min: 14 }, { x: 5.7, z: 7.6, r: 0, min: 10 }, { x: 5.6, z: 6.95, r: 0 }],
+            surface: { y: 1.12, size: [3, 1.3] }
+        },
+        chair: { kind: "floor", size: [1.8, 1.8], spots: [{ x: 3.1, z: 5.6, r: 3 }] },
+        beanbag: { kind: "floor", size: [2.2, 2.2], spots: [{ x: 4, z: 8.1, r: 0, min: 14 }, { x: 8.5, z: 5.4, r: 0, min: 10 }, { x: 7.8, z: 5, r: 0 }] },
+        plant: { kind: "floor", size: [1.3, 1.3], spots: [{ x: 1.4, z: 1.1, r: 0 }] },
+        pedestal: { kind: "floor", size: [1.7, 1.5], spots: [{ x: 8.8, z: 10.3, r: 0, min: 14 }, { x: 8.9, z: 8.9, r: 0, min: 10 }, { x: 8.1, z: 8.2, r: 0 }] },
+        bookcrate: { kind: "floor", size: [1.7, 1], spots: [{ x: 8.8, z: 5.9, r: 0, min: 14 }, { x: 5.9, z: 9.4, r: 0, min: 10 }, { x: 5.4, z: 8.45, r: 0 }] },
+        fireplace: {
+            kind: "floor",
+            size: [3, 1.4],
+            spots: [{ x: 11.3, z: 0.72, r: 0, min: 14 }, { x: 10.9, z: 0.72, r: 0, min: 13 }, { x: 10.47, z: 0.72, r: 0, min: 12 }, { x: 9.5, z: 0.72, r: 0 }],
+            surface: { y: 2.32, size: [1.2, 0.9] }
+        },
+        armchair: {
+            kind: "floor",
+            size: [2.4, 2.1],
+            spots: [{ x: 7, z: 6.5, r: 1, min: 14 }, { x: 9.7, z: 3.2, r: 0 }],
+            surface: { y: 1.05, size: [0.9, 0.7], center: [0, 0.15] }
+        },
+        floorlamp: { kind: "floor", size: [1.6, 1.2], spots: [{ x: 7.2, z: 4.4, r: 0, min: 14 }, { x: 12, z: 2.5, r: 2, min: 13 }, { x: 11, z: 5.6, r: 0 }] },
+        retrotv: { kind: "floor", size: [2, 1.2], spots: [{ x: 0.75, z: 7.9, r: 1, min: 14 }, { x: 11.6, z: 6, r: 0, min: 13 }, { x: 10.8, z: 6, r: 0 }] },
+        pouf: {
+            kind: "floor",
+            size: [1.8, 1.8],
+            spots: [{ x: 10.5, z: 7.1, r: 0, min: 14 }, { x: 11.5, z: 8.6, r: 0, min: 13 }, { x: 10.8, z: 8.6, r: 0 }],
+            surface: { y: 0.79, size: [1.1, 1.1] }
+        },
+        readingtent: { kind: "floor", size: [3, 3], spots: [{ x: 1.7, z: 12.45, r: 1, min: 14 }, { x: 3.9, z: 11.4, r: 0, min: 13 }, { x: 3.7, z: 10.4, r: 0 }] },
+        arcade: { kind: "floor", size: [1.6, 1.6], spots: [{ x: 8.65, z: 0.85, r: 0, min: 14 }, { x: 0.85, z: 9.5, r: 1 }] },
+        fan: { kind: "floor", size: [1.2, 1.2], spots: [{ x: 13.3, z: 0.9, r: 0, min: 14 }, { x: 9.6, z: 4.6, r: 0 }] },
+        coatrack: { kind: "floor", size: [1.4, 1.4], spots: [{ x: 4.2, z: 13.2, r: 0, min: 14 }, { x: 0.9, z: 11.3, r: 0, min: 12 }, { x: 0.8, z: 9.3, r: 0 }] },
+        laptop: { kind: "small", size: [1.5, 1.1], spots: [{ on: "desk", x: 0, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        desklamp: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: 1.4, z: -0.45, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+        mug: { kind: "small", size: [0.55, 0.5], spots: [{ on: "desk", x: 1.4, z: 0.45, r: 0 }, { on: "table", x: -1.1, z: -0.1, r: 0 }] },
+        headphones: { kind: "small", size: [0.8, 0.8], spots: [{ on: "desk", x: -1.5, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        lamp: { kind: "small", size: [0.9, 0.9], spots: [{ on: "nightstand", x: 0, z: 0, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+        fern: { kind: "small", size: [0.9, 0.9], spots: [{ on: "dresser", x: 0, z: 0, r: 0 }, { x: 0.8, z: 7.4, r: 0 }] },
+        cactus: { kind: "small", size: [0.6, 0.6], spots: [{ on: "bookcase", x: 0.6, z: 0, r: 0, min: 14 }, { on: "table", x: 0, z: -0.2, r: 0 }, { on: "desk", x: -1.9, z: -0.5, r: 0 }] },
+        books: { kind: "small", size: [0.9, 0.7], spots: [{ on: "pouf", x: 0, z: 0, r: 0, min: 14 }, { on: "table", x: -1, z: 0.1, r: 0 }, { on: "desk", x: 0.4, z: -0.6, r: 0 }] },
+        boba: { kind: "small", size: [0.8, 0.8], spots: [{ on: "table", x: 1.3, z: 0, r: 0, min: 14 }, { on: "table", x: 1.1, z: 0, r: 0 }, { on: "bed", x: 0.8, z: 0.9, r: 0 }] },
+        lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 13.2, z: 5.2, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
+        cat: { kind: "small", size: [1.7, 1.3], spots: [{ on: "bed", x: 0.1, z: 0.4, r: 0 }, { x: 5.5, z: 5, r: 0 }] },
+        radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: -0.3, z: 0, r: 0, min: 14 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        candles: { kind: "small", size: [1.1, 0.9], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        pencilcup: { kind: "small", size: [0.5, 0.5], spots: [{ on: "desk", x: 2.1, z: -0.55, r: 0 }, { on: "table", x: 0.6, z: -0.3, r: 0 }] },
+        flowervase: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: -1.75, z: -0.6, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        cake: { kind: "small", size: [1, 1], spots: [{ on: "table", x: 0.45, z: 0, r: 0, min: 14 }, { on: "pouf", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        teddy: { kind: "small", size: [1.1, 1.1], spots: [{ on: "armchair", x: 0, z: 0.1, r: 0, min: 14 }, { x: 6.2, z: 11.9, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+        cushions: { kind: "small", size: [1.7, 1.7], spots: [{ x: 3.5, z: 10, r: 0, min: 14 }, { x: 11.8, z: 11.6, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+        teaset: { kind: "small", size: [1.5, 1], spots: [{ on: "table", x: -0.8, z: 0, r: 0, min: 14 }, { x: 9.9, z: 11.9, r: 0, min: 13 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        slippers: { kind: "small", size: [1, 1], spots: [{ x: 6.9, z: 2.6, r: 0, min: 14 }, { x: 6.85, z: 4, r: 0 }] },
+        gift: { kind: "small", size: [1.1, 1.1], spots: [{ x: 5.3, z: 10.6, r: 0, min: 14 }, { x: 6.1, z: 10.5, r: 0, min: 13 }, { x: 9.4, z: 9.2, r: 0 }] },
+        toytrain: { kind: "small", size: [2.4, 2.4], spots: [{ x: 6.6, z: 12.4, r: 0, min: 14 }, { x: 8, z: 11.4, r: 0, min: 13 }, { x: 4, z: 7.6, r: 0 }] },
+        mushroomlamp: { kind: "small", size: [0.95, 0.95], spots: [{ x: 4, z: 11.9, r: 0, min: 14 }, { x: 2, z: 12, r: 0, min: 13 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+        bunny: { kind: "small", size: [1.4, 1.3], spots: [{ x: 10.4, z: 12.6, r: 0, min: 14 }, { x: 10.3, z: 10.2, r: 0, min: 13 }, { x: 4, z: 7.4, r: 0 }] },
+        hamster: { kind: "small", size: [2.5, 1.5], spots: [{ x: 12.6, z: 11.4, r: 0, min: 14 }, { x: 9.6, z: 10.4, r: 0 }] },
+        aquarium: { kind: "small", size: [1.7, 0.9], spots: [{ x: 12.9, z: 13.2, r: 0, min: 14 }, { x: 3.4, z: 8.4, r: 1, min: 12 }, { on: "table", x: 0, z: 0, r: 0 }] },
+        photogarland: { kind: "wall", size: [3.7, 1.4], spots: [{ wall: "z", u: 11.3, v: 4.3, min: 14 }, { wall: "z", u: 10.9, v: 4.3, min: 13 }, { wall: "z", u: 7.8, v: 4.9 }] },
+        shelves: { kind: "wall", size: [3.8, 2.6], spots: [{ wall: "x", u: 2.25, v: 4.1 }] },
+        poster: { kind: "wall", size: [1.3, 1.1], spots: [{ wall: "x", u: 1.2, v: 2.2 }] },
+        pinboard: { kind: "wall", size: [1.9, 2.1], spots: [{ wall: "z", u: 2.1, v: 3.7 }] },
+        clock: { kind: "wall", size: [1.4, 1.4], spots: [{ wall: "z", u: 4.9, v: 4.3 }] }
+    };
+    function sanitizeSpot(id, raw) {
+        var def = ITEMS[id];
+        if (!def || raw === null || typeof raw !== "object")
+            return null;
+        var ok = function () {
+            var values = [];
+            for (var _i = 0; _i < arguments.length; _i++) {
+                values[_i] = arguments[_i];
+            }
+            return values.every(function (v) { return Number.isFinite(v) && Math.abs(v) < 100; });
+        };
+        if (def.kind === "wall") {
+            return (raw.wall === "x" || raw.wall === "z") && ok(raw.u, raw.v) ? { wall: raw.wall, u: raw.u, v: raw.v } : null;
+        }
+        if (!ok(raw.x, raw.z) || !Number.isInteger(raw.r) || raw.r < 0 || raw.r > 3)
+            return null;
+        var spot = { x: raw.x, z: raw.z, r: raw.r };
+        if (raw.on !== void 0) {
+            if (def.kind !== "small" || !ITEMS[raw.on] || !ITEMS[raw.on].surface)
+                return null;
+            spot.on = raw.on;
+        }
+        return spot;
+    }
     // docs/game-rules.js
     var game_rules_exports = {};
     __export(game_rules_exports, {
@@ -848,66 +1023,30 @@ var GameBundle = (function () {
     function ownedItemIds(raw) {
         return Array.isArray(raw.ownedItems) ? raw.ownedItems.filter(function (id) { return SHOP_ITEMS.some(function (it) { return it.id === id; }); }) : [];
     }
-    function normalizePlaced(itemId, cellIndex, rotation) {
-        return {
-            itemId: itemId,
-            cellIndex: cellIndex,
-            rotation: (rotation % ITEM_ROTATIONS + ITEM_ROTATIONS) % ITEM_ROTATIONS,
-            placementVersion: PLACEMENT_VERSION
-        };
+    function normalizePlaced(itemId, spot) {
+        return { itemId: itemId, spot: sanitizeSpot(itemId, spot), placementVersion: PLACEMENT_VERSION };
     }
     function migratePlacedItems(rawPlaced, ownedIds) {
-        var e_4, _a, e_5, _b;
-        var valid = Array.isArray(rawPlaced) ? rawPlaced.filter(function (p) { return isRecord(p) && ITEM_TYPES[p.itemId] && ownedIds.includes(p.itemId) && Number.isInteger(p.cellIndex) && p.cellIndex >= 0; }).map(function (p) { return normalizePlaced(p.itemId, p.cellIndex, num(p.rotation, 0)); }) : [];
-        var byItem = /* @__PURE__ */ new Map();
+        var e_4, _a;
+        var saved = /* @__PURE__ */ new Map();
         try {
-            for (var valid_1 = __values(valid), valid_1_1 = valid_1.next(); !valid_1_1.done; valid_1_1 = valid_1.next()) {
-                var p = valid_1_1.value;
-                if (!byItem.has(p.itemId))
-                    byItem.set(p.itemId, p);
+            for (var _b = __values(Array.isArray(rawPlaced) ? rawPlaced : []), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var p = _c.value;
+                if (isRecord(p) && p.placementVersion === PLACEMENT_VERSION && !saved.has(p.itemId))
+                    saved.set(p.itemId, p.spot);
             }
         }
         catch (e_4_1) { e_4 = { error: e_4_1 }; }
         finally {
             try {
-                if (valid_1_1 && !valid_1_1.done && (_a = valid_1.return)) _a.call(valid_1);
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
             finally { if (e_4) throw e_4.error; }
         }
-        var slabCellsTaken = /* @__PURE__ */ new Set();
-        var nextCell = 0;
-        var freeCell = function () {
-            while (slabCellsTaken.has(nextCell))
-                nextCell++;
-            var cell = nextCell;
-            slabCellsTaken.add(cell);
-            return cell;
-        };
-        var result = [];
-        try {
-            for (var ownedIds_1 = __values(ownedIds), ownedIds_1_1 = ownedIds_1.next(); !ownedIds_1_1.done; ownedIds_1_1 = ownedIds_1.next()) {
-                var id = ownedIds_1_1.value;
-                var p = byItem.get(id) || normalizePlaced(id, ITEM_TYPES[id] === "slab" ? freeCell() : 0, 0);
-                if (ITEM_TYPES[id] === "slab") {
-                    if (slabCellsTaken.has(p.cellIndex))
-                        p = normalizePlaced(id, freeCell(), p.rotation);
-                    else
-                        slabCellsTaken.add(p.cellIndex);
-                }
-                result.push(p);
-            }
-        }
-        catch (e_5_1) { e_5 = { error: e_5_1 }; }
-        finally {
-            try {
-                if (ownedIds_1_1 && !ownedIds_1_1.done && (_b = ownedIds_1.return)) _b.call(ownedIds_1);
-            }
-            finally { if (e_5) throw e_5.error; }
-        }
-        return result;
+        return ownedIds.map(function (id) { var _a; return normalizePlaced(id, (_a = saved.get(id)) !== null && _a !== void 0 ? _a : null); });
     }
     function migrateAchievements(raw) {
-        var e_6, _a;
+        var e_5, _a;
         var stats = defaultAchievementStats();
         var rawStats = isRecord(raw) && isRecord(raw.stats) ? raw.stats : {};
         try {
@@ -916,19 +1055,19 @@ var GameBundle = (function () {
                 stats[key] = num(rawStats[key], 0);
             }
         }
-        catch (e_6_1) { e_6 = { error: e_6_1 }; }
+        catch (e_5_1) { e_5 = { error: e_5_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_6) throw e_6.error; }
+            finally { if (e_5) throw e_5.error; }
         }
         var validIds = new Set(ACHIEVEMENTS.map(function (a) { return a.id; }));
         var unlocked = Array.isArray(raw && raw.unlocked) ? raw.unlocked.filter(function (id) { return validIds.has(id); }) : [];
         return { unlocked: unlocked, stats: stats };
     }
     function migrateState(raw) {
-        var e_7, _a, e_8, _b;
+        var e_6, _a, e_7, _b;
         var _c, _d;
         if (!isRecord(raw))
             return null;
@@ -956,12 +1095,12 @@ var GameBundle = (function () {
                 groups.push({ id: id, title: str(g.title, "Group"), createdAt: num(g.createdAt, Date.now()) });
             }
         }
-        catch (e_7_1) { e_7 = { error: e_7_1 }; }
+        catch (e_6_1) { e_6 = { error: e_6_1 }; }
         finally {
             try {
                 if (_f && !_f.done && (_a = _e.return)) _a.call(_e);
             }
-            finally { if (e_7) throw e_7.error; }
+            finally { if (e_6) throw e_6.error; }
         }
         try {
             for (var tasks_1 = __values(tasks), tasks_1_1 = tasks_1.next(); !tasks_1_1.done; tasks_1_1 = tasks_1.next()) {
@@ -970,12 +1109,12 @@ var GameBundle = (function () {
                     t.groupId = null;
             }
         }
-        catch (e_8_1) { e_8 = { error: e_8_1 }; }
+        catch (e_7_1) { e_7 = { error: e_7_1 }; }
         finally {
             try {
                 if (tasks_1_1 && !tasks_1_1.done && (_b = tasks_1.return)) _b.call(tasks_1);
             }
-            finally { if (e_8) throw e_8.error; }
+            finally { if (e_7) throw e_7.error; }
         }
         var allIds = __spreadArray(__spreadArray([], __read(tasks.map(function (t) { return t.id; })), false), __read(groups.map(function (g) { return g.id; })), false);
         return {
@@ -1282,7 +1421,7 @@ var GameBundle = (function () {
         return nextOccurrence(task, fromMs);
     }
     function ignoreWindow(task, now) {
-        var e_9, _a;
+        var e_8, _a;
         if (now === void 0) { now = Date.now(); }
         var rule = task.ignoreRule;
         if (!rule || rule.kind !== "fixed" || !rule.slots.length)
@@ -1300,12 +1439,12 @@ var GameBundle = (function () {
                     start = cand;
             }
         }
-        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        catch (e_8_1) { e_8 = { error: e_8_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_9) throw e_9.error; }
+            finally { if (e_8) throw e_8.error; }
         }
         if (start === null || now < start)
             return null;
@@ -1363,7 +1502,7 @@ var GameBundle = (function () {
         return true;
     }
     function checkRecurringTasks() {
-        var e_10, _a, e_11, _b;
+        var e_9, _a, e_10, _b;
         var now = Date.now();
         var changed = false;
         try {
@@ -1377,18 +1516,18 @@ var GameBundle = (function () {
                         task.done = false;
                         task.completedAt = null;
                         try {
-                            for (var _e = (e_11 = void 0, __values(task.subtasks)), _f = _e.next(); !_f.done; _f = _e.next()) {
+                            for (var _e = (e_10 = void 0, __values(task.subtasks)), _f = _e.next(); !_f.done; _f = _e.next()) {
                                 var st = _f.value;
                                 st.done = false;
                                 st.reward = null;
                             }
                         }
-                        catch (e_11_1) { e_11 = { error: e_11_1 }; }
+                        catch (e_10_1) { e_10 = { error: e_10_1 }; }
                         finally {
                             try {
                                 if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
                             }
-                            finally { if (e_11) throw e_11.error; }
+                            finally { if (e_10) throw e_10.error; }
                         }
                         var next = nextDeadlineFor(task, now);
                         task.deadline = next === null || next === Infinity ? task.deadline : next;
@@ -1425,12 +1564,12 @@ var GameBundle = (function () {
                 }
             }
         }
-        catch (e_10_1) { e_10 = { error: e_10_1 }; }
+        catch (e_9_1) { e_9 = { error: e_9_1 }; }
         finally {
             try {
                 if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
             }
-            finally { if (e_10) throw e_10.error; }
+            finally { if (e_9) throw e_9.error; }
         }
         if (changed) {
             saveState();
@@ -1705,7 +1844,7 @@ var GameBundle = (function () {
         return state.achievements.unlocked.includes(id);
     }
     function trackAchievement(progress) {
-        var e_12, _a, e_13, _b;
+        var e_11, _a, e_12, _b;
         var stats = state.achievements.stats;
         try {
             for (var _c = __values(Object.entries(progress)), _d = _c.next(); !_d.done; _d = _c.next()) {
@@ -1714,12 +1853,12 @@ var GameBundle = (function () {
                     stats[key] = Math.max(stats[key], value);
             }
         }
-        catch (e_12_1) { e_12 = { error: e_12_1 }; }
+        catch (e_11_1) { e_11 = { error: e_11_1 }; }
         finally {
             try {
                 if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
             }
-            finally { if (e_12) throw e_12.error; }
+            finally { if (e_11) throw e_11.error; }
         }
         var collectorGoal = ACHIEVEMENTS.find(function (a) { return a.id === "collector"; }).goal;
         var checks = [
@@ -1750,17 +1889,17 @@ var GameBundle = (function () {
                 }
             }
         }
-        catch (e_13_1) { e_13 = { error: e_13_1 }; }
+        catch (e_12_1) { e_12 = { error: e_12_1 }; }
         finally {
             try {
                 if (checks_1_1 && !checks_1_1.done && (_b = checks_1.return)) _b.call(checks_1);
             }
-            finally { if (e_13) throw e_13.error; }
+            finally { if (e_12) throw e_12.error; }
         }
         return newly;
     }
     function announceAchievements(ids) {
-        var e_14, _a;
+        var e_13, _a;
         try {
             for (var ids_1 = __values(ids), ids_1_1 = ids_1.next(); !ids_1_1.done; ids_1_1 = ids_1.next()) {
                 var id = ids_1_1.value;
@@ -1769,12 +1908,12 @@ var GameBundle = (function () {
                     emitToast("".concat(ICONS.trophy, " Achievement unlocked: ").concat(a.name, "!"));
             }
         }
-        catch (e_14_1) { e_14 = { error: e_14_1 }; }
+        catch (e_13_1) { e_13 = { error: e_13_1 }; }
         finally {
             try {
                 if (ids_1_1 && !ids_1_1.done && (_a = ids_1.return)) _a.call(ids_1);
             }
-            finally { if (e_14) throw e_14.error; }
+            finally { if (e_13) throw e_13.error; }
         }
     }
     function achievementProgressFromCompletion(task, completedAt) {
@@ -1904,11 +2043,11 @@ var GameBundle = (function () {
         return highlightRatingBreakdown(task, now).score;
     }
     function highlightTasks() {
-        var e_15, _a;
+        var e_14, _a;
         var now = Date.now();
         var candidates = state.tasks.filter(function (t) { return !t.done; }).map(function (t) { return ({ task: t, score: highlightRating(t, now), ignored: isIgnored(t, now) }); }).sort(function (a, b) { return b.score - a.score; });
         var pick = function (list) {
-            var e_16, _a, e_17, _b;
+            var e_15, _a, e_16, _b;
             var result2 = [];
             var countedChains = /* @__PURE__ */ new Set();
             try {
@@ -1923,29 +2062,29 @@ var GameBundle = (function () {
                         chainTasks.unshift(cur);
                     }
                     try {
-                        for (var chainTasks_1 = (e_17 = void 0, __values(chainTasks)), chainTasks_1_1 = chainTasks_1.next(); !chainTasks_1_1.done; chainTasks_1_1 = chainTasks_1.next()) {
+                        for (var chainTasks_1 = (e_16 = void 0, __values(chainTasks)), chainTasks_1_1 = chainTasks_1.next(); !chainTasks_1_1.done; chainTasks_1_1 = chainTasks_1.next()) {
                             var t = chainTasks_1_1.value;
                             if (!result2.includes(t))
                                 result2.push(t);
                         }
                     }
-                    catch (e_17_1) { e_17 = { error: e_17_1 }; }
+                    catch (e_16_1) { e_16 = { error: e_16_1 }; }
                     finally {
                         try {
                             if (chainTasks_1_1 && !chainTasks_1_1.done && (_b = chainTasks_1.return)) _b.call(chainTasks_1);
                         }
-                        finally { if (e_17) throw e_17.error; }
+                        finally { if (e_16) throw e_16.error; }
                     }
                     if (countedChains.size >= HIGHLIGHT_COUNT)
                         break;
                 }
             }
-            catch (e_16_1) { e_16 = { error: e_16_1 }; }
+            catch (e_15_1) { e_15 = { error: e_15_1 }; }
             finally {
                 try {
                     if (list_1_1 && !list_1_1.done && (_a = list_1.return)) _a.call(list_1);
                 }
-                finally { if (e_16) throw e_16.error; }
+                finally { if (e_15) throw e_15.error; }
             }
             return result2;
         };
@@ -1959,12 +2098,12 @@ var GameBundle = (function () {
                     result.push(p);
             }
         }
-        catch (e_15_1) { e_15 = { error: e_15_1 }; }
+        catch (e_14_1) { e_14 = { error: e_14_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_15) throw e_15.error; }
+            finally { if (e_14) throw e_14.error; }
         }
         return result;
     }
@@ -2034,7 +2173,7 @@ var GameBundle = (function () {
         return task.id;
     }
     function deriveDifficulty(task) {
-        var e_18, _a;
+        var e_17, _a;
         if (task.subtasks.length === 0)
             return task.difficulty;
         var best = "too_easy";
@@ -2046,12 +2185,12 @@ var GameBundle = (function () {
                 }
             }
         }
-        catch (e_18_1) { e_18 = { error: e_18_1 }; }
+        catch (e_17_1) { e_17 = { error: e_17_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_18) throw e_18.error; }
+            finally { if (e_17) throw e_17.error; }
         }
         return best;
     }
@@ -2149,7 +2288,7 @@ var GameBundle = (function () {
         return unchainIn(parent.subtasks, subtask);
     }
     function deleteSubtask(parent, subtaskId) {
-        var e_19, _a;
+        var e_18, _a;
         try {
             for (var _b = __values(parent.subtasks), _c = _b.next(); !_c.done; _c = _b.next()) {
                 var other = _c.value;
@@ -2157,12 +2296,12 @@ var GameBundle = (function () {
                     other.chainedAfter = 0;
             }
         }
-        catch (e_19_1) { e_19 = { error: e_19_1 }; }
+        catch (e_18_1) { e_18 = { error: e_18_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_19) throw e_19.error; }
+            finally { if (e_18) throw e_18.error; }
         }
         parent.subtasks = parent.subtasks.filter(function (s) { return s.id !== subtaskId; });
         parent.difficulty = deriveDifficulty(parent);
@@ -2170,14 +2309,14 @@ var GameBundle = (function () {
         emitRender();
     }
     function uncompleteSubtaskCascade(parent, subtask) {
-        var e_20, _a, e_21, _b;
+        var e_19, _a, e_20, _b;
         var affected = [subtask];
         var queue = [subtask];
         var seen = /* @__PURE__ */ new Set([subtask.id]);
         while (queue.length) {
             var cur = queue.shift();
             try {
-                for (var _c = (e_20 = void 0, __values(parent.subtasks)), _d = _c.next(); !_d.done; _d = _c.next()) {
+                for (var _c = (e_19 = void 0, __values(parent.subtasks)), _d = _c.next(); !_d.done; _d = _c.next()) {
                     var other = _d.value;
                     if (other.chainedAfter === cur.id && other.done && !seen.has(other.id)) {
                         seen.add(other.id);
@@ -2186,12 +2325,12 @@ var GameBundle = (function () {
                     }
                 }
             }
-            catch (e_20_1) { e_20 = { error: e_20_1 }; }
+            catch (e_19_1) { e_19 = { error: e_19_1 }; }
             finally {
                 try {
                     if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
                 }
-                finally { if (e_20) throw e_20.error; }
+                finally { if (e_19) throw e_19.error; }
             }
         }
         try {
@@ -2202,12 +2341,12 @@ var GameBundle = (function () {
                 st.done = false;
             }
         }
-        catch (e_21_1) { e_21 = { error: e_21_1 }; }
+        catch (e_20_1) { e_20 = { error: e_20_1 }; }
         finally {
             try {
                 if (affected_1_1 && !affected_1_1.done && (_b = affected_1.return)) _b.call(affected_1);
             }
-            finally { if (e_21) throw e_21.error; }
+            finally { if (e_20) throw e_20.error; }
         }
         return affected;
     }
@@ -2285,7 +2424,7 @@ var GameBundle = (function () {
         return group.id;
     }
     function unlinkTaskChains(task) {
-        var e_22, _a;
+        var e_21, _a;
         task.chainedAfter = 0;
         try {
             for (var _b = __values(state.tasks), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -2294,12 +2433,12 @@ var GameBundle = (function () {
                     other.chainedAfter = 0;
             }
         }
-        catch (e_22_1) { e_22 = { error: e_22_1 }; }
+        catch (e_21_1) { e_21 = { error: e_21_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_22) throw e_22.error; }
+            finally { if (e_21) throw e_21.error; }
         }
     }
     function moveTaskIntoGroup(taskId, groupId) {
@@ -2322,7 +2461,7 @@ var GameBundle = (function () {
         emitRender();
     }
     function deleteGroup(groupId, deleteMembers) {
-        var e_23, _a;
+        var e_22, _a;
         if (deleteMembers === void 0) { deleteMembers = false; }
         if (!state.groups.some(function (g) { return g.id === groupId; }))
             return;
@@ -2337,12 +2476,12 @@ var GameBundle = (function () {
                     t.groupId = null;
             }
         }
-        catch (e_23_1) { e_23 = { error: e_23_1 }; }
+        catch (e_22_1) { e_22 = { error: e_22_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_23) throw e_23.error; }
+            finally { if (e_22) throw e_22.error; }
         }
         if (deleteMembers)
             state.tasks = state.tasks.filter(function (t) { return !memberIds.has(t.id); });
@@ -2365,7 +2504,7 @@ var GameBundle = (function () {
         emitRender();
     }
     function completeTask(task) {
-        var e_24, _a;
+        var e_23, _a;
         if (task.fun)
             return completeFunTask(task);
         if (!chainSatisfiesDependency(task)) {
@@ -2390,12 +2529,12 @@ var GameBundle = (function () {
                     awardSubtask(st);
                 }
             }
-            catch (e_24_1) { e_24 = { error: e_24_1 }; }
+            catch (e_23_1) { e_23 = { error: e_23_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_24) throw e_24.error; }
+                finally { if (e_23) throw e_23.error; }
             }
         }
         var firstBonus = applyFirstTaskBonus();
@@ -2552,14 +2691,14 @@ var GameBundle = (function () {
         task.reward = null;
     }
     function chainedSuccessorsOf(task) {
-        var e_25, _a;
+        var e_24, _a;
         var out = [];
         var queue = [task];
         var seen = /* @__PURE__ */ new Set([task.id]);
         while (queue.length) {
             var cur = queue.shift();
             try {
-                for (var _b = (e_25 = void 0, __values(state.tasks)), _c = _b.next(); !_c.done; _c = _b.next()) {
+                for (var _b = (e_24 = void 0, __values(state.tasks)), _c = _b.next(); !_c.done; _c = _b.next()) {
                     var other = _c.value;
                     if (other.chainedAfter === cur.id && other.done && !seen.has(other.id)) {
                         seen.add(other.id);
@@ -2568,18 +2707,18 @@ var GameBundle = (function () {
                     }
                 }
             }
-            catch (e_25_1) { e_25 = { error: e_25_1 }; }
+            catch (e_24_1) { e_24 = { error: e_24_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_25) throw e_25.error; }
+                finally { if (e_24) throw e_24.error; }
             }
         }
         return out;
     }
     function uncompleteTask(task, cascadeSubtasks) {
-        var e_26, _a, e_27, _b;
+        var e_25, _a, e_26, _b;
         if (cascadeSubtasks === void 0) { cascadeSubtasks = true; }
         if (task.fun)
             return uncompleteFunTask(task);
@@ -2594,12 +2733,12 @@ var GameBundle = (function () {
                     st.done = false;
                 }
             }
-            catch (e_26_1) { e_26 = { error: e_26_1 }; }
+            catch (e_25_1) { e_25 = { error: e_25_1 }; }
             finally {
                 try {
                     if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
                 }
-                finally { if (e_26) throw e_26.error; }
+                finally { if (e_25) throw e_25.error; }
             }
             task.completedViaSubtasks = false;
         }
@@ -2609,12 +2748,12 @@ var GameBundle = (function () {
                 uncompleteOneTask(t);
             }
         }
-        catch (e_27_1) { e_27 = { error: e_27_1 }; }
+        catch (e_26_1) { e_26 = { error: e_26_1 }; }
         finally {
             try {
                 if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
             }
-            finally { if (e_27) throw e_27.error; }
+            finally { if (e_26) throw e_26.error; }
         }
         clawBackMilestone(reachedGoalCount(state.dailyCompleted), "lastDailyMilestone", GOAL_REWARD);
         clawBackMilestone(reachedWeeklyGoalCount(state.weeklyCompleted), "lastWeeklyMilestone", WEEKLY_GOAL_REWARD);
@@ -2622,7 +2761,7 @@ var GameBundle = (function () {
         emitRender();
     }
     function deleteTask(id) {
-        var e_28, _a;
+        var e_27, _a;
         var deleted = state.tasks.find(function (t) { return t.id === id; });
         if (!deleted)
             return;
@@ -2636,12 +2775,12 @@ var GameBundle = (function () {
                     other.chainedAfter = 0;
             }
         }
-        catch (e_28_1) { e_28 = { error: e_28_1 }; }
+        catch (e_27_1) { e_27 = { error: e_27_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_28) throw e_28.error; }
+            finally { if (e_27) throw e_27.error; }
         }
         state.tasks = state.tasks.filter(function (t) { return !removedIds.has(t.id); });
         saveState();
@@ -2687,7 +2826,7 @@ var GameBundle = (function () {
         return true;
     }
     function purgeOldCompletedTasks() {
-        var e_29, _a;
+        var e_28, _a;
         var days = state.autoRemoveCompletedDays | 0;
         if (days <= 0)
             return;
@@ -2705,12 +2844,12 @@ var GameBundle = (function () {
                     other.groupId = null;
             }
         }
-        catch (e_29_1) { e_29 = { error: e_29_1 }; }
+        catch (e_28_1) { e_28 = { error: e_28_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_29) throw e_29.error; }
+            finally { if (e_28) throw e_28.error; }
         }
         state.tasks = state.tasks.filter(function (t) { return !removedIds.has(t.id); });
         emitToast("".concat(ICONS.trash, " Removed ").concat(removed.length, " completed task").concat(removed.length === 1 ? "" : "s", " older than ").concat(days, " days"));
@@ -2807,7 +2946,7 @@ var GameBundle = (function () {
         }
     };
     function editTask(id, updates) {
-        var e_30, _a;
+        var e_29, _a;
         var task = state.tasks.find(function (t) { return t.id === id; });
         if (!task)
             return;
@@ -2818,12 +2957,12 @@ var GameBundle = (function () {
                     EDIT_UPDATERS[key](task, updates[key]);
             }
         }
-        catch (e_30_1) { e_30 = { error: e_30_1 }; }
+        catch (e_29_1) { e_29 = { error: e_29_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_30) throw e_30.error; }
+            finally { if (e_29) throw e_29.error; }
         }
         task.startedAt = 0;
         if (task.repeat !== "none" && !task.done) {
@@ -2839,14 +2978,11 @@ var GameBundle = (function () {
     __export(game_shop_exports, {
         buyIceAge: function () { return buyIceAge; },
         buyStreakFreeze: function () { return buyStreakFreeze; },
-        cellTakenBy: function () { return cellTakenBy; },
         defaultPlaceItem: function () { return defaultPlaceItem; },
-        firstFreeCell: function () { return firstFreeCell; },
         itemIsUnlockable: function () { return itemIsUnlockable; },
         itemPlacement: function () { return itemPlacement; },
-        placeItem: function () { return placeItem; },
+        moveRoomItem: function () { return moveRoomItem; },
         purchaseItem: function () { return purchaseItem; },
-        rotateItem: function () { return rotateItem; },
         shopItemById: function () { return shopItemById; }
     });
     function shopItemById(id) {
@@ -2907,53 +3043,21 @@ var GameBundle = (function () {
     function itemPlacement(itemId) {
         return state.placedItems.find(function (p) { return p.itemId === itemId; }) || null;
     }
-    function cellTakenBy(cellIndex) {
-        return state.placedItems.find(function (p) { return ITEM_TYPES[p.itemId] === "slab" && p.cellIndex === cellIndex; }) || null;
-    }
     function defaultPlaceItem(id) {
         if (itemPlacement(id))
             return;
-        var cell = ITEM_TYPES[id] === "slab" ? firstFreeCell() : 0;
-        state.placedItems.push(normalizePlaced(id, cell, 0));
+        state.placedItems.push(normalizePlaced(id, null));
     }
-    function firstFreeCell() {
-        var cell = 0;
-        while (cellTakenBy(cell))
-            cell++;
-        return cell;
-    }
-    function placeItem(itemId, cellIndex) {
-        var placement = itemPlacement(itemId);
-        if (!placement)
+    function moveRoomItem(itemId, layout) {
+        if (!itemPlacement(itemId))
             return { ok: false, reason: "not owned" };
-        if (!Number.isInteger(cellIndex) || cellIndex < 0)
-            return { ok: false, reason: "cell" };
-        if (ITEM_TYPES[itemId] === "slab" && cellTakenBy(cellIndex)) {
-            return { ok: false, reason: "occupied" };
-        }
-        var previousCell = placement.cellIndex;
-        placement.cellIndex = cellIndex;
-        placement.placementVersion = PLACEMENT_VERSION;
-        var moved = cellIndex !== previousCell;
-        saveState();
-        if (moved) {
-            announceAchievements(trackAchievement({
-                itemMoves: state.achievements.stats.itemMoves + 1
-            }));
-            saveState();
-        }
-        return { ok: true };
-    }
-    function rotateItem(itemId) {
-        var placement = itemPlacement(itemId);
-        if (!placement)
-            return { ok: false, reason: "not owned" };
-        placement.rotation = (placement.rotation + 1) % ITEM_ROTATIONS;
-        placement.placementVersion = PLACEMENT_VERSION;
-        saveState();
-        announceAchievements(trackAchievement({
-            itemMoves: state.achievements.stats.itemMoves + 1
-        }));
+        state.placedItems = state.placedItems.map(function (p) {
+            var spot = layout[p.itemId];
+            if (!spot || !p.spot && p.itemId !== itemId && ITEMS[p.itemId].spots.includes(spot))
+                return p;
+            return normalizePlaced(p.itemId, spot);
+        });
+        announceAchievements(trackAchievement({ itemMoves: state.achievements.stats.itemMoves + 1 }));
         saveState();
         return { ok: true };
     }

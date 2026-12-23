@@ -97,7 +97,7 @@ Curated from 2_EngagemetFeatures.md
 
 #### Items
 - ~~F32: Can be bought in the store for coins or gems~~
-  - ~~9 items with real 3D models (50-200 coins, some gated at level 2 or 3), purchasable once each, shown in an overlay with Shop/Owned tabs~~
+  - ~~54 items with real 3D models (50-500 coins, unlocked between level 1 and 10), purchasable once each, shown in an overlay with Shop/Owned tabs~~
 - F33: Some items take time to completely appear in the room, creating anticipation
 - F34: Stay permanently (after app restart) expect for seasonal items
 - F35: Moving big things costs coins or needs a task to be completed
@@ -186,7 +186,7 @@ Curated from 2_EngagemetFeatures.md
   - ~~F65: Streak Champion:~~ On Fire (3-day streak on one task)
   - ~~F66: Early Bird:~~ 5 tasks completed before noon
   - ~~F67: Night Owl:~~ 5 tasks completed after 8 PM
-  - ~~F70: Collector:~~ own all 9 room items
+  - ~~F70: Collector:~~ own 9 room items
   - ~~F71: Redecorator:~~ move or rotate room items 10 times
   - Fun Lover: complete 10 fun tasks
   - ~~F68: Weekend Warrior:~~ 5 tasks completed on weekends
