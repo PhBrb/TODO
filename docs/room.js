@@ -4,6 +4,7 @@
 //   room-models.js       furniture and decorations
 //   room-shell.js        floor, walls, window
 //   room-lighting.js     soft light and shadows
+//   room-sunbeam.js      sun rays and dust in the window light
 //   room-scene.js        keeps the scene in sync with the game state
 //   room-interaction.js  selecting, moving and turning items
 import * as THREE from "three";
@@ -176,6 +177,7 @@ function createRoom(container, getSceneDesc) {
   }
 
   function draw() {
+    lighting.animateBeam(reducedMotion ? 0 : performance.now() / 1000, renderer.domElement, camera);
     renderer.render(scene, camera);
   }
 

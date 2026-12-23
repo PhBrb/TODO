@@ -5,10 +5,13 @@
 // corners and big soft shadows for any arrangement of items. The atlas is only
 // redrawn when something in the room moved, so a resting room costs nothing extra.
 import * as THREE from "three";
+import { createSunbeam } from "./room-sunbeam.js";
 
 const GRID = 5;
 const DOME_SAMPLES = GRID * GRID;
 const TILE = 512;
+// The way the sunlight travels.
+const SUN_DIRECTION = new THREE.Vector3(1, -0.72, -0.72).normalize();
 export const OCCLUDER_LAYER = 1;
 // Values for the `grain` channel of a baked model: surfaces with faint tile joints.
 export const TILED_FLOOR = -1;
@@ -73,9 +76,9 @@ vec3 roomAmbient(vec3 position, vec3 normal) {
     vec4 ry = uDomeRows[i * 3 + 1];
     vec4 rz = uDomeRows[i * 3 + 2];
     vec3 dir = -normalize(rz.xyz);
-    // The big soft key light sits to the front left, above the viewer.
-    float key = max(0.0, dot(dir, vec3(0.18, 0.62, 0.76)));
-    float weight = 0.55 + 1.5 * key * key;
+    // The sky is a little brighter on the side of the sun.
+    float key = max(0.0, dot(dir, vec3(-0.40, 0.62, 0.67)));
+    float weight = 0.55 + 1.1 * key * key;
     total += weight * dir.y;
     float facing = dot(normal, dir);
     if (facing <= 0.0) continue;
@@ -83,14 +86,14 @@ vec3 roomAmbient(vec3 position, vec3 normal) {
     float angle = 6.2831853 * fract(noise + float(i) * 0.618034);
     vec2 spread = vec2(cos(angle), sin(angle)) * (3.2 / ${(TILE * GRID).toFixed(1)});
     float open = 0.5 * (texture(uDomeMap, uvz + vec3(spread, 0.0)) + texture(uDomeMap, uvz - vec3(spread, 0.0)));
-    vec3 tint = mix(vec3(0.90, 0.90, 1.08), vec3(1.14, 1.02, 0.88), clamp(key * 1.25, 0.0, 1.0));
+    vec3 tint = mix(vec3(0.82, 0.88, 1.18), vec3(1.02, 0.96, 1.0), clamp(key * 1.25, 0.0, 1.0));
     light += tint * (facing * weight * open);
   }
   light /= total;
   // Light bounced off the warm floor and walls fills what the dome can't reach.
-  vec3 bounce = mix(vec3(0.36, 0.25, 0.21), vec3(0.23, 0.19, 0.19), clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
+  vec3 bounce = mix(vec3(0.27, 0.18, 0.17), vec3(0.13, 0.115, 0.15), clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
   bounce += vec3(0.10, 0.045, 0.01) * exp(-max(position.y, 0.0) * 0.55) * (1.0 - max(normal.y, 0.0));
-  return light * 0.97 + bounce;
+  return light * 0.56 + bounce;
 }
 `;
 
@@ -113,17 +116,19 @@ export function createLighting(renderer, scene) {
   const camera = new THREE.OrthographicCamera();
   camera.layers.set(OCCLUDER_LAYER);
 
-  // Sunlight that falls in through the window.
-  const sun = new THREE.DirectionalLight(0xffcb84, 8);
+  // Low sun from the left: it shines through the window and over the wall.
+  const sun = new THREE.DirectionalLight(0xffc078, 7.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 9;
-  sun.shadow.bias = -0.0006;
+  sun.shadow.radius = 5;
+  sun.shadow.bias = -0.0012;
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
+
+  const beam = createSunbeam(scene, sun, renderSolids);
 
   // A fixed pool keeps the shader from being recompiled when lamps come and go.
   const lamps = [];
@@ -134,7 +139,7 @@ export function createLighting(renderer, scene) {
   }
 
   // Warm glow the window spreads through the middle of the room.
-  const warmth = new THREE.PointLight(0xffc682, 17, 13, 1.5);
+  const warmth = new THREE.PointLight(0xffb870, 6, 11, 1.5);
   scene.add(warmth);
 
   const box = new THREE.Box3();
@@ -142,6 +147,30 @@ export function createLighting(renderer, scene) {
   const view = new THREE.Matrix4();
   let pending = 0;
   let cursor = 0;
+
+  // Draws everything solid with a plain material, for its depth alone.
+  function withOccluders(draw) {
+    const background = scene.background;
+    const sunDue = renderer.shadowMap.needsUpdate;
+    renderer.shadowMap.needsUpdate = false;
+    scene.background = null;
+    scene.overrideMaterial = occluder;
+    draw();
+    scene.overrideMaterial = null;
+    scene.background = background;
+    renderer.setRenderTarget(null);
+    renderer.shadowMap.needsUpdate = sunDue;
+  }
+
+  function renderSolids(target, viewCamera) {
+    const mask = viewCamera.layers.mask;
+    viewCamera.layers.set(OCCLUDER_LAYER);
+    withOccluders(() => {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, viewCamera);
+    });
+    viewCamera.layers.mask = mask;
+  }
 
   function fitCamera(direction) {
     camera.position.copy(direction).multiplyScalar(30).add(box.getCenter(corner));
@@ -191,36 +220,31 @@ export function createLighting(renderer, scene) {
     invalidate(bounds) {
       if (bounds) box.copy(bounds);
       pending = DOME_SAMPLES;
+      beam.invalidate();
       renderer.shadowMap.needsUpdate = true;
     },
     // Redraws up to `budget` dome shadow maps. True while work was done.
     update(budget = DOME_SAMPLES) {
       if (!pending) return false;
-      const background = scene.background;
-      const sunDue = renderer.shadowMap.needsUpdate;
-      renderer.shadowMap.needsUpdate = false;
-      scene.background = null;
-      scene.overrideMaterial = occluder;
-      for (let n = 0; n < budget && pending; n++, pending--) {
-        drawTile(cursor);
-        cursor = (cursor + 1) % DOME_SAMPLES;
-      }
-      scene.overrideMaterial = null;
-      scene.background = background;
-      renderer.setRenderTarget(null);
-      renderer.shadowMap.needsUpdate = sunDue;
+      withOccluders(() => {
+        for (let n = 0; n < budget && pending; n++, pending--) {
+          drawTile(cursor);
+          cursor = (cursor + 1) % DOME_SAMPLES;
+        }
+      });
       return true;
     },
     aimSun(size, windowZ) {
       warmth.position.set(3.4, 3.4, windowZ - 0.4);
-      sun.target.position.set(4.4, 0, windowZ - 1.4);
-      sun.position.set(-7.6, 9.4, windowZ + 2.6);
+      sun.target.position.set(size / 2, 1, size / 2);
+      sun.position.copy(sun.target.position).addScaledVector(SUN_DIRECTION, -18);
+      beam.aim(windowZ, SUN_DIRECTION);
       const c = sun.shadow.camera;
-      const reach = size * 0.95;
+      const reach = size * 0.85 + 1;
       c.left = c.bottom = -reach;
       c.right = c.top = reach;
       c.near = 0.5;
-      c.far = 34;
+      c.far = 38;
       c.updateProjectionMatrix();
     },
     // sources: [{ position: Vector3, color, power, reach }]
@@ -235,6 +259,9 @@ export function createLighting(renderer, scene) {
         lamp.distance = s.reach;
       });
     },
+    animateBeam(time, canvas, viewCamera) {
+      beam.update(time, canvas, viewCamera);
+    },
     flicker(time) {
       lamps.forEach((lamp, i) => {
         lamp.intensity = (lamp.userData.power || 0) * (1 + 0.035 * Math.sin(time * 2.1 + i * 2) + 0.02 * Math.sin(time * 5.3 + i));
@@ -244,7 +271,7 @@ export function createLighting(renderer, scene) {
     // they all share one compiled program.
     createMaterial() {
       const glow = { value: new THREE.Color(0, 0, 0) };
-      const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+      const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, shadowSide: THREE.FrontSide });
       material.userData.glow = glow.value;
       material.customProgramCacheKey = () => "room-surface";
       material.onBeforeCompile = (shader) => {
@@ -291,6 +318,7 @@ if (vSurface.z > 0.0) {
       return material;
     },
     dispose() {
+      beam.dispose();
       atlas.dispose();
       depth.dispose();
       occluder.dispose();

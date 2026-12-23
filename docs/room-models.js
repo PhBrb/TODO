@@ -604,8 +604,8 @@ const BUILDERS = {
 
 // Light sources that belong to an item: position in item space, and strength.
 export const ITEM_LIGHTS = {
-  lamp: { at: [0, 1.25, 0.25], color: 0xff9d45, power: 24, reach: 8, halo: [0, 0.85, 0, 2.6] },
-  lantern: { at: [0, 1.0, 0.75], color: 0xffa24a, power: 17, reach: 6.5, halo: [0, 0.55, 0, 2.1] },
+  lamp: { at: [0, 1.25, 0.25], color: 0xff9d45, power: 18, reach: 7, halo: [0, 0.85, 0, 2.6] },
+  lantern: { at: [0, 1.0, 0.75], color: 0xffa24a, power: 13, reach: 6, halo: [0, 0.55, 0, 2.1] },
   desklamp: { at: [0.42, 0.95, 0.3], color: 0xffb060, power: 3.5, reach: 4, halo: [0.33, 1.12, 0.24, 0.9] },
 };
 

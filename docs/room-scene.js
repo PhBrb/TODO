@@ -146,17 +146,6 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     shell.add(garden);
     addHalo(shell, [0.3, WINDOW.bottom + height * 0.5, center, 8], 0xffd9a0, 0.4);
 
-    // Keeps the sun from shining over the top of the wall.
-    const blind = new THREE.Mesh(
-      new THREE.PlaneGeometry(size * 3, 12),
-      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })
-    );
-    blind.rotation.y = QUARTER;
-    blind.position.set(-SHELL_WALL_DEPTH / 2, WALL_HEIGHT + 6, size / 2);
-    blind.castShadow = true;
-    blind.raycast = () => {};
-    shell.add(blind);
-
     // Soft shadow of the whole island on the backdrop.
     const shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(size * 2.1, size * 2.1),
