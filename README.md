@@ -12,7 +12,7 @@ The 3D room is built entirely in code, without model or texture downloads. Each 
 
 To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js`.
 
-Tap an item to select it, tap it again to turn it, drag it to move it. Drag anywhere else to look around, pinch to zoom, double-tap the background to reset the view.
+Tap an item to select it, tap it again to turn it, drag it to move it. Drag anywhere else to pan, pinch to zoom, double-tap the background to reset the view.
 
 ## Android app (Capacitor)
 

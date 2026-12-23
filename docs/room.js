@@ -17,7 +17,6 @@ import { Game } from "./game.js";
 const CAMERA_FOV = 20;
 const CAMERA_AZIMUTH = Math.PI / 4;
 const CAMERA_POLAR = THREE.MathUtils.degToRad(57);
-const AZIMUTH_FREEDOM = THREE.MathUtils.degToRad(26);
 const FRAME_MS = 1000 / 30;
 const SLOW_FRAME_MS = 50;
 const MAX_PIXEL_RATIO = 2;
@@ -68,12 +67,9 @@ function createRoom(container, getSceneDesc) {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.1;
-  controls.rotateSpeed = 0.45;
-  controls.minAzimuthAngle = CAMERA_AZIMUTH - AZIMUTH_FREEDOM;
-  controls.maxAzimuthAngle = CAMERA_AZIMUTH + AZIMUTH_FREEDOM;
-  controls.minPolarAngle = THREE.MathUtils.degToRad(38);
-  controls.maxPolarAngle = THREE.MathUtils.degToRad(70);
-  controls.touches.ONE = THREE.TOUCH.ROTATE;
+  controls.enableRotate = false;
+  controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+  controls.touches.ONE = THREE.TOUCH.PAN;
   controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
 
   const viewDirection = new THREE.Vector3().setFromSphericalCoords(1, CAMERA_POLAR, CAMERA_AZIMUTH);

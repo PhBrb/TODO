@@ -4,7 +4,7 @@
 //
 // Baked vertex attributes:
 //   color    linear RGB albedo
-//   surface  x = roughness, y = emission strength, z = wood grain amount
+//   surface  x = roughness, y = emission strength, z = wood grain amount, or TILED_* (room-lighting.js)
 import * as THREE from "three";
 
 const scratchColor = new THREE.Color();
@@ -385,7 +385,7 @@ export class ModelBuilder {
   }
 
   box(w, h, d, color, options = {}) {
-    return this.add(roundedBox(w, h, d, options.r ?? 0.05, options.seg ?? 1), color, options);
+    return this.add(roundedBox(w, h, d, options.r ?? 0.075, options.seg ?? 2), color, options);
   }
 
   build() {

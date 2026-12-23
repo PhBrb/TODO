@@ -2,61 +2,43 @@
 import { ModelBuilder, ellipsoid, leaf, seededRandom } from "./room-geometry.js";
 import { WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
 import { PALETTE as P } from "./room-models.js";
+import { TILED_FLOOR, TILED_WALL } from "./room-lighting.js";
 
 const WALL_DEPTH = 0.85;
 const BASE_DEPTH = 1.5;
-const ROWS = 6;
-const TILE_COLORS = [0xffdfbd, 0xffe3c6, 0xfcd8b2, 0xffe8d0, 0xfad3ab];
-const SIDE_LOW = 0xa9837f;
+const CAP_HEIGHT = 0.4;
+const FLOOR_COLOR = 0xfedcb8;
+const FLOOR_LOW = 0xb48a86;
+const WALL_COLOR = 0xa5b4f2;
+const CAP_COLOR = 0xaccaff;
 
-function shade(hex, k) {
-  const c = [16, 8, 0].map((s) => Math.min(255, Math.round(((hex >> s) & 255) * k)));
-  return (c[0] << 16) | (c[1] << 8) | c[2];
-}
-
-function stone(b, x, z, w, d, top, depth, rnd, tint = null) {
-  const color = tint || TILE_COLORS[Math.floor(rnd() * TILE_COLORS.length)];
-  b.box(w, depth, d, color, {
-    at: [x + w / 2, top - depth - rnd() * 0.012, z + d / 2],
-    r: 0.055, seg: 2, rough: 0.72, bottom: tint ? shade(tint, 0.72) : SIDE_LOW,
+// Floor and walls are large, softly rounded bodies. Their tiles are only faint
+// dents that the surface shader draws (see TILED_* in room-lighting.js).
+function stone(b, from, to, { r = 0.2, color = FLOOR_COLOR, bottom = FLOOR_LOW } = {}) {
+  b.box(to[0] - from[0], to[1] - from[1], to[2] - from[2], color, {
+    at: [(from[0] + to[0]) / 2, from[1], (from[2] + to[2]) / 2],
+    r, seg: 5, rough: 0.85, grain: TILED_FLOOR, bottom,
   });
 }
 
-// Splits [from, to] into blocks of about `step`, with joints aligned to `anchor`.
-function joints(from, to, anchor, step) {
-  const cuts = [from];
-  const first = anchor + Math.ceil((from - anchor) / step) * step;
-  for (let v = first; v < to; v += step) if (v - cuts[cuts.length - 1] > step * 0.35 && to - v > step * 0.35) cuts.push(v);
-  cuts.push(to);
-  return cuts;
-}
-
-function wall(b, size, { hole }) {
+function wall(b, size, hole) {
   // Built along +x with its inner face at z = 0; `hole` is [from, to] or null.
-  const rnd = seededRandom(hole ? 7 : 11);
-  const rowHeight = WALL_HEIGHT / ROWS;
-  const step = WINDOW.width / 3;
-  const cuts = hole
-    ? [...joints(0, hole[0], hole[0], step), ...joints(hole[0], hole[1], hole[0], step).slice(1), ...joints(hole[1], size, hole[0], step).slice(1)]
-    : joints(0, size, 0, step);
-  const tones = cuts.map(() => 0.92 + rnd() * 0.14);
-  for (let row = 0; row < ROWS; row++) {
-    for (let i = 0; i < cuts.length - 1; i++) {
-      const [x0, x1] = [cuts[i], cuts[i + 1]];
-      const y = row * rowHeight;
-      if (hole && x0 > hole[0] - 0.01 && x1 < hole[1] + 0.01 && y > WINDOW.bottom - 0.01 && y < WINDOW.top - 0.01) continue;
-      const tone = tones[i] * (0.98 + rnd() * 0.04);
-      b.box(x1 - x0, rowHeight, WALL_DEPTH, shade(0xa5b4f2, tone), {
-        at: [(x0 + x1) / 2, y, -WALL_DEPTH / 2], r: 0.045, seg: 2, rough: 0.8,
-      });
-    }
+  const part = (x0, x1, y0, y1, r) => b.box(x1 - x0, y1 - y0, WALL_DEPTH, WALL_COLOR, {
+    at: [(x0 + x1) / 2, y0, -WALL_DEPTH / 2], r, seg: r > 0.1 ? 5 : 1, rough: 0.88, grain: TILED_WALL,
+  });
+  const start = -WALL_DEPTH;
+  if (hole) {
+    part(start, hole[0], -0.3, WALL_HEIGHT + 0.2, 0.2);
+    part(hole[1], size, -0.3, WALL_HEIGHT + 0.2, 0.2);
+    // These reach into their neighbours, which hides the seams.
+    part(hole[0] - 0.4, hole[1] + 0.4, -0.3, WINDOW.bottom, 0.02);
+    part(hole[0] - 0.4, hole[1] + 0.4, WINDOW.top, WALL_HEIGHT + 0.1, 0.02);
+  } else {
+    part(start, size, -0.3, WALL_HEIGHT + 0.2, 0.2);
   }
-  // Pale capping stones.
-  for (let i = 0; i < cuts.length - 1; i++) {
-    b.box(cuts[i + 1] - cuts[i] - 0.01, 0.3, WALL_DEPTH + 0.04, shade(0xaccaff, 0.97 + rnd() * 0.05), {
-      at: [(cuts[i] + cuts[i + 1]) / 2, WALL_HEIGHT, -WALL_DEPTH / 2], r: 0.06, seg: 2, rough: 0.7,
-    });
-  }
+  b.box(size - start + 0.04, CAP_HEIGHT, WALL_DEPTH + 0.06, CAP_COLOR, {
+    at: [(size + start) / 2, WALL_HEIGHT - 0.1, -WALL_DEPTH / 2], r: 0.18, seg: 5, rough: 0.8, grain: TILED_WALL,
+  });
 }
 
 function windowFrame(b, center) {
@@ -106,47 +88,28 @@ function planter(b, at, scale) {
 
 export function shellGeometry(size) {
   const b = new ModelBuilder();
-  const rnd = seededRandom(size * 31);
   const center = windowCenter(size);
+  const outer = -WALL_DEPTH - 0.02;
 
-  for (let x = 0; x < size; x++) for (let z = 0; z < size; z++) {
-    const edge = x === size - 1 || z === size - 1;
-    stone(b, x, z, 1, 1, 0, edge ? BASE_DEPTH * 0.55 : 0.3, rnd);
-    if (edge) stone(b, x, z, 1, 1, -BASE_DEPTH * 0.55, BASE_DEPTH * 0.45, rnd, 0xc79f8c);
-  }
-
-  b.group({ rot: [0, 0, 0] }, () => wall(b, size, { hole: null }));
+  stone(b, [outer, -BASE_DEPTH, outer], [size, 0, size], { r: 0.24 });
+  wall(b, size, null);
   // The window wall runs along z; mirror it so that its inner face looks to +x.
-  b.group({ rot: [0, Math.PI / 2, 0], scale: [-1, 1, 1] }, () => wall(b, size, { hole: [center - WINDOW.width / 2, center + WINDOW.width / 2] }));
-  // Corner post joining both walls.
-  b.box(WALL_DEPTH, WALL_HEIGHT, WALL_DEPTH, 0xa5b4f2, { at: [-WALL_DEPTH / 2, 0, -WALL_DEPTH / 2], r: 0.03 });
-  b.box(WALL_DEPTH + 0.02, 0.3, WALL_DEPTH + 0.02, 0xaccaff, { at: [-WALL_DEPTH / 2, WALL_HEIGHT, -WALL_DEPTH / 2], r: 0.06, seg: 2 });
+  b.group({ rot: [0, Math.PI / 2, 0], scale: [-1, 1, 1] }, () => wall(b, size, [center - WINDOW.width / 2, center + WINDOW.width / 2]));
   // Skirting boards.
   b.box(size, 0.24, 0.1, P.woodLight, { grain: 1, rough: 0.6, at: [size / 2, 0, 0.04], r: 0.03 });
   b.box(0.1, 0.24, size, P.woodLight, { grain: 1, rough: 0.6, at: [0.04, 0, size / 2], r: 0.03 });
   windowFrame(b, center);
 
-  // Foundation under the walls.
-  for (let i = 0; i < size; i++) {
-    stone(b, i, -WALL_DEPTH, 1, WALL_DEPTH, 0, BASE_DEPTH, rnd);
-    stone(b, -WALL_DEPTH, i, WALL_DEPTH, 1, 0, BASE_DEPTH, rnd);
-  }
-
   // Outer stone columns behind the right-hand wall, one with a plant on top.
   const far = size - 2.6;
-  for (let y = 0; y < 5; y++) for (let i = 0; i < 2; i++) {
-    stone(b, far + i * 1.3, -WALL_DEPTH - 1.25, 1.3, 1.25, 5.1 - y * 1.32, 1.32, rnd, TILE_COLORS[(y + i) % 5]);
-  }
-  stone(b, far - 1.2, -WALL_DEPTH - 1.1, 1.2, 1.1, 4.5, 6, rnd);
-  planter(b, [far + 1.35, 5.1, -WALL_DEPTH - 0.65], 1.05);
+  stone(b, [far, -BASE_DEPTH, outer - 1.25], [far + 2.6, 5.1, outer + 0.05]);
+  stone(b, [far - 1.2, -BASE_DEPTH, outer - 1.1], [far + 0.2, 4.5, outer + 0.05]);
+  planter(b, [far + 1.35, 5.1, outer - 0.65], 1.05);
 
   // Ledge to the right, lower entrance step in front, planting bed by the railing.
-  for (let i = 0; i < 3; i++) stone(b, size, i, 0.9, 1, -0.42, BASE_DEPTH - 0.42, rnd);
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-    stone(b, 2 + i * 1.05, size + j * 1.05, 1.05, 1.05, -0.8, 0.5, rnd, j || i ? 0xf6eeec : 0xfff8f5);
-  }
-  stone(b, -WALL_DEPTH, size, 1.35, 1, -0.3, BASE_DEPTH - 0.3, rnd);
-  stone(b, 0.5, size, 1.35, 1, -0.3, BASE_DEPTH - 0.3, rnd);
+  stone(b, [size - 0.3, -BASE_DEPTH, 0.05], [size + 0.9, -0.42, 3]);
+  stone(b, [2, -1.35, size - 0.3], [4, -0.8, size + 2], { color: 0xfff4ec, bottom: 0xd8c3c2 });
+  stone(b, [outer, -BASE_DEPTH, size - 0.3], [1.9, -0.3, size + 1]);
   bush(b, [1.25, -0.3, size + 0.5], 0.5, 3);
   b.group({ at: [-0.2, -0.3, size + 0.5] }, () => planter(b, [0, 0, 0], 0.85));
   const rail = { grain: 1, rough: 0.65, bottom: 0xd9a272 };

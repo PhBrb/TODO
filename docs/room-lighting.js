@@ -10,6 +10,9 @@ const GRID = 5;
 const DOME_SAMPLES = GRID * GRID;
 const TILE = 512;
 export const OCCLUDER_LAYER = 1;
+// Values for the `grain` channel of a baked model: surfaces with faint tile joints.
+export const TILED_FLOOR = -1;
+export const TILED_WALL = -2;
 
 function domeDirections() {
   const list = [];
@@ -46,6 +49,18 @@ float roomNoise(vec3 p) {
         mix(roomHash(i + vec3(0, 1, 0)), roomHash(i + vec3(1, 1, 0)), f.x), f.y),
     mix(mix(roomHash(i + vec3(0, 0, 1)), roomHash(i + vec3(1, 0, 1)), f.x),
         mix(roomHash(i + vec3(0, 1, 1)), roomHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// Shallow, soft joints between tiles: returns the bent normal, w = joint strength.
+vec4 tileJoints(vec3 position, vec3 normal, bool isWall) {
+  vec3 size = isWall ? vec3(1.0, 0.95, 1.0) : vec3(1.0, 0.8, 1.0);
+  vec3 offset = (fract(position / size - 0.5) - 0.5) * size;
+  vec3 across = smoothstep(0.75, 0.35, abs(normal));
+  // No joint along the top and bottom edges of the floor.
+  if (!isWall) across.y *= step(0.4, abs(position.y)) * step(-1.3, position.y);
+  vec3 dent = across * exp(-offset * offset / 0.0022);
+  vec3 bent = normalize(normal - sign(offset) * smoothstep(0.0, 0.012, abs(offset)) * dent * 0.22);
+  return vec4(bent, max(dent.x, max(dent.y, dent.z)));
 }
 
 vec3 roomAmbient(vec3 position, vec3 normal) {
@@ -102,7 +117,7 @@ export function createLighting(renderer, scene) {
   const sun = new THREE.DirectionalLight(0xffcb84, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 9;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
@@ -249,17 +264,28 @@ vSurface = surface;`);
           .replace("#include <color_fragment>", `#include <color_fragment>
 float mottle = roomNoise(vRoomPosition * 2.3) * 0.6 + roomNoise(vRoomPosition * 7.0) * 0.4;
 diffuseColor.rgb *= 0.95 + 0.10 * mottle;
+vec3 roomNormal = normalize(vRoomNormal);
+if (vSurface.z < -0.5) {
+  bool isWall = vSurface.z < -1.5;
+  vec3 cell = floor((vRoomPosition - roomNormal * 0.05) / (isWall ? vec3(1.0, 0.95, 1.0) : vec3(1.0, 0.8, 1.0)));
+  vec3 tone = isWall ? vec3(0.09, 0.08, 0.05) : vec3(0.08, 0.12, 0.17);
+  diffuseColor.rgb *= 1.0 + tone * (roomHash(cell + 7.3) - 0.6);
+  vec4 joints = tileJoints(vRoomPosition, roomNormal, isWall);
+  roomNormal = joints.xyz;
+  diffuseColor.rgb *= 1.0 - (isWall ? vec3(0.13, 0.12, 0.07) : vec3(0.10, 0.15, 0.19)) * joints.w;
+}
 if (vSurface.z > 0.0) {
   vec3 q = vRoomPosition * vec3(1.3, 9.0, 1.3) + roomNoise(vRoomPosition * 1.7) * 2.0;
   diffuseColor.rgb *= 1.0 - vSurface.z * (roomNoise(q) - 0.35) * 0.35;
 }`)
+          .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(roomNormal, 0.0)).xyz);")
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurface.x;")
           .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += diffuseColor.rgb * vSurface.y;
 {
   float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0.0, 1.0), 2.5);
   totalEmissiveRadiance += uGlow * (0.18 + rim);
 }`)
-          .replace("#include <lights_fragment_end>", `irradiance += PI * roomAmbient(vRoomPosition, normalize(vRoomNormal));
+          .replace("#include <lights_fragment_end>", `irradiance += PI * roomAmbient(vRoomPosition, roomNormal);
 #include <lights_fragment_end>`);
       };
       return material;
