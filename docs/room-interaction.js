@@ -188,7 +188,9 @@ export function createInteraction({ camera, domElement, room, setCameraEnabled, 
       lastBackgroundTap = now;
       return;
     }
-    if (onItemTap(id)) return;
+    const handled = onItemTap(id);
+    if (handled === "select") select(id);
+    if (handled) return;
     if (id === selected) rotate(id);
     else select(id);
   }

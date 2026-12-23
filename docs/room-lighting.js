@@ -85,7 +85,8 @@ export function createLighting(renderer, scene) {
   const directions = domeDirections();
   const rows = [];
   for (let i = 0; i < DOME_SAMPLES * 3; i++) rows.push(new THREE.Vector4());
-  const uniforms = { uDomeMap: { value: depth }, uDomeRows: { value: rows }, uDomeStep: { value: 1 } };
+  const uniforms = { uDomeMap: { value: depth }, uDomeRows: { value: rows }, uWindTime: { value: 0 },
+    uDomeStep: { value: 1 } };
   const occluder = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const camera = new THREE.OrthographicCamera();
   camera.layers.set(OCCLUDER_LAYER);
@@ -236,12 +237,13 @@ export function createLighting(renderer, scene) {
         lamp.distance = s.reach;
       });
     },
+    setWindTime(time) { uniforms.uWindTime.value = time; },
     animateBeam(time, canvas, viewCamera) {
       beam.update(time, canvas, viewCamera);
     },
     flicker(time) {
       lamps.forEach((lamp, i) => {
-        lamp.intensity = (lamp.userData.power || 0) * 
+        lamp.intensity = (lamp.userData.power || 0) *
           (1 + (lamp.userData.restless || 1) * (0.035 * Math.sin(time * 2.1 + i * 2) + 0.02 * Math.sin(time * 5.3 + i)));
       });
     },
@@ -249,23 +251,36 @@ export function createLighting(renderer, scene) {
     // they all share one compiled program.
     createMaterial() {
       const glow = { value: new THREE.Color(0, 0, 0) };
+      const wind = { value: new THREE.Vector3() };
       const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, shadowSide: THREE.FrontSide });
       material.userData.glow = glow.value;
+      material.userData.wind = wind.value;
       material.customProgramCacheKey = () => "room-surface";
       material.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, uniforms, { uGlow: glow });
+        Object.assign(shader.uniforms, uniforms, { uGlow: glow, uWind: wind });
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", `#include <common>
-attribute vec3 surface;
+attribute vec4 surface;
+uniform vec3 uWind;
+uniform float uWindTime;
 attribute vec3 grain;
 varying vec3 vRoomPosition;
 varying vec3 vRoomNormal;
 varying vec3 vSurface;
 varying vec3 vGrain;`)
-          .replace("#include <project_vertex>", `#include <project_vertex>
-vRoomPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          // Light and shadow are looked up at the resting place, as the shadow maps do
+          // not follow the wind.
+          .replace("#include <project_vertex>", `vRoomPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+{
+  // Leaves flutter one by one; papers and fabrics move as a whole.
+  float phase = surface.z == ${TEXTURE.leaf}.0 ? dot(position, vec3(2.3, 1.1, 2.9)) : position.x * 0.6;
+  float gust = 0.62 + 0.38 * sin(uWindTime * 5.2 + phase);
+  float flutter = 0.35 * sin(uWindTime * 8.7 + phase * 1.7);
+  transformed += surface.w * (uWind * gust + vec3(uWind.z, 0.0, -uWind.x) * flutter);
+}
+#include <project_vertex>
 vRoomNormal = mat3(modelMatrix) * objectNormal;
-vSurface = surface;
+vSurface = surface.xyz;
 vGrain = grain;`);
         shader.fragmentShader = shader.fragmentShader
           .replace("#include <common>", "#include <common>\n" + AMBIENT_PARS)

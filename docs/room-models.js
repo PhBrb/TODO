@@ -436,15 +436,19 @@ function poster(b) {
 
 function pinboard(b) {
   framed(b, 1.9, 2.1, 0xdca36b);
+  // Papers hang from their pin and flap in the wind.
+  const below = (pin) => (x, y) => (pin - y) * 0.8;
   const note = (x, y, w, h, color, tilt, pin) => b.group({ at: [x, y, 0.15], rot: [0, 0, tilt] }, () => {
-    b.box(w, h, 0.02, color, { at: [0, -h / 2, 0], r: 0.008, rough: 0.95 });
+    b.swaying(below(y + h / 2 - 0.09), () => b.box(w, h, 0.02, color, { at: [0, -h / 2, 0], r: 0.008, rough: 0.95 }));
     b.add(ellipsoid(0.045, 0.045, 0.04, 12), pin, { at: [0, h / 2 - 0.09, 0.03], rough: 0.3 });
   });
   note(-0.2, 0.5, 0.75, 0.66, 0x3fae67, 0.05, P.white);
-  checkMark(b, [-0.24, 0.32, 0.165], 0.36, P.white);
+  b.swaying(below(0.74), () => checkMark(b, [-0.24, 0.32, 0.165], 0.36, P.white));
   note(-0.42, -0.36, 0.6, 0.5, P.blueLight, -0.06, P.blueDeep);
   note(0.34, -0.42, 0.62, 0.68, P.white, 0.08, 0xe0685a);
-  for (let i = 0; i < 3; i++) b.box(0.38, 0.03, 0.015, P.blueLight, { at: [0.34, -0.34 - i * 0.13, 0.165], rot: [0, 0, 0.08], r: 0.005 });
+  b.swaying(below(-0.17), () => {
+    for (let i = 0; i < 3; i++) b.box(0.38, 0.03, 0.015, P.blueLight, { at: [0.34, -0.34 - i * 0.13, 0.165], rot: [0, 0, 0.08], r: 0.005 });
+  });
   note(0.56, 0.44, 0.42, 0.44, 0xffd98a, -0.09, P.blue);
 }
 

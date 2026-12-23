@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.95.0";
+const VERSION = "0.96.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -148,6 +148,8 @@ const SHOP_ITEMS = [
   { id: "bunny",       name: "Bunny",           emoji: ICONS.bunny, costCoins: 400, costGems: 5, minLevel: 8 },
   { id: "readingtent", name: "Reading Tent",    emoji: ICONS.tent, costCoins: 380, costGems: 0, minLevel: 9 },
   { id: "arcade",      name: "Arcade Machine",  emoji: ICONS.arcade, costCoins: 450, costGems: 0, minLevel: 9 },
+  { id: "fan",          name: "Fan",             emoji: ICONS.fan, costCoins: 200, costGems: 0, minLevel: 6 },
+  { id: "hamster",      name: "Pet Hamster",     emoji: ICONS.hamster, costCoins: 420, costGems: 5, minLevel: 8 },
   { id: "fireplace",   name: "Fireplace",       emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 },
 ];
 

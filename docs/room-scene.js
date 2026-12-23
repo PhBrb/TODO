@@ -1,6 +1,7 @@
 // Contents of the room: shell, items, reward chest, lamps and small animations.
 import * as THREE from "three";
 import { createAnimation } from "./room-animations.js";
+import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
 import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
 import { SHELL_WALL_DEPTH, shellGeometry } from "./room-shell.js";
@@ -93,7 +94,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
   let chest = null;
   let chestInfo = { state: "none", fraction: 0 };
   let clockHands = null;
-  let steam = null;
+  const wind = createWind();
   const drops = new Map(); // itemId -> start time, null while waiting
   scene.add(root);
   scene.background = backgroundTexture();
@@ -174,10 +175,9 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     if (light) addHalo(body, light.halo, 0xffb765, 0.6);
     if (id === "pedestal") chest = createChest(body, material);
     if (id === "clock") clockHands = createClockHands(body, material);
-    if (id === "mug") steam = createSteam(body);
     const animate = createAnimation(id, { body, material, halo });
     root.add(group);
-    return { group, body, material, animate };
+    return { group, body, material, animate, wind: material.userData.wind, onWall: ITEMS[id].kind === "wall" };
   }
 
   function createChest(parent, material) {
@@ -203,12 +203,6 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     hour.position.z = 0.235;
     minute.position.z = 0.255;
     return { hour, minute };
-  }
-
-  function createSteam(parent) {
-    const puffs = [];
-    for (let i = 0; i < 3; i++) puffs.push(addHalo(parent, [0, 0.4, 0, 0.3], 0xffffff, 0.3));
-    return puffs;
   }
 
   function placeAll(shownLayout) {
@@ -267,6 +261,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     get layout() { return layout; },
     get size() { return size; },
     itemGroups: () => [...items.values()].filter((i) => i.group.visible).map((i) => i.group),
+    toggleFan: () => wind.toggle(),
     invalidate: () => lighting.invalidate(bounds),
 
     // desc: { size, placements, chest: { state, fraction } }. Returns true if
@@ -297,7 +292,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
         drops.delete(id);
         if (id === "pedestal") chest = null;
         if (id === "clock") clockHands = null;
-        if (id === "mug") steam = null;
+        if (id === "fan") wind.stop();
       }
       for (const id of owned) {
         if (items.has(id)) continue;
@@ -360,15 +355,9 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
         const breath = Math.sin(time * 1.7);
         sleeper.body.scale.set(1 + breath * 0.006, 1 + breath * 0.022, 1 + breath * 0.008);
       }
-      for (const item of items.values()) item.animate?.(time);
-      if (steam) {
-        steam.forEach((puff, i) => {
-          const t = (time * 0.32 + i / 3) % 1;
-          puff.position.set(Math.sin(time * 0.9 + i * 2) * 0.05 * t, 0.36 + t * 0.55, 0);
-          puff.scale.setScalar(0.18 + t * 0.34);
-          puff.material.opacity = Math.sin(t * Math.PI) * 0.22;
-        });
-      }
+      wind.update(time, items, size);
+      lighting.setWindTime(time);
+      for (const item of items.values()) item.animate?.(time, { wind: item.wind, fan: wind.state, turned: item.group.rotation.y });
       if (chest && chestInfo.state === "ready") {
         const beat = Math.sin(time * 3);
         chest.lid.rotation.x = -0.42 - beat * 0.07;

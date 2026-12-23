@@ -95,11 +95,11 @@ function pouf(b) {
 function floorLamp(b) {
   b.add(cylinder(0.48, 0.1, { segments: 36, round: 0.04 }), P.woodDark, wood({}));
   b.add(tube([[0, 0.08, 0], [0, 1.4, 0], [0, 2.9, 0], [0.18, 3.6, 0.05], [0.62, 3.85, 0.15], [0.95, 3.62, 0.22]], 0.05, { segments: 40, sides: 10 }), P.brass, { rough: 0.35 });
-  b.group({ at: [0.97, 2.92, 0.23] }, () => {
+  b.swaying((x, y) => (3.62 - y) * 0.2, () => b.group({ at: [0.97, 2.92, 0.23] }, () => {
     b.add(lathe([[0.55, 0], [0.32, 0.62], [0.28, 0.62], [0.51, 0]], 40, 0.02), 0xffe3a8, { glow: 0.9, rough: 0.9, texture: FABRIC });
     b.add(cylinder(0.3, 0.03, { segments: 30, round: 0.01 }), 0xfff0c4, { at: [0, 0.59, 0], glow: 1 });
     b.add(ellipsoid(0.13, 0.15, 0.13, 16), 0xfff2cc, { at: [0, 0.14, 0], glow: 2.6 });
-  });
+  }));
 }
 
 function fireplace(b) {
@@ -157,6 +157,20 @@ function readingTent(b) {
   }
 }
 
+// The little game on the screen: a beating heart below a row of invaders.
+export const ARCADE_SCREEN = { at: [0, 2.3, 0.14], rot: [-0.155, 0, 0], heart: [0, -0.1, 0.06], invaders: [0, 0.2, 0.06] };
+const pixel = (b, x, y, color) => b.box(0.07, 0.07, 0.02, color, { at: [x, y - 0.035, 0], r: 0.004, glow: 1.3 });
+
+export function arcadeHeart(b) {
+  for (const [x, y] of [[-1, 1], [1, 1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, -1], [0, -1], [1, -1], [0, -2]]) {
+    pixel(b, x * 0.07, (y + 0.4) * 0.07, 0xf2415a);
+  }
+}
+
+export function arcadeInvaders(b) {
+  for (let i = 0; i < 5; i++) pixel(b, -0.34 + i * 0.17, 0, i % 2 ? 0x9df0c0 : 0xffe08a);
+}
+
 function arcade(b) {
   const side = [[-0.62, 0], [0.62, 0], [0.62, 1.25], [0.82, 1.42], [0.82, 1.62], [0.22, 1.86], [0.08, 2.75], [0.46, 2.92], [0.46, 3.4], [-0.62, 3.4]];
   // The outline is drawn from the side, so turn it: its x becomes the depth.
@@ -166,13 +180,9 @@ function arcade(b) {
   );
   for (const s of [-1, 1]) profile(s * 0.72, 0.14, P.blue);
   profile(0, 1.34, P.navy, 0.06);
-  b.group({ at: [0, 2.3, 0.14], rot: [-0.155, 0, 0] }, () => {
+  b.group({ at: ARCADE_SCREEN.at, rot: ARCADE_SCREEN.rot }, () => {
     b.box(1.22, 0.86, 0.08, 0x22263a, { at: [0, -0.42, 0], r: 0.03 });
     b.box(1.04, 0.7, 0.04, 0x3b57b8, { at: [0, -0.34, 0.035], r: 0.015, glow: 0.9 });
-    // A little game: a heart and a row of invaders.
-    const pixel = (x, y, color) => b.box(0.07, 0.07, 0.02, color, { at: [x, y, 0.06], r: 0.004, glow: 1.3 });
-    for (const [x, y] of [[-1, 1], [1, 1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, -1], [0, -1], [1, -1], [0, -2]]) pixel(x * 0.07, y * 0.07 - 0.08, 0xff8f8f);
-    for (let i = 0; i < 5; i++) pixel(-0.34 + i * 0.17, 0.2, i % 2 ? 0x9df0c0 : 0xffe08a);
   });
   b.box(1.26, 0.34, 0.06, 0xffd98a, { at: [0, 2.99, 0.45], r: 0.03, seg: 2, glow: 0.9 });
   for (let i = 0; i < 3; i++) b.add(ellipsoid(0.07, 0.07, 0.03, 12), RED, { at: [-0.3 + i * 0.3, 3.16, 0.49], glow: 0.3 });
@@ -202,7 +212,7 @@ function coatRack(b) {
     b.add(cylinder(0.335, 0.1, { segments: 32, round: 0.02 }), P.blue, { at: [0, 0.04, 0], texture: FABRIC });
   });
   // Striped scarf over the front right hook.
-  b.group({ at: [0.4, 3.42, 0.42], rot: [0, Math.PI / 4, 0] }, () => {
+  b.swaying((x, y) => (3.35 - y) * 0.32, () => b.group({ at: [0.4, 3.42, 0.42], rot: [0, Math.PI / 4, 0] }, () => {
     b.add(torus(0.17, 0.12, { segments: 24, sides: 12 }), P.blue, { rot: [Math.PI / 2, 0, 0], scale: [1, 0.8, 1], texture: FABRIC, rough: 1 });
     for (const [x, long, tilt] of [[-0.1, 1.5, 0.05], [0.13, 1.15, -0.06]]) {
       const n = Math.round(long / 0.15);
@@ -211,7 +221,25 @@ function coatRack(b) {
         for (let i = 0; i < 4; i++) b.box(0.035, 0.14, 0.035, P.blue, { at: [-0.09 + i * 0.06, -n * 0.15 - 0.12, 0], r: 0.015 });
       });
     }
-  });
+  }));
+}
+
+// The picture tube: a bulged rectangle with rounded corners. Its picture is drawn
+// in room-animations.js.
+export const TV_SCREEN_AT = [-0.23, 1.385, 0.575];
+export function tvScreen() {
+  const screen = ellipsoid(0.56, 0.44, 0.1, 40);
+  const p = screen.attributes.position;
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const [x, y] = [p.getX(i) / 0.56, p.getY(i) / 0.44];
+    const k = Math.min(1.14, Math.hypot(x, y) / Math.max(1e-6, Math.pow(x ** 4 + y ** 4, 0.25)));
+    p.setX(i, x * 0.56 * k);
+    p.setY(i, y * 0.44 * k);
+    uv.set([0.5 + x * k * 0.5, 0.5 + y * k * 0.5], i * 2);
+  }
+  screen.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return screen;
 }
 
 function retroTv(b) {
@@ -221,18 +249,6 @@ function retroTv(b) {
   b.box(2.0, 1.45, 1.05, P.wood, wood({ at: [0, 0.66, 0], r: 0.16, seg: 4 }));
   b.box(1.82, 1.26, 0.08, P.cream, { at: [0, 0.755, 0.5], r: 0.04, seg: 2, rough: 0.5 });
   b.box(1.24, 1.02, 0.12, 0x3a3f55, { at: [-0.23, 0.875, 0.53], r: 0.06, seg: 3, rough: 0.4 });
-  const screen = ellipsoid(0.56, 0.44, 0.1, 40);
-  const p = screen.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    // Rounded rectangle instead of an oval, like an old picture tube.
-    const [x, y] = [p.getX(i) / 0.56, p.getY(i) / 0.44];
-    const k = Math.hypot(x, y) / Math.max(1e-6, Math.pow(x ** 4 + y ** 4, 0.25));
-    p.setX(i, p.getX(i) * Math.min(1.14, k));
-    p.setY(i, p.getY(i) * Math.min(1.14, k));
-  }
-  screen.computeVertexNormals();
-  b.add(screen, 0x8fd0f0, { at: [-0.23, 1.385, 0.575], glow: 0.75, rough: 0.2, paint: (x, y) => (y < -0.12 + 0.07 * Math.sin(x * 7) ? 0xa6e08a : null) });
-  b.add(ellipsoid(0.085, 0.085, 0.02, 20), 0xfff0a0, { at: [0.02, 1.55, 0.655], glow: 1 });
   for (const [y, r] of [[1.62, 0.13], [1.3, 0.1]]) {
     b.add(cylinder(r, 0.1, { segments: 24 }), P.brass, { at: [0.65, y, 0.56], rot: [Math.PI / 2, 0, 0], rough: 0.35 });
     b.box(0.025, r * 1.3, 0.03, P.woodDeep, { at: [0.65, y - r * 0.4, 0.665], r: 0.008 });
@@ -292,6 +308,8 @@ function bunny(b) {
     sdf.ellipsoid([0.67, 0.34, 0], [0.13, 0.13, 0.13]),
     sdf.union(0.01, ...ears),
   );
+  // Only the ears move in the wind.
+  b.sway = (x, y) => (y - 0.74) * 0.35;
   b.group({ rot: [0, 1.05, 0] }, () => {
     b.add(meshField(field, [[-0.8, -0.06, -0.52], [0.9, 1.24, 0.52]], 0.032), white, {
       texture: TEXTURE.fur, rough: 1,
@@ -388,6 +406,9 @@ function teaSet(b) {
   }
 }
 
+// Where the tea steams: spout and cups.
+export const TEA_STEAM = [[-0.75, 0.55, -0.06], [0.36, 0.28, -0.18], [0.44, 0.28, 0.24]];
+
 function cake(b) {
   b.add(lathe([[0, 0], [0.26, 0], [0.09, 0.08], [0.08, 0.2], [0.5, 0.25], [0.5, 0.29], [0, 0.29]], 40, 0.03), P.bluePale, { rough: 0.35 });
   b.add(cylinder(0.4, 0.16, { segments: 40, round: 0.03 }), 0xe2aa6a, { at: [0, 0.29, 0], rough: 0.95 });
@@ -413,6 +434,7 @@ function flowerVase(b) {
   b.add(lathe([[0, 0], [0.15, 0], [0.23, 0.2], [0.1, 0.44], [0.14, 0.54], [0.11, 0.54], [0.07, 0.44], [0, 0.4]], 32, 0.06), P.blue, { rough: 0.3, texture: TEXTURE.clay });
   const rnd = seededRandom(31);
   const colors = [ROSE, P.cream, MUSTARD, 0xf7c9c2, ROSE, 0xfff6e6, MUSTARD];
+  b.sway = (x, y) => (y - 0.45) * 0.4;
   colors.forEach((color, i) => {
     const a = i * 2.4;
     const lean = i ? 0.17 + rnd() * 0.13 : 0;
@@ -594,6 +616,8 @@ function photoGarland(b) {
   b.add(tube(line, 0.018, { segments: 48, sides: 6 }), P.woodDeep);
   for (const s of [-1, 1]) b.add(ellipsoid(0.07, 0.07, 0.07, 12), P.brass, { at: [s * width / 2, 0.42, 0.06], rough: 0.3 });
   const glow = [0xffd27a, 0xffb27a, 0xfff0b8];
+  // Everything below the line swings.
+  b.sway = (x, y) => (sag(x) - y) * 0.7;
   for (let i = 0; i < 9; i++) {
     const x = -1.6 + i * 0.4;
     b.add(cylinder(0.035, 0.07, { segments: 10, round: 0.01 }), P.woodDeep, { at: [x, sag(x) - 0.06, 0.1] });
@@ -616,10 +640,140 @@ function photoGarland(b) {
   }
 }
 
+// ---- Fan --------------------------------------------------------------------
+
+// Round, so it looks the same however it is turned; the head turns by itself.
+function fan(b) {
+  b.add(lathe([[0, 0], [0.56, 0], [0.54, 0.09], [0.16, 0.17], [0, 0.17]], 44, 0.04), P.cream, { rough: 0.4 });
+  b.add(torus(0.5, 0.025, { segments: 44 }), P.brass, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], rough: 0.3 });
+  b.add(cylinder(0.055, 1.75, { segments: 18 }), P.brass, { at: [0, 0.12, 0], rough: 0.3 });
+  b.add(cylinder(0.085, 0.7, { segments: 20, round: 0.03 }), P.cream, { at: [0, 0.12, 0], rough: 0.4 });
+  b.add(ellipsoid(0.06, 0.06, 0.06, 12), RED, { at: [0, 0.2, 0.3], rough: 0.3 });
+}
+
+export const FAN_HEAD = [0, 2.1, 0];
+export const FAN_BLADES = [0, 0, 0.36];
+
+// Motor and cage, blowing towards +z.
+export function fanHead(b) {
+  b.add(ellipsoid(0.2, 0.2, 0.3, 28), P.cream, { at: [0, 0, 0], rough: 0.4 });
+  b.add(cylinder(0.08, 0.26, { segments: 18 }), P.cream, { at: [0, -0.3, 0], rough: 0.4 });
+  const radius = 0.74;
+  const wire = { rough: 0.3 };
+  b.add(torus(radius, 0.034, { segments: 60 }), P.blue, { at: [0, 0, 0.36], ...wire });
+  for (const [z, front] of [[0.52, 1], [0.22, -1]]) {
+    b.add(torus(radius * 0.62, 0.012, { segments: 44, sides: 6 }), P.brass, { at: [0, 0, z], ...wire });
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * TAU;
+      const at = (r, depth) => [Math.sin(a) * r, Math.cos(a) * r, depth];
+      b.add(tube([at(0.1, z + front * 0.02), at(radius * 0.62, z), at(radius, 0.36)], 0.01, { segments: 6, sides: 5 }), P.brass, wire);
+    }
+  }
+  b.add(ellipsoid(0.13, 0.13, 0.035, 24), P.cream, { at: [0, 0, 0.55], rough: 0.4 });
+  b.add(ellipsoid(0.055, 0.055, 0.03, 14), P.blue, { at: [0, 0, 0.58], rough: 0.3 });
+}
+
+export function fanBlades(b) {
+  for (let i = 0; i < 3; i++) {
+    b.group({ rot: [0, 0, (i / 3) * TAU] }, () => {
+      b.add(ellipsoid(0.21, 0.31, 0.02, 24), P.blueLight, { at: [0.05, 0.36, 0], rot: [0, 0.35, -0.15], rough: 0.35 });
+    });
+  }
+  b.add(cylinder(0.1, 0.12, { segments: 20, round: 0.03 }), P.blue, { at: [0, 0, -0.06], rot: [Math.PI / 2, 0, 0], rough: 0.35 });
+}
+
+// ---- Hamster ----------------------------------------------------------------
+
+export const WHEEL = { at: [-0.58, 0.82, -0.2], radius: 0.53, width: 0.3 };
+export const HAMSTER_FLOOR = 0.27;
+
+// The enclosure: a wooden tray with bedding. Like the room it is open towards the
+// viewer, so the bars only stand at the back and on the left.
+function hamsterHome(b) {
+  const [w, d, top] = [2.5, 1.5, 1.5];
+  b.box(w, 0.12, d, P.woodDark, wood({ r: 0.04 }));
+  for (const s of [-1, 1]) {
+    b.box(w, 0.34, 0.09, P.wood, wood({ at: [0, 0, s * (d / 2 - 0.05)], r: 0.04 }));
+    b.box(0.09, 0.34, d, P.wood, wood({ at: [s * (w / 2 - 0.05), 0, 0], r: 0.04 }));
+  }
+  for (const [x, z, height] of [[-1, -1, top], [1, -1, top], [-1, 1, top], [1, 1, 0.46]]) {
+    b.box(0.12, height, 0.12, P.wood, wood({ at: [x * (w / 2 - 0.055), 0, z * (d / 2 - 0.055)], r: 0.045 }));
+  }
+  b.box(0.11, 0.1, d, P.wood, wood({ at: [-w / 2 + 0.055, top - 0.06, 0], r: 0.04 }));
+  b.box(w, 0.1, 0.11, P.wood, wood({ at: [0, top - 0.06, -d / 2 + 0.055], r: 0.04 }));
+  const bar = (x, z) => b.add(cylinder(0.014, top - 0.36, { segments: 8 }), P.brass, { at: [x, 0.32, z], rough: 0.3 });
+  for (let i = 1; i < 14; i++) bar(-w / 2 + (i / 14) * w, -d / 2 + 0.055);
+  for (let i = 1; i < 8; i++) bar(-w / 2 + 0.055, -d / 2 + (i / 8) * d);
+  // Wood shavings.
+  b.box(w - 0.14, 0.16, d - 0.14, 0xf5deb0, { at: [0, 0.1, 0], r: 0.05, rough: 1, texture: FABRIC });
+  const rnd = seededRandom(5);
+  for (let i = 0; i < 46; i++) {
+    b.box(0.13, 0.02, 0.05, [0xf9e8c4, 0xecc98f, 0xfdf1d8][i % 3], {
+      at: [(rnd() - 0.5) * (w - 0.35), 0.25, (rnd() - 0.5) * (d - 0.35)], rot: [rnd() * 0.5, rnd() * TAU, rnd() * 0.5], r: 0.008, rough: 1,
+    });
+  }
+  // Little house in the back corner.
+  b.group({ at: [0.72, 0.24, -0.3] }, () => {
+    b.box(0.66, 0.42, 0.5, P.blueLight, { r: 0.03, rough: 0.7 });
+    b.add(ellipsoid(0.15, 0.19, 0.02, 24), INK, { at: [0, 0.16, 0.25] });
+    for (const s of [-1, 1]) b.box(0.48, 0.06, 0.62, RED, { at: [s * 0.18, 0.5, 0], rot: [0, 0, s * -0.55], r: 0.025, rough: 0.6 });
+  });
+  // Food bowl with seeds.
+  b.group({ at: [0.72, 0.25, 0.34] }, () => {
+    b.add(lathe([[0, 0], [0.16, 0], [0.2, 0.12], [0.16, 0.12], [0.13, 0.05], [0, 0.05]], 28, 0.02), ROSE, { rough: 0.35 });
+    for (let i = 0; i < 12; i++) b.add(ellipsoid(0.035, 0.022, 0.022, 8), i % 2 ? MUSTARD : P.woodDeep, { at: [Math.sin(i * 2.4) * 0.09, 0.085, Math.cos(i * 2.4) * 0.09], rot: [0, i, 0] });
+  });
+  // Stand of the running wheel.
+  const [x, y, z] = WHEEL.at;
+  for (const s of [-1, 1]) b.add(tube([[x + s * 0.32, 0.22, z - 0.3], [x, y, z - 0.3]], 0.03, { segments: 2 }), P.wood, { rough: 0.6 });
+  b.add(cylinder(0.05, 0.16, { segments: 14 }), P.brass, { at: [x, y, z - 0.34], rot: [Math.PI / 2, 0, 0], rough: 0.3 });
+}
+
+// Turns around its own middle.
+export function hamsterWheel(b) {
+  const { radius, width } = WHEEL;
+  for (const s of [-1, 1]) b.add(torus(radius, 0.03, { segments: 48 }), P.blue, { at: [0, 0, s * width / 2], rough: 0.4 });
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * TAU;
+    b.box(0.07, 0.022, width, P.cream, { at: [Math.sin(a) * radius, -Math.cos(a) * radius, 0], rot: [0, 0, a], r: 0.008, rough: 0.5 });
+  }
+  for (let i = 0; i < 3; i++) b.box(radius * 2, 0.035, 0.025, P.blueLight, { at: [0, 0, -width / 2], rot: [0, 0, (i / 3) * Math.PI], r: 0.01, rough: 0.4 });
+}
+
+// Looks towards +x and stands on y = 0.
+export function hamsterBody(b) {
+  const fur = 0xeba65c;
+  const cream = 0xfdf0dd;
+  const pink = 0xf3aba0;
+  const field = sdf.union(0.05,
+    sdf.ellipsoid([-0.05, 0.2, 0], [0.26, 0.185, 0.19]),
+    sdf.ellipsoid([0.17, 0.24, 0], [0.155, 0.15, 0.155]),
+    sdf.ellipsoid([0.24, 0.19, 0.07], [0.085, 0.075, 0.075]),
+    sdf.ellipsoid([0.24, 0.19, -0.07], [0.085, 0.075, 0.075]),
+    sdf.ellipsoid([-0.31, 0.17, 0], [0.04, 0.035, 0.035]),
+  );
+  b.add(meshField(field, [[-0.4, -0.04, -0.26], [0.4, 0.46, 0.26]], 0.017), fur, {
+    texture: TEXTURE.fur, rough: 1,
+    paint: (x, y) => (y < 0.135 || (x > 0.2 && y < 0.225) ? cream : null),
+  });
+  for (const s of [-1, 1]) {
+    b.add(ellipsoid(0.03, 0.06, 0.055, 14), fur, { at: [0.11, 0.385, s * 0.105], rot: [s * 0.3, 0, 0], rough: 1 });
+    b.add(ellipsoid(0.014, 0.04, 0.036, 12), pink, { at: [0.137, 0.383, s * 0.107], rot: [s * 0.3, 0, 0] });
+    b.add(ellipsoid(0.026, 0.032, 0.022, 12), 0x2b1c1a, { at: [0.275, 0.283, s * 0.092], rough: 0.15 });
+    b.add(ellipsoid(0.008, 0.009, 0.006, 8), P.white, { at: [0.292, 0.297, s * 0.106], glow: 0.6 });
+  }
+  b.add(ellipsoid(0.02, 0.017, 0.024, 10), pink, { at: [0.328, 0.222, 0], rough: 0.4 });
+}
+
+export const hamsterFeet = (b) => {
+  for (const s of [-1, 1]) b.add(ellipsoid(0.055, 0.03, 0.035, 12), 0xf3aba0, { at: [0, 0.025, s * 0.1], rough: 0.8 });
+};
+
 export const COZY_BUILDERS = {
   armchair, pouf, floorlamp: floorLamp, fireplace, readingtent: readingTent, arcade, coatrack: coatRack, retrotv: retroTv,
   teddy, bunny, aquarium, radio, mushroomlamp: mushroomLamp, teaset: teaSet, cake, flowervase: flowerVase, slippers, gift,
   toytrain: toyTrain, candles, pencilcup: pencilCup, cushions, photogarland: photoGarland,
+  fan, hamster: hamsterHome,
 };
 
 // Same form as ITEM_LIGHTS in room-models.js; `flicker` = restless like a fire.

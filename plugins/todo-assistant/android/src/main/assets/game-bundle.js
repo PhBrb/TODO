@@ -1024,6 +1024,7 @@ var GameBundle = (() => {
     desk: "\u{1F5A5}\uFE0F",
     drawer: "\u{1F5C4}\uFE0F",
     emDash: "\u2014",
+    fan: "\u{1F300}",
     fire: "\u{1F525}",
     fish: "\u{1F420}",
     flag: "\u{1F1F8}\uFE0F",
@@ -1035,6 +1036,7 @@ var GameBundle = (() => {
     gem: "\u{1F48E}",
     gift: "\u{1F381}",
     grin: "\u{1F604}",
+    hamster: "\u{1F439}",
     headphones: "\u{1F3A7}",
     herb: "\u{1F33F}",
     hourglass: "\u23F3",
@@ -1090,7 +1092,7 @@ var GameBundle = (() => {
   };
 
   // docs/game-constants.js
-  var VERSION = "0.95.0";
+  var VERSION = "0.96.0";
   var STORAGE_KEY = "todo-mwe-state";
   var IMPORTANCE_COLORS = [
     "#b5b3c3",
@@ -1198,6 +1200,8 @@ var GameBundle = (() => {
     { id: "bunny", name: "Bunny", emoji: ICONS.bunny, costCoins: 400, costGems: 5, minLevel: 8 },
     { id: "readingtent", name: "Reading Tent", emoji: ICONS.tent, costCoins: 380, costGems: 0, minLevel: 9 },
     { id: "arcade", name: "Arcade Machine", emoji: ICONS.arcade, costCoins: 450, costGems: 0, minLevel: 9 },
+    { id: "fan", name: "Fan", emoji: ICONS.fan, costCoins: 200, costGems: 0, minLevel: 6 },
+    { id: "hamster", name: "Pet Hamster", emoji: ICONS.hamster, costCoins: 420, costGems: 5, minLevel: 8 },
     { id: "fireplace", name: "Fireplace", emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 }
   ];
   var CHEST_ITEM_ID = "pedestal";
@@ -1268,9 +1272,9 @@ var GameBundle = (() => {
 
   // docs/room-layout.js
   var ITEMS = {
-    rug: { kind: "rug", size: [4.8, 3.6], spots: [{ x: 5.6, z: 7.8, r: 0, min: 10 }, { x: 5.5, z: 7.1, r: 0 }] },
-    roundrug: { kind: "rug", size: [5, 5], round: true, spots: [{ x: 5.9, z: 4.9, r: 0, min: 10 }, { x: 5.6, z: 4.5, r: 0 }] },
-    doormat: { kind: "rug", size: [1.7, 1.2], spots: [{ x: 2.8, z: 9.3, r: 0, min: 10 }, { x: 2.8, z: 8.3, r: 0 }] },
+    rug: { kind: "rug", size: [4.8, 3.6], spots: [{ x: 3.9, z: 9, r: 1, min: 14 }, { x: 5.6, z: 7.8, r: 0, min: 10 }, { x: 5.5, z: 7.1, r: 0 }] },
+    roundrug: { kind: "rug", size: [5, 5], round: true, spots: [{ x: 10.9, z: 4.9, r: 0, min: 14 }, { x: 5.9, z: 4.9, r: 0, min: 10 }, { x: 5.6, z: 4.5, r: 0 }] },
+    doormat: { kind: "rug", size: [1.7, 1.2], spots: [{ x: 3, z: 13.2, r: 0, min: 14 }, { x: 2.8, z: 9.3, r: 0, min: 10 }, { x: 2.8, z: 8.3, r: 0 }] },
     desk: {
       kind: "floor",
       size: [4.8, 2.1],
@@ -1286,76 +1290,83 @@ var GameBundle = (() => {
     bookcase: {
       kind: "floor",
       size: [2, 1],
-      spots: [{ x: 7.95, z: 0.6, r: 0 }],
+      spots: [{ x: 0.6, z: 10.05, r: 1, min: 14 }, { x: 7.95, z: 0.6, r: 0 }],
       surface: { y: 4.15, size: [1.7, 0.7] }
     },
     nightstand: {
       kind: "floor",
       size: [1.4, 1.4],
-      spots: [{ x: 6.95, z: 2.5, r: 0 }],
+      spots: [{ x: 7, z: 0.85, r: 0, min: 14 }, { x: 6.95, z: 2.5, r: 0 }],
       surface: { y: 1.2, size: [1.1, 1.1] }
     },
     dresser: {
       kind: "floor",
       size: [1.5, 1.4],
-      spots: [{ x: 0.8, z: 7.6, r: 1 }],
+      spots: [{ x: 13.1, z: 9.6, r: 0, min: 14 }, { x: 0.8, z: 7.6, r: 1 }],
       surface: { y: 1.6, size: [1.2, 1.1] }
     },
     table: {
       kind: "floor",
       size: [3.4, 1.7],
-      spots: [{ x: 5.7, z: 7.6, r: 0, min: 10 }, { x: 5.6, z: 6.95, r: 0 }],
+      spots: [{ x: 11, z: 4.4, r: 0, min: 14 }, { x: 5.7, z: 7.6, r: 0, min: 10 }, { x: 5.6, z: 6.95, r: 0 }],
       surface: { y: 1.12, size: [3, 1.3] }
     },
     chair: { kind: "floor", size: [1.8, 1.8], spots: [{ x: 3.1, z: 5.6, r: 3 }] },
-    beanbag: { kind: "floor", size: [2.2, 2.2], spots: [{ x: 8.5, z: 5.4, r: 0, min: 10 }, { x: 7.8, z: 5, r: 0 }] },
+    beanbag: { kind: "floor", size: [2.2, 2.2], spots: [{ x: 4, z: 8.1, r: 0, min: 14 }, { x: 8.5, z: 5.4, r: 0, min: 10 }, { x: 7.8, z: 5, r: 0 }] },
     plant: { kind: "floor", size: [1.3, 1.3], spots: [{ x: 1.4, z: 1.1, r: 0 }] },
-    pedestal: { kind: "floor", size: [1.7, 1.5], spots: [{ x: 8.9, z: 8.9, r: 0, min: 10 }, { x: 8.1, z: 8.2, r: 0 }] },
-    bookcrate: { kind: "floor", size: [1.7, 1], spots: [{ x: 5.9, z: 9.4, r: 0, min: 10 }, { x: 5.4, z: 8.45, r: 0 }] },
+    pedestal: { kind: "floor", size: [1.7, 1.5], spots: [{ x: 8.8, z: 10.3, r: 0, min: 14 }, { x: 8.9, z: 8.9, r: 0, min: 10 }, { x: 8.1, z: 8.2, r: 0 }] },
+    bookcrate: { kind: "floor", size: [1.7, 1], spots: [{ x: 8.8, z: 5.9, r: 0, min: 14 }, { x: 5.9, z: 9.4, r: 0, min: 10 }, { x: 5.4, z: 8.45, r: 0 }] },
     fireplace: {
       kind: "floor",
       size: [3, 1.4],
-      spots: [{ x: 10.9, z: 0.72, r: 0, min: 13 }, { x: 10.47, z: 0.72, r: 0, min: 12 }, { x: 9.5, z: 0.72, r: 0 }],
+      spots: [{ x: 11.3, z: 0.72, r: 0, min: 14 }, { x: 10.9, z: 0.72, r: 0, min: 13 }, { x: 10.47, z: 0.72, r: 0, min: 12 }, { x: 9.5, z: 0.72, r: 0 }],
       surface: { y: 2.32, size: [1.2, 0.9] }
     },
-    armchair: { kind: "floor", size: [2.4, 2.1], spots: [{ x: 9.7, z: 3.2, r: 0 }] },
-    floorlamp: { kind: "floor", size: [1.6, 1.2], spots: [{ x: 12, z: 2.5, r: 2, min: 13 }, { x: 11, z: 5.6, r: 0 }] },
-    retrotv: { kind: "floor", size: [2, 1.2], spots: [{ x: 11.6, z: 6, r: 0, min: 13 }, { x: 10.8, z: 6, r: 0 }] },
+    armchair: {
+      kind: "floor",
+      size: [2.4, 2.1],
+      spots: [{ x: 7, z: 6.5, r: 1, min: 14 }, { x: 9.7, z: 3.2, r: 0 }],
+      surface: { y: 1.05, size: [0.9, 0.7], center: [0, 0.15] }
+    },
+    floorlamp: { kind: "floor", size: [1.6, 1.2], spots: [{ x: 7.2, z: 4.4, r: 0, min: 14 }, { x: 12, z: 2.5, r: 2, min: 13 }, { x: 11, z: 5.6, r: 0 }] },
+    retrotv: { kind: "floor", size: [2, 1.2], spots: [{ x: 0.75, z: 7.9, r: 1, min: 14 }, { x: 11.6, z: 6, r: 0, min: 13 }, { x: 10.8, z: 6, r: 0 }] },
     pouf: {
       kind: "floor",
       size: [1.8, 1.8],
-      spots: [{ x: 11.5, z: 8.6, r: 0, min: 13 }, { x: 10.8, z: 8.6, r: 0 }],
+      spots: [{ x: 10.5, z: 7.1, r: 0, min: 14 }, { x: 11.5, z: 8.6, r: 0, min: 13 }, { x: 10.8, z: 8.6, r: 0 }],
       surface: { y: 0.79, size: [1.1, 1.1] }
     },
-    readingtent: { kind: "floor", size: [3, 3], spots: [{ x: 3.9, z: 11.4, r: 0, min: 13 }, { x: 3.7, z: 10.4, r: 0 }] },
-    arcade: { kind: "floor", size: [1.6, 1.6], spots: [{ x: 0.85, z: 9.5, r: 1 }] },
-    coatrack: { kind: "floor", size: [1.4, 1.4], spots: [{ x: 0.9, z: 11.3, r: 0, min: 12 }, { x: 0.8, z: 9.3, r: 0 }] },
+    readingtent: { kind: "floor", size: [3, 3], spots: [{ x: 1.7, z: 12.45, r: 1, min: 14 }, { x: 3.9, z: 11.4, r: 0, min: 13 }, { x: 3.7, z: 10.4, r: 0 }] },
+    arcade: { kind: "floor", size: [1.6, 1.6], spots: [{ x: 8.65, z: 0.85, r: 0, min: 14 }, { x: 0.85, z: 9.5, r: 1 }] },
+    fan: { kind: "floor", size: [1.2, 1.2], spots: [{ x: 13.3, z: 0.9, r: 0, min: 14 }, { x: 9.6, z: 4.6, r: 0 }] },
+    coatrack: { kind: "floor", size: [1.4, 1.4], spots: [{ x: 4.2, z: 13.2, r: 0, min: 14 }, { x: 0.9, z: 11.3, r: 0, min: 12 }, { x: 0.8, z: 9.3, r: 0 }] },
     laptop: { kind: "small", size: [1.5, 1.1], spots: [{ on: "desk", x: 0, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
     desklamp: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: 1.4, z: -0.45, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
     mug: { kind: "small", size: [0.55, 0.5], spots: [{ on: "desk", x: 1.4, z: 0.45, r: 0 }, { on: "table", x: -1.1, z: -0.1, r: 0 }] },
     headphones: { kind: "small", size: [0.8, 0.8], spots: [{ on: "desk", x: -1.5, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
     lamp: { kind: "small", size: [0.9, 0.9], spots: [{ on: "nightstand", x: 0, z: 0, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
     fern: { kind: "small", size: [0.9, 0.9], spots: [{ on: "dresser", x: 0, z: 0, r: 0 }, { x: 0.8, z: 7.4, r: 0 }] },
-    cactus: { kind: "small", size: [0.6, 0.6], spots: [{ on: "table", x: 0, z: -0.2, r: 0 }, { on: "desk", x: -1.9, z: -0.5, r: 0 }] },
-    books: { kind: "small", size: [0.9, 0.7], spots: [{ on: "table", x: -1, z: 0.1, r: 0 }, { on: "desk", x: 0.4, z: -0.6, r: 0 }] },
-    boba: { kind: "small", size: [0.8, 0.8], spots: [{ on: "table", x: 1.1, z: 0, r: 0 }, { on: "bed", x: 0.8, z: 0.9, r: 0 }] },
-    lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
+    cactus: { kind: "small", size: [0.6, 0.6], spots: [{ on: "bookcase", x: 0.6, z: 0, r: 0, min: 14 }, { on: "table", x: 0, z: -0.2, r: 0 }, { on: "desk", x: -1.9, z: -0.5, r: 0 }] },
+    books: { kind: "small", size: [0.9, 0.7], spots: [{ on: "pouf", x: 0, z: 0, r: 0, min: 14 }, { on: "table", x: -1, z: 0.1, r: 0 }, { on: "desk", x: 0.4, z: -0.6, r: 0 }] },
+    boba: { kind: "small", size: [0.8, 0.8], spots: [{ on: "table", x: 1.3, z: 0, r: 0, min: 14 }, { on: "table", x: 1.1, z: 0, r: 0 }, { on: "bed", x: 0.8, z: 0.9, r: 0 }] },
+    lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 13.2, z: 5.2, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
     cat: { kind: "small", size: [1.7, 1.3], spots: [{ on: "bed", x: 0.1, z: 0.4, r: 0 }, { x: 5.5, z: 5, r: 0 }] },
-    radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: -0.3, z: 0, r: 0, min: 14 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
     candles: { kind: "small", size: [1.1, 0.9], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
     pencilcup: { kind: "small", size: [0.5, 0.5], spots: [{ on: "desk", x: 2.1, z: -0.55, r: 0 }, { on: "table", x: 0.6, z: -0.3, r: 0 }] },
     flowervase: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: -1.75, z: -0.6, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
-    cake: { kind: "small", size: [1, 1], spots: [{ on: "pouf", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
-    teddy: { kind: "small", size: [1.1, 1.1], spots: [{ x: 6.2, z: 11.9, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
-    cushions: { kind: "small", size: [1.7, 1.7], spots: [{ x: 11.8, z: 11.6, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
-    teaset: { kind: "small", size: [1.5, 1], spots: [{ x: 9.9, z: 11.9, r: 0, min: 13 }, { on: "table", x: 0, z: 0, r: 0 }] },
-    slippers: { kind: "small", size: [1, 1], spots: [{ x: 6.85, z: 4, r: 0 }] },
-    gift: { kind: "small", size: [1.1, 1.1], spots: [{ x: 6.1, z: 10.5, r: 0, min: 13 }, { x: 9.4, z: 9.2, r: 0 }] },
-    toytrain: { kind: "small", size: [2.4, 2.4], spots: [{ x: 8, z: 11.4, r: 0, min: 13 }, { x: 4, z: 7.6, r: 0 }] },
-    mushroomlamp: { kind: "small", size: [0.95, 0.95], spots: [{ x: 2, z: 12, r: 0, min: 13 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
-    bunny: { kind: "small", size: [1.4, 1.3], spots: [{ x: 10.3, z: 10.2, r: 0, min: 13 }, { x: 4, z: 7.4, r: 0 }] },
-    aquarium: { kind: "small", size: [1.7, 0.9], spots: [{ x: 3.4, z: 8.4, r: 1, min: 12 }, { on: "table", x: 0, z: 0, r: 0 }] },
-    photogarland: { kind: "wall", size: [3.7, 1.4], spots: [{ wall: "z", u: 10.9, v: 4.3, min: 13 }, { wall: "z", u: 7.8, v: 4.9 }] },
+    cake: { kind: "small", size: [1, 1], spots: [{ on: "table", x: 0.45, z: 0, r: 0, min: 14 }, { on: "pouf", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    teddy: { kind: "small", size: [1.1, 1.1], spots: [{ on: "armchair", x: 0, z: 0.1, r: 0, min: 14 }, { x: 6.2, z: 11.9, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+    cushions: { kind: "small", size: [1.7, 1.7], spots: [{ x: 3.5, z: 10, r: 0, min: 14 }, { x: 11.8, z: 11.6, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+    teaset: { kind: "small", size: [1.5, 1], spots: [{ on: "table", x: -0.8, z: 0, r: 0, min: 14 }, { x: 9.9, z: 11.9, r: 0, min: 13 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    slippers: { kind: "small", size: [1, 1], spots: [{ x: 6.9, z: 2.6, r: 0, min: 14 }, { x: 6.85, z: 4, r: 0 }] },
+    gift: { kind: "small", size: [1.1, 1.1], spots: [{ x: 5.3, z: 10.6, r: 0, min: 14 }, { x: 6.1, z: 10.5, r: 0, min: 13 }, { x: 9.4, z: 9.2, r: 0 }] },
+    toytrain: { kind: "small", size: [2.4, 2.4], spots: [{ x: 6.6, z: 12.4, r: 0, min: 14 }, { x: 8, z: 11.4, r: 0, min: 13 }, { x: 4, z: 7.6, r: 0 }] },
+    mushroomlamp: { kind: "small", size: [0.95, 0.95], spots: [{ x: 4, z: 11.9, r: 0, min: 14 }, { x: 2, z: 12, r: 0, min: 13 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+    bunny: { kind: "small", size: [1.4, 1.3], spots: [{ x: 10.4, z: 12.6, r: 0, min: 14 }, { x: 10.3, z: 10.2, r: 0, min: 13 }, { x: 4, z: 7.4, r: 0 }] },
+    hamster: { kind: "small", size: [2.5, 1.5], spots: [{ x: 12.6, z: 11.4, r: 0, min: 14 }, { x: 9.6, z: 10.4, r: 0 }] },
+    aquarium: { kind: "small", size: [1.7, 0.9], spots: [{ x: 12.9, z: 13.2, r: 0, min: 14 }, { x: 3.4, z: 8.4, r: 1, min: 12 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    photogarland: { kind: "wall", size: [3.7, 1.4], spots: [{ wall: "z", u: 11.3, v: 4.3, min: 14 }, { wall: "z", u: 10.9, v: 4.3, min: 13 }, { wall: "z", u: 7.8, v: 4.9 }] },
     shelves: { kind: "wall", size: [3.8, 2.6], spots: [{ wall: "x", u: 2.25, v: 4.1 }] },
     poster: { kind: "wall", size: [1.3, 1.1], spots: [{ wall: "x", u: 1.2, v: 2.2 }] },
     pinboard: { kind: "wall", size: [1.9, 2.1], spots: [{ wall: "z", u: 2.1, v: 3.7 }] },

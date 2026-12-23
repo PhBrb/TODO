@@ -359,6 +359,9 @@ export class ModelBuilder {
     this.surface = [];
     this.grain = [];
     this.parts = 0;
+    // How far the wind moves a point: sway(x, y, z) in the item's own space. Leaves
+    // bend by themselves.
+    this.sway = null;
     this.index = [];
     this.stack = [new THREE.Matrix4()];
   }
@@ -407,15 +410,17 @@ export class ModelBuilder {
         const t = (v.y - minY) / spanY;
         c = c.map((channel, k) => low[k] + (channel - low[k]) * t);
       }
+      let sway = texture === TEXTURE.leaf ? v.length() * 0.42 : 0;
       const local = [v.x * stretch[0], v.y * stretch[1], v.z * stretch[2]];
       this.grain.push(local[axes[0]] + shift, local[axes[1]] + shift * 0.37, local[axes[2]]);
       const s = shade ? shade[i] : 1;
       v.applyMatrix4(m);
+      if (this.sway) sway = Math.max(0, this.sway(v.x, v.y, v.z));
       nv.applyMatrix3(nm).normalize();
       this.position.push(v.x, v.y, v.z);
       this.normal.push(nv.x, nv.y, nv.z);
       this.color.push(c[0] * s, c[1] * s, c[2] * s);
-      this.surface.push(rough, glow, texture);
+      this.surface.push(rough, glow, texture, sway);
     }
     const flip = m.determinant() < 0;
     const idx = geometry.index;
@@ -435,12 +440,21 @@ export class ModelBuilder {
     return this.add(roundedBox(w, h, d, options.r ?? 0.075, options.seg ?? 2), color, options);
   }
 
+  // Runs `fn` with everything it adds swaying in the wind.
+  swaying(sway, fn) {
+    const before = this.sway;
+    this.sway = sway;
+    fn(this);
+    this.sway = before;
+    return this;
+  }
+
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.position, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.normal, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.color, 3));
-    g.setAttribute("surface", new THREE.Float32BufferAttribute(this.surface, 3));
+    g.setAttribute("surface", new THREE.Float32BufferAttribute(this.surface, 4));
     g.setAttribute("grain", new THREE.Float32BufferAttribute(this.grain, 3));
     g.setIndex(this.index);
     return g;

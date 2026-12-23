@@ -4,6 +4,7 @@
 //   room-models.js       furniture and decorations, room-models-cozy.js the second collection
 //   room-parts.js        colours and building blocks of the models
 //   room-animations.js   items with moving parts
+//   room-wind.js         the fan and its wind
 //   room-shell.js        floor, walls, window
 //   room-lighting.js     soft light and shadows
 //   room-textures.js     wood, fabric, stone and other surfaces
@@ -74,7 +75,13 @@ function createRoom(container, getSceneDesc) {
       else Game.moveRoomItem(id, layout);
       refresh();
     },
+    // Returns true if the tap did something else than selecting or turning the
+    // item, "select" if it did something and the item should be selected as well.
     onItemTap(id) {
+      if (id === "fan") {
+        room.toggleFan();
+        return "select";
+      }
       if (id !== "pedestal" || examplePlacements) return false;
       const chest = nextChest();
       if (!chest || !Game.chestReady(chest)) return false;
