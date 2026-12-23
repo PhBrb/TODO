@@ -759,9 +759,6 @@ var GameBundle = (() => {
     HIGHLIGHT_COUNT: () => HIGHLIGHT_COUNT,
     ICE_AGE_OPTIONS: () => ICE_AGE_OPTIONS,
     IMPORTANCE_COLORS: () => IMPORTANCE_COLORS,
-    INITIAL_SLABS: () => INITIAL_SLABS,
-    ITEM_ROTATIONS: () => ITEM_ROTATIONS,
-    ITEM_TYPES: () => ITEM_TYPES,
     MORNING_END_HOUR: () => MORNING_END_HOUR,
     MULTIPLIER_MAX: () => MULTIPLIER_MAX,
     MULTIPLIER_MIN: () => MULTIPLIER_MIN,
@@ -773,7 +770,6 @@ var GameBundle = (() => {
     REPEAT_VALUES: () => REPEAT_VALUES,
     SCHEMA_VERSION: () => SCHEMA_VERSION,
     SHOP_ITEMS: () => SHOP_ITEMS,
-    SLABS_PER_LEVEL: () => SLABS_PER_LEVEL,
     STORAGE_KEY: () => STORAGE_KEY,
     STREAK_BONUS_MAX: () => STREAK_BONUS_MAX,
     STREAK_BONUS_PER_DAY: () => STREAK_BONUS_PER_DAY,
@@ -801,7 +797,6 @@ var GameBundle = (() => {
     buildRewardMessage: () => buildRewardMessage,
     buyIceAge: () => buyIceAge,
     buyStreakFreeze: () => buyStreakFreeze,
-    cellTakenBy: () => cellTakenBy,
     chainHead: () => chainHead,
     chainIn: () => chainIn,
     chainPredecessor: () => chainPredecessor,
@@ -839,7 +834,6 @@ var GameBundle = (() => {
     enabledAtMs: () => enabledAtMs,
     ensureBackupReminder: () => ensureBackupReminder,
     exportState: () => exportState,
-    firstFreeCell: () => firstFreeCell,
     firstTaskTier: () => firstTaskTier,
     fiveMinKey: () => fiveMinKey,
     grantMilestone: () => grantMilestone,
@@ -869,6 +863,7 @@ var GameBundle = (() => {
     migratePlacedItems: () => migratePlacedItems,
     migrateState: () => migrateState,
     migrateTask: () => migrateTask,
+    moveRoomItem: () => moveRoomItem,
     moveTaskIntoGroup: () => moveTaskIntoGroup,
     nextDeadlineFor: () => nextDeadlineFor,
     nextOccurrence: () => nextOccurrence,
@@ -884,7 +879,6 @@ var GameBundle = (() => {
     num: () => num,
     openChest: () => openChest,
     ownedItemIds: () => ownedItemIds,
-    placeItem: () => placeItem,
     prevRepeatKey: () => prevRepeatKey,
     purchaseItem: () => purchaseItem,
     purgeOldCompletedTasks: () => purgeOldCompletedTasks,
@@ -895,15 +889,12 @@ var GameBundle = (() => {
     repeatKey: () => repeatKey,
     resetState: () => resetState,
     rolloverCheckpoints: () => rolloverCheckpoints,
-    rotateItem: () => rotateItem,
     saveState: () => saveState,
     setAutoRemoveCompletedDays: () => setAutoRemoveCompletedDays,
     setDayStartHour: () => setDayStartHour,
     setRoomEnabled: () => setRoomEnabled,
     setUiSheetHeightVh: () => setUiSheetHeightVh,
     shopItemById: () => shopItemById,
-    slabCountForLevel: () => slabCountForLevel,
-    slabOffsets: () => slabOffsets,
     sortHighlights: () => sortHighlights,
     startTask: () => startTask,
     state: () => state,
@@ -966,9 +957,6 @@ var GameBundle = (() => {
     HIGHLIGHT_COUNT: () => HIGHLIGHT_COUNT,
     ICE_AGE_OPTIONS: () => ICE_AGE_OPTIONS,
     IMPORTANCE_COLORS: () => IMPORTANCE_COLORS,
-    INITIAL_SLABS: () => INITIAL_SLABS,
-    ITEM_ROTATIONS: () => ITEM_ROTATIONS,
-    ITEM_TYPES: () => ITEM_TYPES,
     MORNING_END_HOUR: () => MORNING_END_HOUR,
     MULTIPLIER_MAX: () => MULTIPLIER_MAX,
     MULTIPLIER_MIN: () => MULTIPLIER_MIN,
@@ -980,7 +968,6 @@ var GameBundle = (() => {
     REPEAT_VALUES: () => REPEAT_VALUES,
     SCHEMA_VERSION: () => SCHEMA_VERSION,
     SHOP_ITEMS: () => SHOP_ITEMS,
-    SLABS_PER_LEVEL: () => SLABS_PER_LEVEL,
     STORAGE_KEY: () => STORAGE_KEY,
     STREAK_BONUS_MAX: () => STREAK_BONUS_MAX,
     STREAK_BONUS_PER_DAY: () => STREAK_BONUS_PER_DAY,
@@ -992,16 +979,19 @@ var GameBundle = (() => {
     WEEKLY_GOAL_REWARD: () => WEEKLY_GOAL_REWARD,
     XP_BASE_LEVEL: () => XP_BASE_LEVEL,
     XP_REWARD: () => XP_REWARD,
-    importanceColor: () => importanceColor,
-    slabCountForLevel: () => slabCountForLevel,
-    slabOffsets: () => slabOffsets
+    importanceColor: () => importanceColor
   });
 
   // docs/game-icons.js
   var ICONS = {
     alarm: "\u23F0",
+    arcade: "\u{1F579}\uFE0F",
+    armchair: "\u{1F4BA}",
     arrowRight: "\u2192",
     beach: "\u26F1\uFE0F",
+    beanbag: "\u{1FAD8}",
+    bear: "\u{1F9F8}",
+    bed: "\u{1F6CF}\uFE0F",
     bell: "\u{1F514}",
     boba: "\u{1F9CB}",
     bolt: "\u26A1",
@@ -1010,58 +1000,91 @@ var GameBundle = (() => {
     brick: "\u{1F9F1}",
     brokenHeart: "\u{1F494}",
     bulb: "\u{1F4A1}",
+    bunny: "\u{1F407}",
     cactus: "\u{1F335}",
+    cake: "\u{1F370}",
     calendar: "\u{1F4C5}",
+    camera: "\u{1F4F7}",
+    candle: "\u{1F56F}\uFE0F",
     cart: "\u{1F6D2}",
     castle: "\u{1F3F0}",
+    cat: "\u{1F408}",
+    chair: "\u{1FA91}",
     check: "\u2705",
-    checkMark: "\u2713",
     checkeredFlag: "\u{1F3C1}",
+    checkMark: "\u2713",
     chest: "\u{1F4E6}",
     clock: "\u{1F554}",
+    coat: "\u{1F9E3}",
     coffee: "\u2615",
     coin: "\u{1FA99}",
     couch: "\u{1F6CB}\uFE0F",
+    crate: "\u{1FAB5}",
+    cushion: "\u{1F7E6}",
+    desk: "\u{1F5A5}\uFE0F",
+    drawer: "\u{1F5C4}\uFE0F",
     emDash: "\u2014",
+    fan: "\u{1F300}",
     fire: "\u{1F525}",
+    fish: "\u{1F420}",
     flag: "\u{1F1F8}\uFE0F",
+    flashlight: "\u{1F526}",
     floppy: "\u{1F4BE}",
+    flowers: "\u{1F490}",
     folder: "\u{1F4C2}",
     gear: "\u2699\uFE0F",
     gem: "\u{1F48E}",
+    gift: "\u{1F381}",
     grin: "\u{1F604}",
+    hamster: "\u{1F439}",
     headphones: "\u{1F3A7}",
     herb: "\u{1F33F}",
     hourglass: "\u23F3",
     info: "\u2139\uFE0F",
+    lantern: "\u{1F3EE}",
+    laptop: "\u{1F4BB}",
+    library: "\u{1F4D6}",
     link: "\u{1F517}",
     lock: "\u{1F512}",
     menu: "\u2630",
     moon: "\u{1F319}",
+    mushroom: "\u{1F344}",
     noEntry: "\u{1F6AB}",
     okHand: "\u{1F44C}",
     party: "\u{1F389}",
+    paw: "\u{1F43E}",
     pencil: "\u270E",
+    pencils: "\u270F\uFE0F",
     pin: "\u{1F4CC}",
     plant: "\u{1FAB4}",
     play: "\u25B6",
+    pouf: "\u{1F7E1}",
+    radio: "\u{1F4FB}",
     repeat: "\u{1F501}",
     resetIn: "\u{1F504}",
     returnArrow: "\u21A9",
+    roundrug: "\u{1F535}",
+    rug: "\u{1F9F6}",
     running: "\u{1F3BD}",
     scroll: "\u{1F4DC}",
+    shelf: "\u{1FA9C}",
+    slippers: "\u{1FA74}",
     smile: "\u{1F60A}",
     snowflake: "\u2744\uFE0F",
     sparkles: "\u2728",
     star: "\u2B50",
     sunrise: "\u{1F305}",
+    teapot: "\u{1FAD6}",
+    tent: "\u26FA",
     testTube: "\u{1F9EA}",
     timeLimit: "\u23F1\uFE0F",
     times: "\xD7",
+    train: "\u{1F682}",
     trash: "\u{1F5D1}",
     triDown: "\u25BE",
     triRight: "\u25B8",
     trophy: "\u{1F3C6}",
+    tv: "\u{1F4FA}",
     warning: "\u26A0\uFE0F",
     wave: "\u{1F44B}",
     weary: "\u{1F62B}",
@@ -1069,7 +1092,7 @@ var GameBundle = (() => {
   };
 
   // docs/game-constants.js
-  var VERSION = "0.90.4";
+  var VERSION = "0.96.1";
   var STORAGE_KEY = "todo-mwe-state";
   var IMPORTANCE_COLORS = [
     "#b5b3c3",
@@ -1121,40 +1144,68 @@ var GameBundle = (() => {
   var CHEST_COINS = [20, 30, 40];
   var CHEST_GEMS = [1, 2];
   var CHEST_XP = [10, 20];
-  var SLABS_PER_LEVEL = 4;
-  var INITIAL_SLABS = 4;
-  function slabOffsets(count) {
-    const cells = [[0, 0], [1, 0], [1, 1], [0, 1]];
-    let k = 1;
-    while (cells.length < count) {
-      k += 1;
-      for (let z = 0; z <= k; z++) cells.push([k, z]);
-      for (let x = k - 1; x >= 0; x--) cells.push([x, k]);
-    }
-    return cells.slice(0, count);
-  }
-  function slabCountForLevel(level) {
-    return INITIAL_SLABS + (Math.max(1, level) - 1) * SLABS_PER_LEVEL;
-  }
   var BOOST_MULT = 1.5;
   var BOOST_DURATION_MS = 60 * 60 * 1e3;
   var BOOST_CHANCE_PER_COMPLETION = 0.1;
   var BOOST_COOLDOWN_MS = 2 * 60 * 60 * 1e3;
   var SHOP_ITEMS = [
-    { id: "plant", name: "Plant", emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1 },
-    { id: "table", name: "Table", emoji: ICONS.couch, costCoins: 150, costGems: 0, minLevel: 1 },
-    { id: "lamp", name: "Lamp", emoji: ICONS.bulb, costCoins: 100, costGems: 0, minLevel: 2 },
-    { id: "pedestal", name: "Chest Pedestal", emoji: ICONS.chest, costCoins: 75, costGems: 0, minLevel: 1 },
+    { id: "plant", name: "Corner Plant", emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1 },
     { id: "mug", name: "Coffee Mug", emoji: ICONS.coffee, costCoins: 60, costGems: 0, minLevel: 1 },
+    { id: "poster", name: "Done Poster", emoji: ICONS.checkeredFlag, costCoins: 60, costGems: 0, minLevel: 1 },
+    { id: "chair", name: "Desk Chair", emoji: ICONS.chair, costCoins: 70, costGems: 0, minLevel: 1 },
+    { id: "pedestal", name: "Chest Pedestal", emoji: ICONS.chest, costCoins: 75, costGems: 0, minLevel: 1 },
     { id: "cactus", name: "Cactus", emoji: ICONS.cactus, costCoins: 80, costGems: 0, minLevel: 1 },
+    { id: "doormat", name: "Paw Doormat", emoji: ICONS.paw, costCoins: 80, costGems: 0, minLevel: 1 },
+    { id: "fern", name: "Leafy Plant", emoji: ICONS.herb, costCoins: 90, costGems: 0, minLevel: 1 },
+    { id: "table", name: "Coffee Table", emoji: ICONS.couch, costCoins: 150, costGems: 0, minLevel: 1 },
+    { id: "desk", name: "Work Desk", emoji: ICONS.desk, costCoins: 180, costGems: 0, minLevel: 1 },
     { id: "books", name: "Book Stack", emoji: ICONS.books, costCoins: 90, costGems: 0, minLevel: 2 },
+    { id: "lamp", name: "Table Lamp", emoji: ICONS.bulb, costCoins: 100, costGems: 0, minLevel: 2 },
+    { id: "nightstand", name: "Nightstand", emoji: ICONS.drawer, costCoins: 110, costGems: 0, minLevel: 2 },
     { id: "boba", name: "Boba Plushie", emoji: ICONS.boba, costCoins: 120, costGems: 0, minLevel: 2 },
-    { id: "headphones", name: "Headphones", emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 }
+    { id: "dresser", name: "Drawer Cabinet", emoji: ICONS.drawer, costCoins: 130, costGems: 0, minLevel: 2 },
+    { id: "clock", name: "Wall Clock", emoji: ICONS.clock, costCoins: 140, costGems: 0, minLevel: 2 },
+    { id: "bed", name: "Cozy Bed", emoji: ICONS.bed, costCoins: 300, costGems: 0, minLevel: 2 },
+    { id: "desklamp", name: "Desk Lamp", emoji: ICONS.flashlight, costCoins: 110, costGems: 0, minLevel: 3 },
+    { id: "pinboard", name: "Pinboard", emoji: ICONS.pin, costCoins: 120, costGems: 0, minLevel: 3 },
+    { id: "rug", name: "Checkered Rug", emoji: ICONS.rug, costCoins: 160, costGems: 0, minLevel: 3 },
+    { id: "beanbag", name: "Bean Bag", emoji: ICONS.beanbag, costCoins: 180, costGems: 0, minLevel: 3 },
+    { id: "headphones", name: "Headphones", emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 },
+    { id: "shelves", name: "Wall Shelves", emoji: ICONS.shelf, costCoins: 220, costGems: 0, minLevel: 3 },
+    { id: "laptop", name: "Laptop", emoji: ICONS.laptop, costCoins: 280, costGems: 0, minLevel: 3 },
+    { id: "cat", name: "Sleepy Cat", emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
+    { id: "bookcrate", name: "Crate of Books", emoji: ICONS.crate, costCoins: 120, costGems: 0, minLevel: 4 },
+    { id: "lantern", name: "Lantern", emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
+    { id: "roundrug", name: "Round Rug", emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
+    { id: "bookcase", name: "Bookcase", emoji: ICONS.library, costCoins: 320, costGems: 0, minLevel: 4 },
+    { id: "pencilcup", name: "Pencil Cup", emoji: ICONS.pencils, costCoins: 70, costGems: 0, minLevel: 1 },
+    { id: "cushions", name: "Floor Cushions", emoji: ICONS.cushion, costCoins: 90, costGems: 0, minLevel: 4 },
+    { id: "gift", name: "Gift Box", emoji: ICONS.gift, costCoins: 90, costGems: 0, minLevel: 2 },
+    { id: "flowervase", name: "Flower Vase", emoji: ICONS.flowers, costCoins: 100, costGems: 0, minLevel: 2 },
+    { id: "slippers", name: "Bunny Slippers", emoji: ICONS.slippers, costCoins: 110, costGems: 0, minLevel: 3 },
+    { id: "teddy", name: "Teddy Bear", emoji: ICONS.bear, costCoins: 140, costGems: 0, minLevel: 3 },
+    { id: "cake", name: "Strawberry Cake", emoji: ICONS.cake, costCoins: 130, costGems: 0, minLevel: 4 },
+    { id: "photogarland", name: "Photo Garland", emoji: ICONS.camera, costCoins: 160, costGems: 0, minLevel: 4 },
+    { id: "mushroomlamp", name: "Mushroom Lamp", emoji: ICONS.mushroom, costCoins: 150, costGems: 0, minLevel: 5 },
+    { id: "candles", name: "Candle Tray", emoji: ICONS.candle, costCoins: 150, costGems: 0, minLevel: 5 },
+    { id: "pouf", name: "Round Pouf", emoji: ICONS.pouf, costCoins: 150, costGems: 0, minLevel: 5 },
+    { id: "teaset", name: "Tea Set", emoji: ICONS.teapot, costCoins: 160, costGems: 0, minLevel: 5 },
+    { id: "coatrack", name: "Coat Rack", emoji: ICONS.coat, costCoins: 170, costGems: 0, minLevel: 6 },
+    { id: "radio", name: "Retro Radio", emoji: ICONS.radio, costCoins: 190, costGems: 0, minLevel: 6 },
+    { id: "floorlamp", name: "Arc Floor Lamp", emoji: ICONS.bulb, costCoins: 220, costGems: 0, minLevel: 6 },
+    { id: "armchair", name: "Wing Armchair", emoji: ICONS.armchair, costCoins: 280, costGems: 0, minLevel: 7 },
+    { id: "toytrain", name: "Toy Train", emoji: ICONS.train, costCoins: 300, costGems: 0, minLevel: 9 },
+    { id: "retrotv", name: "Retro TV", emoji: ICONS.tv, costCoins: 320, costGems: 0, minLevel: 8 },
+    { id: "aquarium", name: "Little Aquarium", emoji: ICONS.fish, costCoins: 350, costGems: 0, minLevel: 8 },
+    { id: "bunny", name: "Bunny", emoji: ICONS.bunny, costCoins: 400, costGems: 5, minLevel: 8 },
+    { id: "readingtent", name: "Reading Tent", emoji: ICONS.tent, costCoins: 380, costGems: 0, minLevel: 9 },
+    { id: "arcade", name: "Arcade Machine", emoji: ICONS.arcade, costCoins: 450, costGems: 0, minLevel: 9 },
+    { id: "fan", name: "Fan", emoji: ICONS.fan, costCoins: 200, costGems: 0, minLevel: 6 },
+    { id: "hamster", name: "Pet Hamster", emoji: ICONS.hamster, costCoins: 420, costGems: 5, minLevel: 8 },
+    { id: "fireplace", name: "Fireplace", emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 }
   ];
-  var ITEM_TYPES = { plant: "top", table: "slab", lamp: "top", pedestal: "slab", mug: "top", cactus: "top", books: "top", boba: "top", headphones: "top" };
   var CHEST_ITEM_ID = "pedestal";
-  var ITEM_ROTATIONS = 4;
-  var PLACEMENT_VERSION = 1;
+  var PLACEMENT_VERSION = 2;
   var DIFFICULTY_ORDER = ["too_easy", "easy", "medium", "hard"];
   var REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"];
   var CUSTOM_REPEAT_DEFAULT_MS = 864e5;
@@ -1173,7 +1224,7 @@ var GameBundle = (() => {
     { id: "streak_3", name: "On Fire", emoji: ICONS.fire, hint: "Reach a 3-day streak on a task", goal: 3 },
     { id: "early_bird", name: "Early Bird", emoji: ICONS.calendar, hint: "Complete 5 tasks before noon", goal: 5 },
     { id: "night_owl", name: "Night Owl", emoji: ICONS.moon, hint: "Complete 5 tasks after 8 PM", goal: 5 },
-    { id: "collector", name: "Collector", emoji: ICONS.castle, hint: "Own all 9 room items", goal: 9 },
+    { id: "collector", name: "Collector", emoji: ICONS.castle, hint: "Own 9 room items", goal: 9 },
     { id: "redecorator", name: "Redecorator", emoji: ICONS.brick, hint: "Move or rotate room items 10 times", goal: 10 },
     { id: "fun_lover", name: "Fun Lover", emoji: ICONS.party, hint: "Complete 10 fun tasks", goal: 10 },
     { id: "weekend_warrior", name: "Weekend Warrior", emoji: ICONS.beach, hint: "Complete 5 tasks on weekends", goal: 5 },
@@ -1218,6 +1269,124 @@ var GameBundle = (() => {
     totalStreakSum: () => totalStreakSum,
     ui: () => ui
   });
+
+  // docs/room-layout.js
+  var ITEMS = {
+    rug: { kind: "rug", size: [4.8, 3.6], spots: [{ x: 3.9, z: 9, r: 1, min: 14 }, { x: 5.6, z: 7.8, r: 0, min: 10 }, { x: 5.5, z: 7.1, r: 0 }] },
+    roundrug: { kind: "rug", size: [5, 5], round: true, spots: [{ x: 10.9, z: 4.9, r: 0, min: 14 }, { x: 5.9, z: 4.9, r: 0, min: 10 }, { x: 5.6, z: 4.5, r: 0 }] },
+    doormat: { kind: "rug", size: [1.7, 1.2], spots: [{ x: 3, z: 13.2, r: 0, min: 14 }, { x: 2.8, z: 9.3, r: 0, min: 10 }, { x: 2.8, z: 8.3, r: 0 }] },
+    desk: {
+      kind: "floor",
+      size: [4.8, 2.1],
+      spots: [{ x: 1.15, z: 4.4, r: 1 }],
+      surface: { y: 1.95, size: [4.5, 1.8] }
+    },
+    bed: {
+      kind: "floor",
+      size: [3.2, 4.7],
+      spots: [{ x: 4.6, z: 2.4, r: 0 }],
+      surface: { y: 1.47, size: [2.6, 2.4], center: [0, 0.7] }
+    },
+    bookcase: {
+      kind: "floor",
+      size: [2, 1],
+      spots: [{ x: 0.6, z: 10.05, r: 1, min: 14 }, { x: 7.95, z: 0.6, r: 0 }],
+      surface: { y: 4.15, size: [1.7, 0.7] }
+    },
+    nightstand: {
+      kind: "floor",
+      size: [1.4, 1.4],
+      spots: [{ x: 7, z: 0.85, r: 0, min: 14 }, { x: 6.95, z: 2.5, r: 0 }],
+      surface: { y: 1.2, size: [1.1, 1.1] }
+    },
+    dresser: {
+      kind: "floor",
+      size: [1.5, 1.4],
+      spots: [{ x: 13.1, z: 9.6, r: 0, min: 14 }, { x: 0.8, z: 7.6, r: 1 }],
+      surface: { y: 1.6, size: [1.2, 1.1] }
+    },
+    table: {
+      kind: "floor",
+      size: [3.4, 1.7],
+      spots: [{ x: 11, z: 4.4, r: 0, min: 14 }, { x: 5.7, z: 7.6, r: 0, min: 10 }, { x: 5.6, z: 6.95, r: 0 }],
+      surface: { y: 1.12, size: [3, 1.3] }
+    },
+    chair: { kind: "floor", size: [1.8, 1.8], spots: [{ x: 3.1, z: 5.6, r: 3 }] },
+    beanbag: { kind: "floor", size: [2.2, 2.2], spots: [{ x: 4, z: 8.1, r: 0, min: 14 }, { x: 8.5, z: 5.4, r: 0, min: 10 }, { x: 7.8, z: 5, r: 0 }] },
+    plant: { kind: "floor", size: [1.3, 1.3], spots: [{ x: 1.4, z: 1.1, r: 0 }] },
+    pedestal: { kind: "floor", size: [1.7, 1.5], spots: [{ x: 8.8, z: 10.3, r: 0, min: 14 }, { x: 8.9, z: 8.9, r: 0, min: 10 }, { x: 8.1, z: 8.2, r: 0 }] },
+    bookcrate: { kind: "floor", size: [1.7, 1], spots: [{ x: 8.8, z: 5.9, r: 0, min: 14 }, { x: 5.9, z: 9.4, r: 0, min: 10 }, { x: 5.4, z: 8.45, r: 0 }] },
+    fireplace: {
+      kind: "floor",
+      size: [3, 1.4],
+      spots: [{ x: 11.3, z: 0.72, r: 0, min: 14 }, { x: 10.9, z: 0.72, r: 0, min: 13 }, { x: 10.47, z: 0.72, r: 0, min: 12 }, { x: 9.5, z: 0.72, r: 0 }],
+      surface: { y: 2.32, size: [1.2, 0.9] }
+    },
+    armchair: {
+      kind: "floor",
+      size: [2.4, 2.1],
+      spots: [{ x: 7, z: 6.5, r: 1, min: 14 }, { x: 9.7, z: 3.2, r: 0 }],
+      surface: { y: 1.05, size: [0.9, 0.7], center: [0, 0.15] }
+    },
+    floorlamp: { kind: "floor", size: [1.6, 1.2], spots: [{ x: 7.2, z: 4.4, r: 0, min: 14 }, { x: 12, z: 2.5, r: 2, min: 13 }, { x: 11, z: 5.6, r: 0 }] },
+    retrotv: { kind: "floor", size: [2, 1.2], spots: [{ x: 0.75, z: 7.9, r: 1, min: 14 }, { x: 11.6, z: 6, r: 0, min: 13 }, { x: 10.8, z: 6, r: 0 }] },
+    pouf: {
+      kind: "floor",
+      size: [1.8, 1.8],
+      spots: [{ x: 10.5, z: 7.1, r: 0, min: 14 }, { x: 11.5, z: 8.6, r: 0, min: 13 }, { x: 10.8, z: 8.6, r: 0 }],
+      surface: { y: 0.79, size: [1.1, 1.1] }
+    },
+    readingtent: { kind: "floor", size: [3, 3], spots: [{ x: 1.7, z: 12.45, r: 1, min: 14 }, { x: 3.9, z: 11.4, r: 0, min: 13 }, { x: 3.7, z: 10.4, r: 0 }] },
+    arcade: { kind: "floor", size: [1.6, 1.6], spots: [{ x: 8.65, z: 0.85, r: 0, min: 14 }, { x: 0.85, z: 9.5, r: 1 }] },
+    fan: { kind: "floor", size: [1.2, 1.2], spots: [{ x: 13.3, z: 0.9, r: 0, min: 14 }, { x: 9.6, z: 4.6, r: 0 }] },
+    coatrack: { kind: "floor", size: [1.4, 1.4], spots: [{ x: 4.2, z: 13.2, r: 0, min: 14 }, { x: 0.9, z: 11.3, r: 0, min: 12 }, { x: 0.8, z: 9.3, r: 0 }] },
+    laptop: { kind: "small", size: [1.5, 1.1], spots: [{ on: "desk", x: 0, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    desklamp: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: 1.4, z: -0.45, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+    mug: { kind: "small", size: [0.55, 0.5], spots: [{ on: "desk", x: 1.4, z: 0.45, r: 0 }, { on: "table", x: -1.1, z: -0.1, r: 0 }] },
+    headphones: { kind: "small", size: [0.8, 0.8], spots: [{ on: "desk", x: -1.5, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    lamp: { kind: "small", size: [0.9, 0.9], spots: [{ on: "nightstand", x: 0, z: 0, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+    fern: { kind: "small", size: [0.9, 0.9], spots: [{ on: "dresser", x: 0, z: 0, r: 0 }, { x: 0.8, z: 7.4, r: 0 }] },
+    cactus: { kind: "small", size: [0.6, 0.6], spots: [{ on: "bookcase", x: 0.6, z: 0, r: 0, min: 14 }, { on: "table", x: 0, z: -0.2, r: 0 }, { on: "desk", x: -1.9, z: -0.5, r: 0 }] },
+    books: { kind: "small", size: [0.9, 0.7], spots: [{ on: "pouf", x: 0, z: 0, r: 0, min: 14 }, { on: "table", x: -1, z: 0.1, r: 0 }, { on: "desk", x: 0.4, z: -0.6, r: 0 }] },
+    boba: { kind: "small", size: [0.8, 0.8], spots: [{ on: "table", x: 1.3, z: 0, r: 0, min: 14 }, { on: "table", x: 1.1, z: 0, r: 0 }, { on: "bed", x: 0.8, z: 0.9, r: 0 }] },
+    lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 13.2, z: 5.2, r: 0, min: 14 }, { x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
+    cat: { kind: "small", size: [1.7, 1.3], spots: [{ on: "bed", x: 0.1, z: 0.4, r: 0 }, { x: 5.5, z: 5, r: 0 }] },
+    radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: -0.3, z: 0, r: 0, min: 14 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    candles: { kind: "small", size: [1.1, 0.9], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    pencilcup: { kind: "small", size: [0.5, 0.5], spots: [{ on: "desk", x: 2.1, z: -0.55, r: 0 }, { on: "table", x: 0.6, z: -0.3, r: 0 }] },
+    flowervase: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: -1.75, z: -0.6, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    cake: { kind: "small", size: [1, 1], spots: [{ on: "table", x: 0.45, z: 0, r: 0, min: 14 }, { on: "pouf", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    teddy: { kind: "small", size: [1.1, 1.1], spots: [{ on: "armchair", x: 0, z: 0.1, r: 0, min: 14 }, { x: 6.2, z: 11.9, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+    cushions: { kind: "small", size: [1.7, 1.7], spots: [{ x: 3.5, z: 10, r: 0, min: 14 }, { x: 11.8, z: 11.6, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+    teaset: { kind: "small", size: [1.5, 1], spots: [{ on: "table", x: -0.8, z: 0, r: 0, min: 14 }, { x: 9.9, z: 11.9, r: 0, min: 13 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    slippers: { kind: "small", size: [1, 1], spots: [{ x: 6.9, z: 2.6, r: 0, min: 14 }, { x: 6.85, z: 4, r: 0 }] },
+    gift: { kind: "small", size: [1.1, 1.1], spots: [{ x: 5.3, z: 10.6, r: 0, min: 14 }, { x: 6.1, z: 10.5, r: 0, min: 13 }, { x: 9.4, z: 9.2, r: 0 }] },
+    toytrain: { kind: "small", size: [2.4, 2.4], spots: [{ x: 6.6, z: 12.4, r: 0, min: 14 }, { x: 8, z: 11.4, r: 0, min: 13 }, { x: 4, z: 7.6, r: 0 }] },
+    mushroomlamp: { kind: "small", size: [0.95, 0.95], spots: [{ x: 4, z: 11.9, r: 0, min: 14 }, { x: 2, z: 12, r: 0, min: 13 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+    bunny: { kind: "small", size: [1.4, 1.3], spots: [{ x: 10.4, z: 12.6, r: 0, min: 14 }, { x: 10.3, z: 10.2, r: 0, min: 13 }, { x: 4, z: 7.4, r: 0 }] },
+    hamster: { kind: "small", size: [2.5, 1.5], spots: [{ x: 12.6, z: 11.4, r: 0, min: 14 }, { x: 9.6, z: 10.4, r: 0 }] },
+    aquarium: { kind: "small", size: [1.7, 0.9], spots: [{ x: 12.9, z: 13.2, r: 0, min: 14 }, { x: 3.4, z: 8.4, r: 1, min: 12 }, { on: "table", x: 0, z: 0, r: 0 }] },
+    photogarland: { kind: "wall", size: [3.7, 1.4], spots: [{ wall: "z", u: 11.3, v: 4.3, min: 14 }, { wall: "z", u: 10.9, v: 4.3, min: 13 }, { wall: "z", u: 7.8, v: 4.9 }] },
+    shelves: { kind: "wall", size: [3.8, 2.6], spots: [{ wall: "x", u: 2.25, v: 4.1 }] },
+    poster: { kind: "wall", size: [1.3, 1.1], spots: [{ wall: "x", u: 1.2, v: 2.2 }] },
+    pinboard: { kind: "wall", size: [1.9, 2.1], spots: [{ wall: "z", u: 2.1, v: 3.7 }] },
+    clock: { kind: "wall", size: [1.4, 1.4], spots: [{ wall: "z", u: 4.9, v: 4.3 }] }
+  };
+  function sanitizeSpot(id, raw) {
+    const def = ITEMS[id];
+    if (!def || raw === null || typeof raw !== "object") return null;
+    const ok = (...values) => values.every((v) => Number.isFinite(v) && Math.abs(v) < 100);
+    if (def.kind === "wall") {
+      return (raw.wall === "x" || raw.wall === "z") && ok(raw.u, raw.v) ? { wall: raw.wall, u: raw.u, v: raw.v } : null;
+    }
+    if (!ok(raw.x, raw.z) || !Number.isInteger(raw.r) || raw.r < 0 || raw.r > 3) return null;
+    const spot = { x: raw.x, z: raw.z, r: raw.r };
+    if (raw.on !== void 0) {
+      if (def.kind !== "small" || !ITEMS[raw.on] || !ITEMS[raw.on].surface) return null;
+      spot.on = raw.on;
+    }
+    return spot;
+  }
 
   // docs/game-rules.js
   var game_rules_exports = {};
@@ -1448,36 +1617,18 @@ var GameBundle = (() => {
   function ownedItemIds(raw) {
     return Array.isArray(raw.ownedItems) ? raw.ownedItems.filter((id) => SHOP_ITEMS.some((it) => it.id === id)) : [];
   }
-  function normalizePlaced(itemId, cellIndex, rotation) {
-    return {
-      itemId,
-      cellIndex,
-      rotation: (rotation % ITEM_ROTATIONS + ITEM_ROTATIONS) % ITEM_ROTATIONS,
-      placementVersion: PLACEMENT_VERSION
-    };
+  function normalizePlaced(itemId, spot) {
+    return { itemId, spot: sanitizeSpot(itemId, spot), placementVersion: PLACEMENT_VERSION };
   }
   function migratePlacedItems(rawPlaced, ownedIds) {
-    const valid = Array.isArray(rawPlaced) ? rawPlaced.filter((p) => isRecord(p) && ITEM_TYPES[p.itemId] && ownedIds.includes(p.itemId) && Number.isInteger(p.cellIndex) && p.cellIndex >= 0).map((p) => normalizePlaced(p.itemId, p.cellIndex, num(p.rotation, 0))) : [];
-    const byItem = /* @__PURE__ */ new Map();
-    for (const p of valid) if (!byItem.has(p.itemId)) byItem.set(p.itemId, p);
-    const slabCellsTaken = /* @__PURE__ */ new Set();
-    let nextCell = 0;
-    const freeCell = () => {
-      while (slabCellsTaken.has(nextCell)) nextCell++;
-      const cell = nextCell;
-      slabCellsTaken.add(cell);
-      return cell;
-    };
-    const result = [];
-    for (const id of ownedIds) {
-      let p = byItem.get(id) || normalizePlaced(id, ITEM_TYPES[id] === "slab" ? freeCell() : 0, 0);
-      if (ITEM_TYPES[id] === "slab") {
-        if (slabCellsTaken.has(p.cellIndex)) p = normalizePlaced(id, freeCell(), p.rotation);
-        else slabCellsTaken.add(p.cellIndex);
-      }
-      result.push(p);
+    const saved = /* @__PURE__ */ new Map();
+    for (const p of Array.isArray(rawPlaced) ? rawPlaced : []) {
+      if (isRecord(p) && p.placementVersion === PLACEMENT_VERSION && !saved.has(p.itemId)) saved.set(p.itemId, p.spot);
     }
-    return result;
+    return ownedIds.map((id) => {
+      var _a;
+      return normalizePlaced(id, (_a = saved.get(id)) != null ? _a : null);
+    });
   }
   function migrateAchievements(raw) {
     const stats = defaultAchievementStats();
@@ -3046,14 +3197,11 @@ var GameBundle = (() => {
   __export(game_shop_exports, {
     buyIceAge: () => buyIceAge,
     buyStreakFreeze: () => buyStreakFreeze,
-    cellTakenBy: () => cellTakenBy,
     defaultPlaceItem: () => defaultPlaceItem,
-    firstFreeCell: () => firstFreeCell,
     itemIsUnlockable: () => itemIsUnlockable,
     itemPlacement: () => itemPlacement,
-    placeItem: () => placeItem,
+    moveRoomItem: () => moveRoomItem,
     purchaseItem: () => purchaseItem,
-    rotateItem: () => rotateItem,
     shopItemById: () => shopItemById
   });
   function shopItemById(id) {
@@ -3104,50 +3252,18 @@ var GameBundle = (() => {
   function itemPlacement(itemId) {
     return state.placedItems.find((p) => p.itemId === itemId) || null;
   }
-  function cellTakenBy(cellIndex) {
-    return state.placedItems.find(
-      (p) => ITEM_TYPES[p.itemId] === "slab" && p.cellIndex === cellIndex
-    ) || null;
-  }
   function defaultPlaceItem(id) {
     if (itemPlacement(id)) return;
-    const cell = ITEM_TYPES[id] === "slab" ? firstFreeCell() : 0;
-    state.placedItems.push(normalizePlaced(id, cell, 0));
+    state.placedItems.push(normalizePlaced(id, null));
   }
-  function firstFreeCell() {
-    let cell = 0;
-    while (cellTakenBy(cell)) cell++;
-    return cell;
-  }
-  function placeItem(itemId, cellIndex) {
-    const placement = itemPlacement(itemId);
-    if (!placement) return { ok: false, reason: "not owned" };
-    if (!Number.isInteger(cellIndex) || cellIndex < 0) return { ok: false, reason: "cell" };
-    if (ITEM_TYPES[itemId] === "slab" && cellTakenBy(cellIndex)) {
-      return { ok: false, reason: "occupied" };
-    }
-    const previousCell = placement.cellIndex;
-    placement.cellIndex = cellIndex;
-    placement.placementVersion = PLACEMENT_VERSION;
-    const moved = cellIndex !== previousCell;
-    saveState();
-    if (moved) {
-      announceAchievements(trackAchievement({
-        itemMoves: state.achievements.stats.itemMoves + 1
-      }));
-      saveState();
-    }
-    return { ok: true };
-  }
-  function rotateItem(itemId) {
-    const placement = itemPlacement(itemId);
-    if (!placement) return { ok: false, reason: "not owned" };
-    placement.rotation = (placement.rotation + 1) % ITEM_ROTATIONS;
-    placement.placementVersion = PLACEMENT_VERSION;
-    saveState();
-    announceAchievements(trackAchievement({
-      itemMoves: state.achievements.stats.itemMoves + 1
-    }));
+  function moveRoomItem(itemId, layout) {
+    if (!itemPlacement(itemId)) return { ok: false, reason: "not owned" };
+    state.placedItems = state.placedItems.map((p) => {
+      const spot = layout[p.itemId];
+      if (!spot || !p.spot && p.itemId !== itemId && ITEMS[p.itemId].spots.includes(spot)) return p;
+      return normalizePlaced(p.itemId, spot);
+    });
+    announceAchievements(trackAchievement({ itemMoves: state.achievements.stats.itemMoves + 1 }));
     saveState();
     return { ok: true };
   }
