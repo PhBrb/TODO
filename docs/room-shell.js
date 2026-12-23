@@ -1,8 +1,7 @@
 // The room itself: stone floor, block walls, window, and the small garden around it.
-import { ModelBuilder, ellipsoid, leaf, seededRandom } from "./room-geometry.js";
+import { TEXTURE, ModelBuilder, ellipsoid, leaf, seededRandom } from "./room-geometry.js";
 import { WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
 import { PALETTE as P } from "./room-models.js";
-import { TILED_FLOOR, TILED_WALL } from "./room-lighting.js";
 
 const WALL_DEPTH = 0.85;
 const BASE_DEPTH = 1.5;
@@ -13,18 +12,18 @@ const WALL_COLOR = 0x9cb0f6;
 const CAP_COLOR = 0xaccaff;
 
 // Floor and walls are large, softly rounded bodies. Their tiles are only faint
-// dents that the surface shader draws (see TILED_* in room-lighting.js).
+// dents that the surface shader draws (see room-textures.js).
 function stone(b, from, to, { r = 0.2, color = FLOOR_COLOR, bottom = FLOOR_LOW } = {}) {
   b.box(to[0] - from[0], to[1] - from[1], to[2] - from[2], color, {
     at: [(from[0] + to[0]) / 2, from[1], (from[2] + to[2]) / 2],
-    r, seg: 5, rough: 0.85, grain: TILED_FLOOR, bottom,
+    r, seg: 5, rough: 0.85, texture: TEXTURE.floor, bottom,
   });
 }
 
 function wall(b, size, hole) {
   // Built along +x with its inner face at z = 0; `hole` is [from, to] or null.
   const part = (x0, x1, y0, y1, r) => b.box(x1 - x0, y1 - y0, WALL_DEPTH, WALL_COLOR, {
-    at: [(x0 + x1) / 2, y0, -WALL_DEPTH / 2], r, seg: r > 0.1 ? 5 : 1, rough: 0.88, grain: TILED_WALL,
+    at: [(x0 + x1) / 2, y0, -WALL_DEPTH / 2], r, seg: r > 0.1 ? 5 : 1, rough: 0.88, texture: TEXTURE.wall,
   });
   const start = -WALL_DEPTH;
   if (hole) {
@@ -37,7 +36,7 @@ function wall(b, size, hole) {
     part(start, size, -0.3, WALL_HEIGHT + 0.2, 0.2);
   }
   b.box(size - start + 0.04, CAP_HEIGHT, WALL_DEPTH + 0.06, CAP_COLOR, {
-    at: [(size + start) / 2, WALL_HEIGHT - 0.1, -WALL_DEPTH / 2], r: 0.18, seg: 5, rough: 0.8, grain: TILED_WALL,
+    at: [(size + start) / 2, WALL_HEIGHT - 0.1, -WALL_DEPTH / 2], r: 0.18, seg: 5, rough: 0.8, texture: TEXTURE.wall,
   });
 }
 
@@ -45,7 +44,7 @@ function windowFrame(b, center) {
   const w = WINDOW.width;
   const h = WINDOW.top - WINDOW.bottom;
   const mid = WINDOW.bottom;
-  const wood = { grain: 1, rough: 0.6 };
+  const wood = { texture: TEXTURE.wood, rough: 0.6 };
   const light = 0xf0bf85;
   b.group({ at: [0, 0, center], rot: [0, Math.PI / 2, 0] }, () => {
     for (const s of [-1, 1]) b.box(0.32, h + 0.1, 0.5, light, { ...wood, at: [s * (w / 2 - 0.02), mid - 0.05, -0.1], r: 0.06, seg: 2 });
@@ -74,7 +73,7 @@ function bush(b, at, radius, seed) {
 
 function planter(b, at, scale) {
   b.group({ at, scale }, () => {
-    b.box(0.9, 0.75, 0.9, P.white, { r: 0.14, seg: 3, bottom: 0xd9cdd0, rough: 0.5 });
+    b.box(0.9, 0.75, 0.9, P.white, { r: 0.14, seg: 3, bottom: 0xd9cdd0, rough: 0.5, texture: TEXTURE.clay });
     b.box(0.72, 0.04, 0.72, P.soil, { at: [0, 0.73, 0], r: 0.02 });
     const rnd = seededRandom(90);
     for (let i = 0; i < 14; i++) {
@@ -96,8 +95,8 @@ export function shellGeometry(size) {
   // The window wall runs along z; mirror it so that its inner face looks to +x.
   b.group({ rot: [0, Math.PI / 2, 0], scale: [-1, 1, 1] }, () => wall(b, size, [center - WINDOW.width / 2, center + WINDOW.width / 2]));
   // Skirting boards.
-  b.box(size, 0.24, 0.1, P.woodLight, { grain: 1, rough: 0.6, at: [size / 2, 0, 0.04], r: 0.03 });
-  b.box(0.1, 0.24, size, P.woodLight, { grain: 1, rough: 0.6, at: [0.04, 0, size / 2], r: 0.03 });
+  b.box(size, 0.24, 0.1, P.woodLight, { texture: TEXTURE.wood, rough: 0.6, at: [size / 2, 0, 0.04], r: 0.03 });
+  b.box(0.1, 0.24, size, P.woodLight, { texture: TEXTURE.wood, rough: 0.6, at: [0.04, 0, size / 2], r: 0.03 });
   windowFrame(b, center);
 
   // Outer stone columns behind the right-hand wall, one with a plant on top.
@@ -112,7 +111,7 @@ export function shellGeometry(size) {
   stone(b, [outer, -BASE_DEPTH, size - 0.3], [1.9, -0.3, size + 1]);
   bush(b, [1.25, -0.3, size + 0.5], 0.5, 3);
   b.group({ at: [-0.2, -0.3, size + 0.5] }, () => planter(b, [0, 0, 0], 0.85));
-  const rail = { grain: 1, rough: 0.65, bottom: 0xd9a272 };
+  const rail = { texture: TEXTURE.wood, rough: 0.65, bottom: 0xd9a272 };
   for (const x of [0.25, 1.05, 1.85]) b.box(0.26, 0.95, 0.26, 0xefc093, { ...rail, at: [x, 0, size - 0.22] });
   b.box(2.05, 0.26, 0.36, 0xf3c79c, { ...rail, at: [1.05, 0.88, size - 0.22], r: 0.07, seg: 2 });
   return b.build();

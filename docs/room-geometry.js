@@ -4,8 +4,13 @@
 //
 // Baked vertex attributes:
 //   color    linear RGB albedo
-//   surface  x = roughness, y = emission strength, z = wood grain amount, or TILED_* (room-lighting.js)
+//   surface  x = roughness, y = emission strength, z = one of TEXTURE
+//   grain    position inside the part, which the texture is drawn from; it moves
+//            with the item, and for wood x runs along the plank
 import * as THREE from "three";
+
+// Surface textures, drawn by the shader in room-textures.js.
+export const TEXTURE = { none: 0, wood: 1, fabric: 2, rug: 3, leaf: 4, clay: 5, fur: 6, floor: 7, wall: 8 };
 
 const scratchColor = new THREE.Color();
 
@@ -318,6 +323,8 @@ export class ModelBuilder {
     this.normal = [];
     this.color = [];
     this.surface = [];
+    this.grain = [];
+    this.parts = 0;
     this.index = [];
     this.stack = [new THREE.Matrix4()];
   }
@@ -330,7 +337,7 @@ export class ModelBuilder {
     return this;
   }
 
-  // options: at, rot (Euler), scale, rough, glow, grain,
+  // options: at, rot (Euler), scale, rough, glow, texture (see TEXTURE),
   //          bottom (colour blended in towards the part's lowest point),
   //          paint(x, y, z, normal) => colour | null, in the part's own space
   add(geometry, color, options = {}) {
@@ -344,8 +351,12 @@ export class ModelBuilder {
     const shade = geometry.userData.shade;
     const rough = options.rough ?? 0.75;
     const glow = options.glow ?? 0;
-    const grain = options.grain ?? 0;
+    const texture = options.texture ?? (shade ? TEXTURE.leaf : TEXTURE.none);
     geometry.computeBoundingBox();
+    const axes = grainAxes(geometry.boundingBox, texture);
+    const stretch = Array.isArray(options.scale) ? options.scale : [1, 1, 1].map(() => options.scale ?? 1);
+    // Every part starts somewhere else in the texture, so no two look alike.
+    const shift = texture === TEXTURE.leaf || texture === TEXTURE.clay ? 0 : (this.parts++ * 3.71) % 40;
     const minY = geometry.boundingBox.min.y;
     const spanY = Math.max(1e-6, geometry.boundingBox.max.y - minY);
     const v = new THREE.Vector3();
@@ -362,13 +373,15 @@ export class ModelBuilder {
         const t = (v.y - minY) / spanY;
         c = c.map((channel, k) => low[k] + (channel - low[k]) * t);
       }
+      const local = [v.x * stretch[0], v.y * stretch[1], v.z * stretch[2]];
+      this.grain.push(local[axes[0]] + shift, local[axes[1]] + shift * 0.37, local[axes[2]]);
       const s = shade ? shade[i] : 1;
       v.applyMatrix4(m);
       nv.applyMatrix3(nm).normalize();
       this.position.push(v.x, v.y, v.z);
       this.normal.push(nv.x, nv.y, nv.z);
       this.color.push(c[0] * s, c[1] * s, c[2] * s);
-      this.surface.push(rough, glow, grain);
+      this.surface.push(rough, glow, texture);
     }
     const flip = m.determinant() < 0;
     const idx = geometry.index;
@@ -394,9 +407,17 @@ export class ModelBuilder {
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.normal, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.color, 3));
     g.setAttribute("surface", new THREE.Float32BufferAttribute(this.surface, 3));
+    g.setAttribute("grain", new THREE.Float32BufferAttribute(this.grain, 3));
     g.setIndex(this.index);
     return g;
   }
+}
+
+// Wood grain runs along the longest side of a plank; the rest keeps its axes.
+function grainAxes(bounds, texture) {
+  if (texture !== TEXTURE.wood) return [0, 1, 2];
+  const size = bounds.max.clone().sub(bounds.min).toArray();
+  return [0, 1, 2].sort((a, b) => size[b] - size[a]);
 }
 
 function matrixOf({ at = [0, 0, 0], rot = [0, 0, 0], scale = 1 }) {

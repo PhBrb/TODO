@@ -2,7 +2,7 @@
 // tiles; items stand on y = 0, centred on their footprint, facing +z. Wall items
 // are centred on their middle with their back at z = 0.
 import {
-  ModelBuilder, cushion, cylinder, ellipsoid, lathe, leaf, meshField, sdf, seededRandom, torus, tube,
+  TEXTURE, ModelBuilder, cushion, cylinder, ellipsoid, lathe, leaf, meshField, sdf, seededRandom, torus, tube,
 } from "./room-geometry.js";
 
 export const PALETTE = {
@@ -28,7 +28,8 @@ export const PALETTE = {
 };
 const P = PALETTE;
 const TAU = Math.PI * 2;
-const WOOD = { grain: 1, rough: 0.6 };
+const WOOD = { texture: TEXTURE.wood, rough: 0.6 };
+const FABRIC = TEXTURE.fabric;
 
 const wood = (extra) => ({ ...WOOD, ...extra });
 
@@ -38,7 +39,7 @@ function pot(b, radius, height, color, extra = {}) {
   b.add(lathe([
     [0, 0], [radius * 0.68, 0], [radius * 0.98, height * 0.9], [radius * 1.02, height],
     [radius * 0.86, height], [radius * 0.82, height * 0.86], [0, height * 0.86],
-  ], 28, radius * 0.12), color, { rough: 0.45, ...extra });
+  ], 28, radius * 0.12), color, { rough: 0.45, texture: TEXTURE.clay, ...extra });
   b.add(cylinder(radius * 0.83, 0.03, { round: 0.01 }), P.soil, { at: [0, height * 0.85, 0], rough: 1 });
 }
 
@@ -62,10 +63,10 @@ function foliage(b, { count, length, width, seed, height = 0.3, colors = [P.leaf
 function book(b, w, h, d, cover, at, rot = [0, 0, 0]) {
   // Lies flat, spine towards +z.
   b.group({ at, rot }, () => {
-    b.box(w, h * 0.16, d, cover, { r: 0.02 });
-    b.box(w, h * 0.16, d, cover, { at: [0, h * 0.84, 0], r: 0.02 });
+    b.box(w, h * 0.16, d, cover, { r: 0.02, texture: FABRIC });
+    b.box(w, h * 0.16, d, cover, { at: [0, h * 0.84, 0], r: 0.02, texture: FABRIC });
     b.box(w * 0.94, h * 0.72, d * 0.94, P.cream, { at: [0, h * 0.14, -d * 0.02], r: 0.01, rough: 0.9 });
-    b.box(w, h, d * 0.08, cover, { at: [0, 0, d * 0.47], r: 0.03 });
+    b.box(w, h, d * 0.08, cover, { at: [0, 0, d * 0.47], r: 0.03, texture: FABRIC });
   });
 }
 
@@ -78,7 +79,7 @@ function bookRow(b, x0, x1, y, z, depth, height, seed, colors) {
     if (x + w > x1) break;
     const h = height * (0.78 + rnd() * 0.22);
     const color = colors[Math.floor(rnd() * colors.length)];
-    b.box(w - 0.012, h, depth, color, { at: [x + w / 2, y, z], r: 0.025, rough: 0.7 });
+    b.box(w - 0.012, h, depth, color, { at: [x + w / 2, y, z], r: 0.025, rough: 0.7, texture: FABRIC });
     b.box(w - 0.008, h * 0.06, depth, P.cream, { at: [x + w / 2, y + h * 0.74, z + 0.006], r: 0.01 });
     x += w;
   }
@@ -87,7 +88,7 @@ function bookRow(b, x0, x1, y, z, depth, height, seed, colors) {
 const BOOK_COLORS = [P.blue, P.blueDeep, P.blueLight, 0x4f86b8, 0xe9c99b, 0xd98a56, 0x5f9f8a, P.cream];
 
 function mugShape(b, r, h, color) {
-  b.add(lathe([[0, 0], [r * 0.88, 0], [r, h * 0.2], [r, h], [r * 0.84, h], [r * 0.82, h * 0.2], [0, h * 0.16]], 24, 0.02), color, { rough: 0.35 });
+  b.add(lathe([[0, 0], [r * 0.88, 0], [r, h * 0.2], [r, h], [r * 0.84, h], [r * 0.82, h * 0.2], [0, h * 0.16]], 24, 0.02), color, { rough: 0.35, texture: TEXTURE.clay });
   b.add(cylinder(r * 0.83, 0.02, { round: 0.005 }), 0x7a4a2c, { at: [0, h * 0.82, 0], rough: 0.25 });
   b.add(torus(h * 0.28, r * 0.15, { arc: Math.PI, segments: 14 }), color, { at: [r * 0.95, h * 0.5, 0], rot: [0, 0, -Math.PI / 2], rough: 0.35 });
 }
@@ -120,10 +121,10 @@ function chair(b) {
     }
     b.add(cylinder(0.09, 0.85), 0x565866, { at: [0, 0.2, 0], rough: 0.3 });
     b.box(1.0, 0.1, 0.9, P.charcoal, { at: [0, 0.98, 0], rough: 0.5 });
-    b.box(1.45, 0.32, 1.35, P.blue, { at: [0, 1.05, 0.02], r: 0.15, seg: 3, bottom: P.blueDeep });
+    b.box(1.45, 0.32, 1.35, P.blue, { at: [0, 1.05, 0.02], r: 0.15, seg: 3, bottom: P.blueDeep, texture: FABRIC });
     b.box(0.2, 1.0, 0.1, P.charcoal, { at: [0, 1.05, -0.72], rough: 0.5 });
     // The back rest wraps slightly around the sitter.
-    b.box(1.3, 1.25, 0.28, P.blue, { at: [0, 1.52, -0.66], rot: [-0.12, 0, 0], r: 0.14, seg: 3, bottom: P.blueDeep });
+    b.box(1.3, 1.25, 0.28, P.blue, { at: [0, 1.52, -0.66], rot: [-0.12, 0, 0], r: 0.14, seg: 3, bottom: P.blueDeep, texture: FABRIC });
     for (const s of [-1, 1]) {
       b.box(0.09, 0.5, 0.12, P.charcoal, { at: [s * 0.79, 1.15, -0.1], rough: 0.5 });
       b.box(0.17, 0.11, 0.72, P.charcoal, { at: [s * 0.79, 1.62, -0.02], r: 0.05, seg: 2, rough: 0.5 });
@@ -141,17 +142,17 @@ function bed(b) {
     b.box(0.24, 0.62, 0.24, P.wood, wood({ at: [s * 1.46, 0, 2.18], bottom: P.woodDark }));
   }
   b.box(3.1, 0.46, 0.2, P.wood, wood({ at: [0, 0.4, 2.22], bottom: P.woodDark }));
-  b.box(2.9, 0.55, 4.25, P.cream, { at: [0, 0.68, 0], r: 0.18, seg: 3, rough: 0.95 });
+  b.box(2.9, 0.55, 4.25, P.cream, { at: [0, 0.68, 0], r: 0.18, seg: 3, rough: 0.95, texture: FABRIC });
   // Duvet with a softly wavy hem, hanging over the sides.
   b.box(3.2, 0.62, 2.95, P.blue, {
-    at: [0, 0.84, 0.74], r: 0.2, seg: 4, rough: 0.95, bottom: 0x4a76e4,
+    at: [0, 0.84, 0.74], r: 0.2, seg: 4, rough: 0.95, texture: FABRIC, bottom: 0x4a76e4,
   });
-  b.box(3.24, 0.24, 0.62, P.blueLight, { at: [0, 1.29, -0.62], r: 0.12, seg: 3, rough: 0.95 });
-  b.add(cushion(1.3, 0.44, 0.86), P.white, { at: [-0.68, 1.2, -1.52], rot: [0.28, 0.06, 0.03], rough: 0.95 });
-  b.add(cushion(1.3, 0.44, 0.86), P.white, { at: [0.7, 1.2, -1.5], rot: [0.3, -0.08, -0.02], rough: 0.95 });
+  b.box(3.24, 0.24, 0.62, P.blueLight, { at: [0, 1.29, -0.62], r: 0.12, seg: 3, rough: 0.95, texture: FABRIC });
+  b.add(cushion(1.3, 0.44, 0.86), P.white, { at: [-0.68, 1.2, -1.52], rot: [0.28, 0.06, 0.03], rough: 0.95, texture: FABRIC });
+  b.add(cushion(1.3, 0.44, 0.86), P.white, { at: [0.7, 1.2, -1.5], rot: [0.3, -0.08, -0.02], rough: 0.95, texture: FABRIC });
   // Round throw blanket for the cat.
-  b.add(lathe([[0, 0], [1.08, 0], [1.1, 0.05], [0.98, 0.085], [0, 0.075]], 40, 0.03), 0x4f7fee, { at: [0.1, 1.44, 0.42], scale: [1, 1, 0.92], rough: 1 });
-  b.add(torus(1.03, 0.055, { segments: 48 }), P.blueLight, { at: [0.1, 1.47, 0.42], rot: [Math.PI / 2, 0, 0], scale: [1, 0.92, 1], rough: 1 });
+  b.add(lathe([[0, 0], [1.08, 0], [1.1, 0.05], [0.98, 0.085], [0, 0.075]], 40, 0.03), 0x4f7fee, { at: [0.1, 1.44, 0.42], scale: [1, 1, 0.92], rough: 1, texture: FABRIC });
+  b.add(torus(1.03, 0.055, { segments: 48 }), P.blueLight, { at: [0.1, 1.47, 0.42], rot: [Math.PI / 2, 0, 0], scale: [1, 0.92, 1], rough: 1, texture: FABRIC });
 }
 
 function bookcase(b) {
@@ -170,10 +171,10 @@ function bookcase(b) {
   });
   bookRow(b, -0.82, 0.8, levels[2], 0.04, 0.62, 0.76, 16, BOOK_COLORS);
   bookRow(b, -0.1, 0.8, levels[1], 0.04, 0.62, 0.74, 29, BOOK_COLORS);
-  b.box(0.52, 0.42, 0.5, P.cream, { at: [-0.5, levels[1], 0.08], r: 0.06, seg: 2 });
+  b.box(0.52, 0.42, 0.5, P.cream, { at: [-0.5, levels[1], 0.08], r: 0.06, seg: 2, texture: FABRIC });
   b.box(0.56, 0.12, 0.54, P.blueLight, { at: [-0.5, levels[1] + 0.4, 0.08], r: 0.05, seg: 2 });
   for (const s of [-1, 1]) {
-    b.box(0.78, 0.7, 0.62, 0xe0b27c, { at: [s * 0.42, levels[0], 0.08], r: 0.08, seg: 2, rough: 1, grain: 1 });
+    b.box(0.78, 0.7, 0.62, 0xe0b27c, { at: [s * 0.42, levels[0], 0.08], r: 0.08, seg: 2, rough: 1, texture: FABRIC });
     b.box(0.26, 0.08, 0.06, P.woodDeep, { at: [s * 0.42, levels[0] + 0.42, 0.39] });
   }
 }
@@ -223,14 +224,14 @@ function beanbag(b) {
     p.setXYZ(i, x * swell * 1.1, (flat + 0.66) * 0.86 - dimple, z * swell * 1.1);
   }
   g.computeVertexNormals();
-  b.add(g, P.blue, { rough: 0.9, bottom: P.blueDeep });
+  b.add(g, P.blue, { rough: 0.9, texture: FABRIC, bottom: P.blueDeep });
   b.add(ellipsoid(0.1, 0.05, 0.1, 14), P.blueDeep, { at: [0, 1.29, 0] });
 }
 
 function rug(b) {
   const w = 4.8;
   const d = 3.6;
-  b.box(w, 0.07, d, P.bluePale, { r: 0.03, rough: 1 });
+  b.box(w, 0.07, d, P.bluePale, { r: 0.03, rough: 1, texture: TEXTURE.rug });
   // Chequered weave of soft squares.
   const nx = 8;
   const nz = 6;
@@ -238,20 +239,20 @@ function rug(b) {
     for (let j = 0; j < nz; j++) {
       const edge = i === 0 || j === 0 || i === nx - 1 || j === nz - 1;
       const color = edge ? 0x8fb2f4 : (i + j) % 2 ? 0xc9dbfb : 0xa3c0f7;
-      b.box(w / nx - 0.015, 0.03, d / nz - 0.015, color, { at: [(i + 0.5) * w / nx - w / 2, 0.055, (j + 0.5) * d / nz - d / 2], r: 0.015, rough: 1 });
+      b.box(w / nx - 0.015, 0.03, d / nz - 0.015, color, { at: [(i + 0.5) * w / nx - w / 2, 0.055, (j + 0.5) * d / nz - d / 2], r: 0.015, rough: 1, texture: TEXTURE.rug });
     }
 }
 
 function roundRug(b) {
-  b.add(cylinder(2.5, 0.06, { segments: 64, round: 0.03 }), P.blueLight, { rough: 1 });
+  b.add(cylinder(2.5, 0.06, { segments: 64, round: 0.03 }), P.blueLight, { rough: 1, texture: TEXTURE.rug });
   const rings = [[2.3, 0xc9dbfb], [1.85, 0x7ea2f2], [1.4, 0xdbe7fd], [0.95, 0x8fb0f5], [0.5, 0xe6eefe]];
-  rings.forEach(([r, color], i) => b.add(cylinder(r, 0.012, { segments: 64, round: 0.006 }), color, { at: [0, 0.058 + i * 0.008, 0], rough: 1 }));
+  rings.forEach(([r, color], i) => b.add(cylinder(r, 0.012, { segments: 64, round: 0.006 }), color, { at: [0, 0.058 + i * 0.008, 0], rough: 1, texture: TEXTURE.rug }));
 }
 
 function doormat(b) {
-  b.box(1.7, 0.09, 1.2, P.blue, { r: 0.05, seg: 2, rough: 1 });
-  b.box(1.5, 0.02, 1.0, 0x4d7aea, { at: [0, 0.082, 0], r: 0.01, rough: 1 });
-  const paw = { rough: 1 };
+  b.box(1.7, 0.09, 1.2, P.blue, { r: 0.05, seg: 2, rough: 1, texture: TEXTURE.rug });
+  b.box(1.5, 0.02, 1.0, 0x4d7aea, { at: [0, 0.082, 0], r: 0.01, rough: 1, texture: TEXTURE.rug });
+  const paw = { rough: 1, texture: TEXTURE.rug };
   b.add(ellipsoid(0.2, 0.02, 0.16, 18), P.bluePale, { at: [0, 0.102, 0.1], ...paw });
   for (const [x, z, s] of [[-0.26, -0.06, 0.9], [-0.1, -0.2, 1], [0.1, -0.2, 1], [0.26, -0.06, 0.9]]) {
     b.add(ellipsoid(0.075 * s, 0.02, 0.1 * s, 14), P.bluePale, { at: [x, 0.102, z], ...paw });
@@ -352,7 +353,7 @@ function headphones(b) {
 
 function tableLamp(b) {
   b.add(lathe([[0, 0], [0.24, 0], [0.26, 0.07], [0.12, 0.13], [0.2, 0.3], [0.17, 0.46], [0.06, 0.54], [0.05, 0.66], [0, 0.66]], 28, 0.05), P.brass, { rough: 0.35 });
-  b.add(lathe([[0.42, 0.52], [0.3, 1.14], [0.27, 1.14], [0.39, 0.52]], 36, 0.02), 0xffe0a0, { glow: 0.95, rough: 0.9 });
+  b.add(lathe([[0.42, 0.52], [0.3, 1.14], [0.27, 1.14], [0.39, 0.52]], 36, 0.02), 0xffe0a0, { glow: 0.95, rough: 0.9, texture: FABRIC });
   b.add(cylinder(0.27, 0.02, { segments: 30, round: 0.01 }), 0xfff0c4, { at: [0, 1.1, 0], glow: 1.2 });
 }
 
@@ -378,7 +379,7 @@ function boba(b) {
 
 function bobaCup(b) {
   b.add(lathe([[0, 0], [0.27, 0], [0.37, 0.66], [0, 0.66]], 32, 0.09), 0xe9bd91, {
-    rough: 0.9,
+    rough: 0.9, texture: FABRIC,
     paint: (x, y) => (y > 0.5 ? P.cream : null),
   });
   const rnd = seededRandom(3);
@@ -387,7 +388,7 @@ function bobaCup(b) {
     const y = 0.07 + rnd() * 0.15;
     b.add(ellipsoid(0.05, 0.05, 0.035, 10), 0x4a2c22, { at: [Math.sin(a) * (0.28 + y * 0.14), y, Math.cos(a) * (0.28 + y * 0.14)], rot: [0, a, 0] });
   }
-  b.add(lathe([[0, 0.62], [0.4, 0.62], [0.4, 0.7], [0.3, 0.84], [0, 0.88]], 32, 0.05), P.bluePale, { rough: 0.7 });
+  b.add(lathe([[0, 0.62], [0.4, 0.62], [0.4, 0.7], [0.3, 0.84], [0, 0.88]], 32, 0.05), P.bluePale, { rough: 0.7, texture: FABRIC });
   b.add(cylinder(0.05, 0.42, { segments: 14, round: 0.015 }), P.blue, { at: [0.08, 0.78, 0], rot: [0, 0, -0.2] });
   for (const s of [-1, 1]) {
     b.add(ellipsoid(0.034, 0.042, 0.02, 12), 0x33232a, { at: [s * 0.12, 0.42, 0.335], rough: 0.2 });
@@ -440,7 +441,7 @@ function sleepingCat(b) {
   const field = sdf.union(0.05, body, sdf.union(0.04, head, earA, earB), tail, paws);
   const mesh = meshField(field, [[-1, -0.05, -0.65], [0.95, 0.75, 0.75]], 0.032);
   b.add(mesh, orange, {
-    rough: 0.95,
+    rough: 0.95, texture: TEXTURE.fur,
     paint: (x, y, z) => {
       if (paws(x, y, z) < 0.02) return white;
       if (tail(x, y, z) < 0.015) return x < 0.16 ? white : Math.sin(x * 17 + z * 6) > 0.62 ? stripe : null;
@@ -502,7 +503,7 @@ function shelves(b) {
 
 function framed(b, w, h, face) {
   b.box(w, h, 0.12, P.wood, wood({ at: [0, -h / 2, 0.06], r: 0.05, seg: 2 }));
-  b.box(w - 0.2, h - 0.2, 0.03, face, { at: [0, -h / 2 + 0.1, 0.115], r: 0.012, rough: 0.95 });
+  b.box(w - 0.2, h - 0.2, 0.03, face, { at: [0, -h / 2 + 0.1, 0.115], r: 0.012, rough: 0.95, texture: FABRIC });
 }
 
 // Tick with its lowest point at `at`.
@@ -555,8 +556,8 @@ export function buildClockHand(length, width) {
 // ---- Reward chest -----------------------------------------------------------------
 
 function pedestal(b) {
-  b.box(1.7, 0.14, 1.5, 0xe9d2bd, { r: 0.06, seg: 2 });
-  b.box(1.48, 0.12, 1.28, P.white, { at: [0, 0.13, 0], r: 0.05, seg: 2 });
+  b.box(1.7, 0.14, 1.5, 0xe9d2bd, { r: 0.06, seg: 2, texture: TEXTURE.clay });
+  b.box(1.48, 0.12, 1.28, P.white, { at: [0, 0.13, 0], r: 0.05, seg: 2, texture: TEXTURE.clay });
 }
 
 const CHEST = { w: 1.2, h: 0.55, d: 0.85, y: 0.25 };

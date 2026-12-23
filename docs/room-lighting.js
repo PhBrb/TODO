@@ -6,6 +6,8 @@
 // redrawn when something in the room moved, so a resting room costs nothing extra.
 import * as THREE from "three";
 import { createSunbeam } from "./room-sunbeam.js";
+import { TEXTURE } from "./room-geometry.js";
+import { TEXTURE_GLSL } from "./room-textures.js";
 
 const GRID = 5;
 const DOME_SAMPLES = GRID * GRID;
@@ -13,9 +15,6 @@ const TILE = 512;
 // The way the sunlight travels.
 const SUN_DIRECTION = new THREE.Vector3(1, -0.72, -0.72).normalize();
 export const OCCLUDER_LAYER = 1;
-// Values for the `grain` channel of a baked model: surfaces with faint tile joints.
-export const TILED_FLOOR = -1;
-export const TILED_WALL = -2;
 
 function domeDirections() {
   const list = [];
@@ -36,73 +35,9 @@ uniform vec3 uGlow;
 varying vec3 vRoomPosition;
 varying vec3 vRoomNormal;
 varying vec3 vSurface;
+varying vec3 vGrain;
 
-float roomHash(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-
-float roomNoise(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(roomHash(i), roomHash(i + vec3(1, 0, 0)), f.x),
-        mix(roomHash(i + vec3(0, 1, 0)), roomHash(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(roomHash(i + vec3(0, 0, 1)), roomHash(i + vec3(1, 0, 1)), f.x),
-        mix(roomHash(i + vec3(0, 1, 1)), roomHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-
-// Look of one stone tile: every tile has its own shade, tint, brushed texture and
-// a barely noticeable tilt. Changes the colour and returns the bent normal.
-vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color) {
-  vec3 size = isWall ? vec3(1.0, 0.95, 1.0) : vec3(1.0, 0.8, 1.0);
-  vec3 cell = floor((position - normal * 0.05) / size);
-  float shade = roomHash(cell + 7.31);
-  float tint = roomHash(cell * 1.7 + 31.7);
-  float rare = roomHash(cell * 2.3 + 57.9);
-  if (isWall) {
-    // Walls vary mostly from column to column.
-    float column = roomHash(vec3(cell.x, 4.0, cell.z) * 1.3 + 11.1);
-    color *= 1.0 + 0.16 * (column - 0.5) + 0.12 * (shade - 0.5);
-    color *= mix(vec3(1.03, 0.98, 1.0), vec3(0.87, 0.98, 1.08), tint);
-    color *= 1.0 - vec3(0.13, 0.08, 0.02) * step(0.86, rare);
-  } else {
-    color *= 1.0 + 0.24 * (shade - 0.42);
-    color *= mix(vec3(1.01, 0.96, 0.98), vec3(1.0, 1.04, 1.0), tint);
-    color *= 1.0 - vec3(0.17, 0.23, 0.25) * step(0.86, rare);
-  }
-
-  // Brushed stone: soft clouds and fine strokes that start anew on each tile.
-  vec3 local = position + cell * 3.17;
-  bool turned = tint > 0.5;
-  vec3 strokes = isWall ? vec3(5.0, 26.0, 5.0) : (turned ? vec3(26.0, 9.0, 4.0) : vec3(4.0, 9.0, 26.0));
-  float clouds = roomNoise(local * 3.1) * 0.65 + roomNoise(local * 8.3) * 0.35;
-  float brush = roomNoise(local * strokes);
-  float pores = smoothstep(0.80, 0.92, roomNoise(local * 19.0));
-  color *= 1.0 + (isWall ? 0.14 : 0.20) * (clouds - 0.5) + 0.10 * (brush - 0.5) - 0.07 * pores;
-
-  // Shallow joints, a little deeper where four tiles meet, with worn light edges.
-  vec3 offset = (fract(position / size - 0.5) - 0.5) * size;
-  vec3 across = smoothstep(0.75, 0.35, abs(normal));
-  // No joint along the top and bottom edges of the floor.
-  if (!isWall) across.y *= step(0.4, abs(position.y)) * step(-1.3, position.y);
-  vec3 dent = across * exp(-offset * offset / 0.0011);
-  vec3 wide = across * exp(-offset * offset / 0.0035);
-  float joint = max(dent.x, max(dent.y, dent.z));
-  float crossing = wide.x * wide.y + wide.y * wide.z + wide.x * wide.z;
-  vec3 rim = abs(offset) - 0.075;
-  vec3 worn = across * exp(-rim * rim / 0.0008);
-  color *= 1.0 + 0.07 * max(worn.x, max(worn.y, worn.z)) * (1.0 - joint);
-  color *= 1.0 - (isWall ? vec3(0.20, 0.18, 0.10) : vec3(0.16, 0.24, 0.29)) * joint;
-  color *= 1.0 - (isWall ? vec3(0.16, 0.15, 0.09) : vec3(0.16, 0.26, 0.32)) * min(1.0, crossing);
-
-  vec3 tilt = (vec3(shade, tint, rare) - 0.5) * 0.09 * across;
-  vec3 grit = (vec3(brush, clouds, pores) - 0.5) * 0.05 * across;
-  return normalize(normal + tilt + grit - sign(offset) * smoothstep(0.0, 0.012, abs(offset)) * dent * 0.24);
-}
-
+${TEXTURE_GLSL}
 vec3 roomAmbient(vec3 position, vec3 normal) {
   float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec3 origin = position + normal * 0.07;
@@ -316,22 +251,25 @@ export function createLighting(renderer, scene) {
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", `#include <common>
 attribute vec3 surface;
+attribute vec3 grain;
 varying vec3 vRoomPosition;
 varying vec3 vRoomNormal;
-varying vec3 vSurface;`)
+varying vec3 vSurface;
+varying vec3 vGrain;`)
           .replace("#include <project_vertex>", `#include <project_vertex>
 vRoomPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vRoomNormal = mat3(modelMatrix) * objectNormal;
-vSurface = surface;`);
+vSurface = surface;
+vGrain = grain;`);
         shader.fragmentShader = shader.fragmentShader
           .replace("#include <common>", "#include <common>\n" + AMBIENT_PARS)
           .replace("#include <color_fragment>", `#include <color_fragment>
-float mottle = roomNoise(vRoomPosition * 2.3) * 0.6 + roomNoise(vRoomPosition * 7.0) * 0.4;
-diffuseColor.rgb *= 0.95 + 0.10 * mottle;
 vec3 roomNormal = normalize(vRoomNormal);
-if (vSurface.z < -0.5) {
-  roomNormal = tileSurface(vRoomPosition, roomNormal, vSurface.z < -1.5, diffuseColor.rgb);
-}`)
+float relief = 0.0;
+int kind = int(vSurface.z + 0.5);
+if (kind >= ${TEXTURE.floor}) roomNormal = tileSurface(vRoomPosition, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb, relief);
+else relief = partSurface(kind, vGrain, diffuseColor.rgb);
+roomNormal = bendNormal(vRoomPosition, roomNormal, relief);`)
           .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(roomNormal, 0.0)).xyz);")
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurface.x;")
           .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += diffuseColor.rgb * vSurface.y;
