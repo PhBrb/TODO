@@ -437,7 +437,7 @@ function poster(b) {
 function pinboard(b) {
   framed(b, 1.9, 2.1, 0xdca36b);
   // Papers hang from their pin and flap in the wind.
-  const below = (pin) => (x, y) => (pin - y) * 0.8;
+  const below = (pin) => (x, y) => (pin - y) * 0.4;
   const note = (x, y, w, h, color, tilt, pin) => b.group({ at: [x, y, 0.15], rot: [0, 0, tilt] }, () => {
     b.swaying(below(y + h / 2 - 0.09), () => b.box(w, h, 0.02, color, { at: [0, -h / 2, 0], r: 0.008, rough: 0.95 }));
     b.add(ellipsoid(0.045, 0.045, 0.04, 12), pin, { at: [0, h / 2 - 0.09, 0.03], rough: 0.3 });

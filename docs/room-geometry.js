@@ -410,7 +410,7 @@ export class ModelBuilder {
         const t = (v.y - minY) / spanY;
         c = c.map((channel, k) => low[k] + (channel - low[k]) * t);
       }
-      let sway = texture === TEXTURE.leaf ? v.length() * 0.42 : 0;
+      let sway = texture === TEXTURE.leaf ? v.length() * 0.21 : 0;
       const local = [v.x * stretch[0], v.y * stretch[1], v.z * stretch[2]];
       this.grain.push(local[axes[0]] + shift, local[axes[1]] + shift * 0.37, local[axes[2]]);
       const s = shade ? shade[i] : 1;

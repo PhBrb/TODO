@@ -434,7 +434,7 @@ function flowerVase(b) {
   b.add(lathe([[0, 0], [0.15, 0], [0.23, 0.2], [0.1, 0.44], [0.14, 0.54], [0.11, 0.54], [0.07, 0.44], [0, 0.4]], 32, 0.06), P.blue, { rough: 0.3, texture: TEXTURE.clay });
   const rnd = seededRandom(31);
   const colors = [ROSE, P.cream, MUSTARD, 0xf7c9c2, ROSE, 0xfff6e6, MUSTARD];
-  b.sway = (x, y) => (y - 0.45) * 0.4;
+  b.sway = (x, y) => (y - 0.45) * 0.2;
   colors.forEach((color, i) => {
     const a = i * 2.4;
     const lean = i ? 0.17 + rnd() * 0.13 : 0;
@@ -617,7 +617,7 @@ function photoGarland(b) {
   for (const s of [-1, 1]) b.add(ellipsoid(0.07, 0.07, 0.07, 12), P.brass, { at: [s * width / 2, 0.42, 0.06], rough: 0.3 });
   const glow = [0xffd27a, 0xffb27a, 0xfff0b8];
   // Everything below the line swings.
-  b.sway = (x, y) => (sag(x) - y) * 0.7;
+  b.sway = (x, y) => (sag(x) - y) * 0.35;
   for (let i = 0; i < 9; i++) {
     const x = -1.6 + i * 0.4;
     b.add(cylinder(0.035, 0.07, { segments: 10, round: 0.01 }), P.woodDeep, { at: [x, sag(x) - 0.06, 0.1] });
