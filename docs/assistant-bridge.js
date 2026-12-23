@@ -1,7 +1,7 @@
 import { addTask, highlightTasks, sortHighlights } from "./game-tasks.js";
 import { upcomingNotifications } from "./game-notifications.js";
 import { exportState } from "./game-state.js";
-import { importanceColor } from "./game-constants.js";
+import { HIGHLIGHT_COUNT, importanceColor } from "./game-constants.js";
 import { ICONS } from "./game-icons.js";
 
 function createTestTask() {
@@ -10,7 +10,8 @@ function createTestTask() {
   return { taskId, title };
 }
 
-const WIDGET_MAX_ITEMS = 5;
+// The widget shows the same highlights as the app's Highlight tab.
+const WIDGET_MAX_ITEMS = HIGHLIGHT_COUNT;
 
 function assistantPlugin() {
   try {

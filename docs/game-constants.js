@@ -142,7 +142,7 @@ const FUN_TASK_COINS = 5;
 
 const FUN_TASK_XP = 5;
 
-const HIGHLIGHT_COUNT = 5;
+const HIGHLIGHT_COUNT = 6;
 
 const STREAK_FREEZE_GEM_COST = 2;
 

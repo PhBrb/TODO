@@ -205,6 +205,7 @@ var GameBundle = (function () {
         grantXpAndCoins: function () { return grantXpAndCoins; },
         hasActiveDeadline: function () { return hasActiveDeadline; },
         highlightRating: function () { return highlightRating; },
+        highlightRatingBreakdown: function () { return highlightRatingBreakdown; },
         highlightTasks: function () { return highlightTasks; },
         ignoreWindow: function () { return ignoreWindow; },
         importState: function () { return importState; },
@@ -522,7 +523,7 @@ var GameBundle = (function () {
     var CUSTOM_REPEAT_DEFAULT_MS = 864e5;
     var FUN_TASK_COINS = 5;
     var FUN_TASK_XP = 5;
-    var HIGHLIGHT_COUNT = 5;
+    var HIGHLIGHT_COUNT = 6;
     var STREAK_FREEZE_GEM_COST = 2;
     var ICE_AGE_OPTIONS = [
         { hours: 24, gems: 3 },
@@ -1818,6 +1819,7 @@ var GameBundle = (function () {
         enableTask: function () { return enableTask; },
         ensureBackupReminder: function () { return ensureBackupReminder; },
         highlightRating: function () { return highlightRating; },
+        highlightRatingBreakdown: function () { return highlightRatingBreakdown; },
         highlightTasks: function () { return highlightTasks; },
         maybeAutoWeekReview: function () { return maybeAutoWeekReview; },
         maybeSuggestDifficultyReduction: function () { return maybeSuggestDifficultyReduction; },
@@ -1851,32 +1853,55 @@ var GameBundle = (function () {
         var n = Math.floor(Number(v));
         return Number.isFinite(n) && n > 0 ? n : 0;
     }
-    function highlightRating(task, now) {
+    function highlightRatingBreakdown(task, now) {
+        if (now === void 0) { now = Date.now(); }
+        var steps = [];
         var score = 0;
+        var addStep = function (id, label, detail, points) {
+            score += points;
+            steps.push({ id: id, label: label, detail: detail, points: points });
+        };
         if (task.bonus)
-            score += 40;
+            addStep("bonus", "Bonus task", "Random bonus task", 5);
         if (task.deadline !== null) {
             var hoursLeft = (task.deadline - now) / 36e5;
-            if (hoursLeft < 0)
-                score += 50;
-            else if (hoursLeft < 48)
-                score += Math.round(40 * (1 - hoursLeft / 48));
+            if (hoursLeft < 0) {
+                addStep("deadline", "Deadline urgency", "Overdue \xB7 fixed bonus", 50);
+            }
+            else if (hoursLeft < 48) {
+                var points = Math.round(40 * (1 - hoursLeft / 48));
+                addStep("deadline", "Deadline urgency", "".concat(hoursLeft.toFixed(1), " h left \u00B7 40 \u00D7 (1 \u2212 hours / 48), rounded"), points);
+            }
         }
         if (task.repeat !== "none" && task.streak > 0) {
-            score = Math.min(50, score + 15 + task.streak * 2);
+            var previousScore = score;
+            var streakPoints = 15 + task.streak * 2;
+            score = Math.min(50, score + streakPoints);
+            steps.push({
+                id: "streak",
+                label: "Streak (".concat(task.streak, ")"),
+                detail: "15 + ".concat(task.streak, " \u00D7 2 = ").concat(streakPoints, "; running total ").concat(previousScore, " \u2192 ").concat(score, " (cap 50)"),
+                points: score - previousScore
+            });
         }
-        if (task.timeLimit && task.startedAt && now - task.startedAt < task.timeLimit * 6e4)
-            score += 30;
+        if (task.timeLimit && task.startedAt && now - task.startedAt < task.timeLimit * 6e4) {
+            addStep("time-limit", "Running time limit", "Currently within the time limit", 30);
+        }
         if (task.difficulty === "hard")
-            score += 10;
+            addStep("difficulty", "Hard difficulty", "Fixed difficulty bonus", 10);
         else if (task.difficulty === "medium")
-            score += 5;
+            addStep("difficulty", "Medium difficulty", "Fixed difficulty bonus", 5);
         if (isIgnored(task, now))
-            score -= 30;
-        score += (task.importance || 0) * 2;
+            addStep("ignored", "Ignored", "Ignore rule is active", -30);
+        var importance = task.importance || 0;
+        addStep("importance", "Importance", "".concat(importance, " \u00D7 2"), importance * 2);
         if (task.fun)
-            score += 1;
-        return score;
+            addStep("fun", "Fun task", "Fixed fun-task adjustment", 1);
+        return { score: score, steps: steps };
+    }
+    function highlightRating(task, now) {
+        if (now === void 0) { now = Date.now(); }
+        return highlightRatingBreakdown(task, now).score;
     }
     function highlightTasks() {
         var e_15, _a;
