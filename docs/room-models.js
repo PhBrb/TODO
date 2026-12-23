@@ -2,7 +2,7 @@
 // tiles; items stand on y = 0, centred on their footprint, facing +z. Wall items
 // are centred on their middle with their back at z = 0.
 import {
-  TEXTURE, ModelBuilder, cushion, cylinder, ellipsoid, lathe, leaf, meshField, sdf, seededRandom, torus, tube,
+  blanket,  TEXTURE, ModelBuilder, cushion, cylinder, ellipsoid, lathe, leaf, meshField, sdf, seededRandom, torus, tube,
 } from "./room-geometry.js";
 
 export const PALETTE = {
@@ -144,10 +144,10 @@ function bed(b) {
   b.box(3.1, 0.46, 0.2, P.wood, wood({ at: [0, 0.4, 2.22], bottom: P.woodDark }));
   b.box(2.9, 0.55, 4.25, P.cream, { at: [0, 0.68, 0], r: 0.18, seg: 3, rough: 0.95, texture: FABRIC });
   // Duvet with a softly wavy hem, hanging over the sides.
-  b.box(3.2, 0.62, 2.95, P.blue, {
-    at: [0, 0.84, 0.74], r: 0.2, seg: 4, rough: 0.95, texture: FABRIC, bottom: 0x4a76e4,
-  });
-  b.box(3.24, 0.24, 0.62, P.blueLight, { at: [0, 1.29, -0.62], r: 0.12, seg: 3, rough: 0.95, texture: FABRIC });
+  // It lies flat below the cat's round throw.
+  const calm = (x, z) => Math.min(1, Math.max(0, (Math.hypot(x - 0.1, z + 0.32) - 1.02) / 0.22));
+  b.add(blanket(3.2, 0.62, 2.95, 0.2, { calm }), P.blue, { at: [0, 0.84, 0.74], rough: 0.95, texture: FABRIC, bottom: 0x4a76e4 });
+  b.add(blanket(3.24, 0.24, 0.62, 0.115, { depth: 0.07, phase: 2 }), P.blueLight, { at: [0, 1.29, -0.62], rough: 0.95, texture: FABRIC });
   b.add(cushion(1.3, 0.44, 0.86), P.white, { at: [-0.68, 1.2, -1.52], rot: [0.28, 0.06, 0.03], rough: 0.95, texture: FABRIC });
   b.add(cushion(1.3, 0.44, 0.86), P.white, { at: [0.7, 1.2, -1.5], rot: [0.3, -0.08, -0.02], rough: 0.95, texture: FABRIC });
   // Round throw blanket for the cat.
@@ -224,7 +224,7 @@ function beanbag(b) {
     p.setXYZ(i, x * swell * 1.1, (flat + 0.66) * 0.86 - dimple, z * swell * 1.1);
   }
   g.computeVertexNormals();
-  b.add(g, P.blue, { rough: 0.9, texture: FABRIC, bottom: P.blueDeep });
+  b.add(g, P.blue, { rough: 0.9, texture: TEXTURE.knit, bottom: P.blueDeep });
   b.add(ellipsoid(0.1, 0.05, 0.1, 14), P.blueDeep, { at: [0, 1.29, 0] });
 }
 

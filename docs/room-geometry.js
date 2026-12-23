@@ -10,7 +10,7 @@
 import * as THREE from "three";
 
 // Surface textures, drawn by the shader in room-textures.js.
-export const TEXTURE = { none: 0, wood: 1, fabric: 2, rug: 3, leaf: 4, clay: 5, fur: 6, floor: 7, wall: 8 };
+export const TEXTURE = { none: 0, wood: 1, fabric: 2, rug: 3, leaf: 4, clay: 5, fur: 6, knit: 7, floor: 8, wall: 9 };
 
 const scratchColor = new THREE.Color();
 
@@ -152,6 +152,40 @@ export function cushion(w, h, d, segments = 12, power = 3) {
     const cz = p.getZ(i) / ring;
     const edge = Math.pow(ring, 0.6);
     p.setXYZ(i, squash(cx) * edge * w / 2, y * h / 2 + h / 2, squash(cz) * edge * d / 2);
+  }
+  g.computeVertexNormals();
+  smoothSeams(g);
+  return g;
+}
+
+// A blanket spread over a box: rounded edges, creases on top and folds that open
+// towards the hem on the sides. `calm(x, z)` flattens the creases where it is 0.
+export function blanket(w, h, d, r, { depth = 0.12, phase = 0, calm = () => 1 } = {}) {
+  const g = new THREE.BoxGeometry(w, h, d, Math.ceil(w * 18), 7, Math.ceil(d * 18));
+  const p = g.attributes.position;
+  const half = [w / 2 - r, h / 2 - r, d / 2 - r];
+  const v = new THREE.Vector3();
+  const inner = new THREE.Vector3();
+  const crest = (t) => Math.pow(0.5 + 0.5 * Math.sin(t), 2.5);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    inner.set(...v.toArray().map((c, k) => Math.min(half[k], Math.max(-half[k], c))));
+    const out = v.clone().sub(inner).normalize();
+    v.copy(inner).addScaledVector(out, r);
+    const { x, z } = v;
+    // Long creases that wander, meet and fade out again.
+    const fade = 0.5 + 0.5 * Math.sin(x * 1.7 - z * 1.1 + phase);
+    const top = 0.9 * crest(x * 3.4 + z * 6.2 + 1.3 * Math.sin(x * 1.9 + phase) + phase) * fade
+      + 0.8 * crest(x * 6.4 - z * 3.6 + 1.5 * Math.sin(z * 1.6 - phase)) * (1 - fade);
+    v.y += depth * top * Math.max(0, out.y) * calm(x, z);
+    // Hanging sides: only outwards, so that nothing pokes through the cloth.
+    const along = Math.abs(out.x) > Math.abs(out.z) ? z : x;
+    const drop = Math.min(1, Math.max(0, 0.5 - v.y / h));
+    const side = Math.hypot(out.x, out.z);
+    const fold = crest(along * 6.3 + 1.4 * Math.sin(along * 2.1 + phase) + phase);
+    v.x += out.x * side * depth * 0.75 * fold * drop;
+    v.z += out.z * side * depth * 0.75 * fold * drop;
+    p.setXYZ(i, v.x, v.y + h / 2, v.z);
   }
   g.computeVertexNormals();
   smoothSeams(g);

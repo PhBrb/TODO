@@ -1,6 +1,6 @@
 // Surface textures of the room, computed in the shader instead of loaded as images.
-// Each texture changes the colour and returns a height, from which bendNormal()
-// derives the relief that catches the light.
+// Textures change the colour; a few also give a height, from which bendNormal()
+// derives a relief that catches the light.
 import { TEXTURE } from "./room-geometry.js";
 
 // How strongly the textures of furniture and items show, from 0 to 1.
@@ -75,6 +75,8 @@ vec3 tileSurface(vec3 position, vec3 normal, bool isWall, inout vec3 color) {
   return normalize(normal + tilt + grit - sign(offset) * smoothstep(0.0, 0.012, abs(offset)) * dent * 0.24);
 }
 
+// Changes the colour and returns the relief. Only the knit has one: on everything
+// else the bumps looked wrong.
 // p is the position inside the part (see "grain" in room-geometry.js).
 // It has a single exit on purpose: Direct3D's shader compiler, which Firefox on
 // Windows uses, rejects the whole material when a function like this returns early.
@@ -96,9 +98,12 @@ float partSurface(int kind, vec3 p, inout vec3 color) {
     late = mix(0.4, late, detail);
     color *= 1.0 + 0.16 * (clouds - 0.5) + 0.16 * (fibre - 0.5) * detail;
     color *= mix(vec3(1.07, 1.06, 1.04), vec3(0.74, 0.66, 0.60), late);
-    height = (0.007 * fibre - 0.010 * late) * detail;
   } else if (kind == ${TEXTURE.fabric}) {
-    // Plain weave with loose threads and soft creases.
+    // Smooth cloth with fine threads.
+    float thread = roomNoise(p * vec3(9.0, 30.0, 40.0)) * 0.5 + roomNoise(p * vec3(40.0, 30.0, 9.0)) * 0.5;
+    color *= 1.0 + 0.16 * (clouds - 0.5) + 0.12 * (thread - 0.5);
+  } else if (kind == ${TEXTURE.knit}) {
+    // Coarse knit with loose threads and soft creases.
     vec3 w = sin(p * 56.0);
     float weave = w.x * w.z + w.x * w.y + w.y * w.z;
     float thread = roomNoise(p * vec3(9.0, 30.0, 40.0)) * 0.5 + roomNoise(p * vec3(40.0, 30.0, 9.0)) * 0.5;
@@ -107,12 +112,10 @@ float partSurface(int kind, vec3 p, inout vec3 color) {
     color *= 1.0 + 0.16 * (clouds - 0.5) + 0.11 * weave * detail + 0.20 * (thread - 0.5);
     height = (0.0045 * weave + 0.003 * thread) * detail + 0.09 * crease;
   } else if (kind == ${TEXTURE.rug}) {
-    // Thick pile in rows.
+    // Short, soft pile.
     float tufts = roomNoise(p * vec3(21.0, 21.0, 21.0));
-    float rows = sin(p.x * 46.0 + 2.0 * tufts);
     float detail = smoothstep(0.05, 0.018, pixel);
-    color *= 1.0 + 0.18 * (clouds - 0.5) + (0.26 * (tufts - 0.5) + 0.08 * rows) * detail;
-    height = (0.024 * tufts + 0.008 * rows) * detail;
+    color *= 1.0 + 0.18 * (clouds - 0.5) + 0.16 * (tufts - 0.5) * detail;
   } else if (kind == ${TEXTURE.leaf}) {
     // Midrib with side veins that point towards the tip.
     float side = abs(p.x);
@@ -120,18 +123,15 @@ float partSurface(int kind, vec3 p, inout vec3 color) {
     vein = smoothstep(0.24, 0.0, vein) * smoothstep(0.0, 0.03, side) * smoothstep(0.03, 0.012, pixel);
     float rib = smoothstep(0.022, 0.004, side);
     color *= 1.0 + 0.30 * (clouds - 0.5) + 0.20 * vein + 0.30 * rib;
-    height = 0.012 * clouds - 0.008 * vein;
   } else if (kind == ${TEXTURE.clay}) {
     // Hand-thrown pottery: turning marks and iron speckles.
     float marks = sin(p.y * 58.0 + 2.0 * clouds);
     float speckle = smoothstep(0.80, 0.90, roomNoise(p * 26.0));
     color *= 1.0 + 0.13 * (clouds - 0.5) + 0.025 * marks;
     color = mix(color, color * vec3(0.55, 0.44, 0.38), speckle * 0.75);
-    height = 0.0035 * marks;
   } else if (kind == ${TEXTURE.fur}) {
     float hair = roomNoise(p * vec3(16.0, 44.0, 44.0)) * 0.6 + roomNoise(p * vec3(30.0, 80.0, 80.0)) * 0.4;
     color *= 1.0 + 0.34 * (hair - 0.5) + 0.12 * (clouds - 0.5);
-    height = 0.016 * hair;
   } else {
     color *= 1.0 + 0.09 * (clouds - 0.5);
   }
