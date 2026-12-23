@@ -1,7 +1,9 @@
 // 3D view of the reward room: renderer, camera and frame loop.
 //   room-layout.js       where items may stand
 //   room-geometry.js     modelling toolkit
-//   room-models.js       furniture and decorations
+//   room-models.js       furniture and decorations, room-models-cozy.js the second collection
+//   room-parts.js        colours and building blocks of the models
+//   room-animations.js   items with moving parts
 //   room-shell.js        floor, walls, window
 //   room-lighting.js     soft light and shadows
 //   room-textures.js     wood, fabric, stone and other surfaces

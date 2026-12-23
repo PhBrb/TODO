@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.94.2";
+const VERSION = "0.95.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -126,6 +126,29 @@ const SHOP_ITEMS = [
   { id: "lantern",     name: "Lantern",          emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
   { id: "roundrug",    name: "Round Rug",        emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
   { id: "bookcase",    name: "Bookcase",         emoji: ICONS.library, costCoins: 320, costGems: 0, minLevel: 4 },
+  { id: "pencilcup",   name: "Pencil Cup",      emoji: ICONS.pencils, costCoins: 70, costGems: 0, minLevel: 1 },
+  { id: "cushions",    name: "Floor Cushions",  emoji: ICONS.cushion, costCoins: 90, costGems: 0, minLevel: 4 },
+  { id: "gift",        name: "Gift Box",        emoji: ICONS.gift, costCoins: 90, costGems: 0, minLevel: 2 },
+  { id: "flowervase",  name: "Flower Vase",     emoji: ICONS.flowers, costCoins: 100, costGems: 0, minLevel: 2 },
+  { id: "slippers",    name: "Bunny Slippers",  emoji: ICONS.slippers, costCoins: 110, costGems: 0, minLevel: 3 },
+  { id: "teddy",       name: "Teddy Bear",      emoji: ICONS.bear, costCoins: 140, costGems: 0, minLevel: 3 },
+  { id: "cake",        name: "Strawberry Cake", emoji: ICONS.cake, costCoins: 130, costGems: 0, minLevel: 4 },
+  { id: "photogarland", name: "Photo Garland",   emoji: ICONS.camera, costCoins: 160, costGems: 0, minLevel: 4 },
+  { id: "mushroomlamp", name: "Mushroom Lamp",   emoji: ICONS.mushroom, costCoins: 150, costGems: 0, minLevel: 5 },
+  { id: "candles",     name: "Candle Tray",     emoji: ICONS.candle, costCoins: 150, costGems: 0, minLevel: 5 },
+  { id: "pouf",        name: "Round Pouf",      emoji: ICONS.pouf, costCoins: 150, costGems: 0, minLevel: 5 },
+  { id: "teaset",      name: "Tea Set",         emoji: ICONS.teapot, costCoins: 160, costGems: 0, minLevel: 5 },
+  { id: "coatrack",    name: "Coat Rack",       emoji: ICONS.coat, costCoins: 170, costGems: 0, minLevel: 6 },
+  { id: "radio",       name: "Retro Radio",     emoji: ICONS.radio, costCoins: 190, costGems: 0, minLevel: 6 },
+  { id: "floorlamp",   name: "Arc Floor Lamp",  emoji: ICONS.bulb, costCoins: 220, costGems: 0, minLevel: 6 },
+  { id: "armchair",    name: "Wing Armchair",   emoji: ICONS.armchair, costCoins: 280, costGems: 0, minLevel: 7 },
+  { id: "toytrain",    name: "Toy Train",       emoji: ICONS.train, costCoins: 300, costGems: 0, minLevel: 9 },
+  { id: "retrotv",     name: "Retro TV",        emoji: ICONS.tv, costCoins: 320, costGems: 0, minLevel: 8 },
+  { id: "aquarium",    name: "Little Aquarium", emoji: ICONS.fish, costCoins: 350, costGems: 0, minLevel: 8 },
+  { id: "bunny",       name: "Bunny",           emoji: ICONS.bunny, costCoins: 400, costGems: 5, minLevel: 8 },
+  { id: "readingtent", name: "Reading Tent",    emoji: ICONS.tent, costCoins: 380, costGems: 0, minLevel: 9 },
+  { id: "arcade",      name: "Arcade Machine",  emoji: ICONS.arcade, costCoins: 450, costGems: 0, minLevel: 9 },
+  { id: "fireplace",   name: "Fireplace",       emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 },
 ];
 
 const CHEST_ITEM_ID = "pedestal";

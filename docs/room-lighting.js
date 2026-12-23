@@ -223,12 +223,13 @@ export function createLighting(renderer, scene) {
       c.far = 38;
       c.updateProjectionMatrix();
     },
-    // sources: [{ position: Vector3, color, power, reach }]
+    // sources: [{ position: Vector3, color, power, reach, flicker }]
     setLamps(sources) {
       lamps.forEach((lamp, i) => {
         const s = sources[i];
         lamp.intensity = s ? s.power : 0;
         lamp.userData.power = lamp.intensity;
+        lamp.userData.restless = s && s.flicker ? 4 : 1;
         if (!s) return;
         lamp.position.copy(s.position);
         lamp.color.set(s.color);
@@ -240,7 +241,8 @@ export function createLighting(renderer, scene) {
     },
     flicker(time) {
       lamps.forEach((lamp, i) => {
-        lamp.intensity = (lamp.userData.power || 0) * (1 + 0.035 * Math.sin(time * 2.1 + i * 2) + 0.02 * Math.sin(time * 5.3 + i));
+        lamp.intensity = (lamp.userData.power || 0) * 
+          (1 + (lamp.userData.restless || 1) * (0.035 * Math.sin(time * 2.1 + i * 2) + 0.02 * Math.sin(time * 5.3 + i)));
       });
     },
     // Material for baked models. Each call has its own highlight colour but

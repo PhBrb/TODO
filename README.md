@@ -10,7 +10,7 @@ The app is a static site in `docs/`, deployed to GitHub Pages by `.github/workfl
 
 The 3D room is built entirely in code, without model or texture downloads. Each item is merged into one vertex-coloured mesh, and `docs/room-lighting.js` lights the scene with a dome of 25 small shadow maps that are only redrawn when something moves.
 
-To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js`.
+To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js` or `docs/room-models-cozy.js`. Moving parts go into `docs/room-animations.js`.
 
 Tap an item to select it, tap it again to turn it, drag it to move it. Drag anywhere else to pan, pinch to zoom, double-tap the background to reset the view.
 

@@ -1,5 +1,6 @@
 // Contents of the room: shell, items, reward chest, lamps and small animations.
 import * as THREE from "three";
+import { createAnimation } from "./room-animations.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
 import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
 import { SHELL_WALL_DEPTH, shellGeometry } from "./room-shell.js";
@@ -81,7 +82,7 @@ function gardenTexture() {
 
 export function createRoomScene({ scene, lighting, reducedMotion }) {
   const root = new THREE.Group();
-  const items = new Map(); // itemId -> { group, body, material }
+  const items = new Map(); // itemId -> { group, body, material, animate }
   const halo = haloTexture();
   const bounds = new THREE.Box3();
   let shell = null;
@@ -174,8 +175,9 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
     if (id === "pedestal") chest = createChest(body, material);
     if (id === "clock") clockHands = createClockHands(body, material);
     if (id === "mug") steam = createSteam(body);
+    const animate = createAnimation(id, { body, material, halo });
     root.add(group);
-    return { group, body, material };
+    return { group, body, material, animate };
   }
 
   function createChest(parent, material) {
@@ -235,7 +237,8 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
       if (!item || !item.group.visible) continue;
       sources.push({ ...light, position: item.body.localToWorld(new THREE.Vector3(...light.at)) });
     }
-    lighting.setLamps(sources);
+    // The brightest ones come first, as only a few can shine at once.
+    lighting.setLamps(sources.sort((a, b) => b.power - a.power));
   }
 
   function updateChest() {
@@ -286,6 +289,10 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
       for (const [id, item] of items) {
         if (owned.has(id)) continue;
         root.remove(item.group);
+        item.group.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
         items.delete(id);
         drops.delete(id);
         if (id === "pedestal") chest = null;
@@ -353,6 +360,7 @@ export function createRoomScene({ scene, lighting, reducedMotion }) {
         const breath = Math.sin(time * 1.7);
         sleeper.body.scale.set(1 + breath * 0.006, 1 + breath * 0.022, 1 + breath * 0.008);
       }
+      for (const item of items.values()) item.animate?.(time);
       if (steam) {
         steam.forEach((puff, i) => {
           const t = (time * 0.32 + i / 3) % 1;

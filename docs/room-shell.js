@@ -1,7 +1,7 @@
 // The room itself: stone floor, block walls, window, and the small garden around it.
 import { TEXTURE, ModelBuilder, ellipsoid, leaf, seededRandom } from "./room-geometry.js";
 import { WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
-import { PALETTE as P } from "./room-models.js";
+import { PALETTE as P } from "./room-parts.js";
 
 const WALL_DEPTH = 0.85;
 const BASE_DEPTH = 1.5;

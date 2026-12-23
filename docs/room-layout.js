@@ -50,6 +50,21 @@ export const ITEMS = {
   pedestal: { kind: "floor", size: [1.7, 1.5], spots: [{ x: 8.9, z: 8.9, r: 0, min: 10 }, { x: 8.1, z: 8.2, r: 0 }] },
   bookcrate: { kind: "floor", size: [1.7, 1], spots: [{ x: 5.9, z: 9.4, r: 0, min: 10 }, { x: 5.4, z: 8.45, r: 0 }] },
 
+  fireplace: {
+    kind: "floor", size: [3, 1.4], spots: [{ x: 10.9, z: 0.72, r: 0, min: 13 }, { x: 10.47, z: 0.72, r: 0, min: 12 }, { x: 9.5, z: 0.72, r: 0 }],
+    surface: { y: 2.32, size: [1.2, 0.9] },
+  },
+  armchair: { kind: "floor", size: [2.4, 2.1], spots: [{ x: 9.7, z: 3.2, r: 0 }] },
+  floorlamp: { kind: "floor", size: [1.6, 1.2], spots: [{ x: 12, z: 2.5, r: 2, min: 13 }, { x: 11, z: 5.6, r: 0 }] },
+  retrotv: { kind: "floor", size: [2, 1.2], spots: [{ x: 11.6, z: 6, r: 0, min: 13 }, { x: 10.8, z: 6, r: 0 }] },
+  pouf: {
+    kind: "floor", size: [1.8, 1.8], spots: [{ x: 11.5, z: 8.6, r: 0, min: 13 }, { x: 10.8, z: 8.6, r: 0 }],
+    surface: { y: 0.79, size: [1.1, 1.1] },
+  },
+  readingtent: { kind: "floor", size: [3, 3], spots: [{ x: 3.9, z: 11.4, r: 0, min: 13 }, { x: 3.7, z: 10.4, r: 0 }] },
+  arcade: { kind: "floor", size: [1.6, 1.6], spots: [{ x: 0.85, z: 9.5, r: 1 }] },
+  coatrack: { kind: "floor", size: [1.4, 1.4], spots: [{ x: 0.9, z: 11.3, r: 0, min: 12 }, { x: 0.8, z: 9.3, r: 0 }] },
+
   laptop: { kind: "small", size: [1.5, 1.1], spots: [{ on: "desk", x: 0, z: 0.1, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
   desklamp: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: 1.4, z: -0.45, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
   mug: { kind: "small", size: [0.55, 0.5], spots: [{ on: "desk", x: 1.4, z: 0.45, r: 0 }, { on: "table", x: -1.1, z: -0.1, r: 0 }] },
@@ -62,6 +77,22 @@ export const ITEMS = {
   lantern: { kind: "small", size: [0.8, 0.8], spots: [{ x: 9.3, z: 7.2, r: 0, min: 10 }, { x: 8.5, z: 6.7, r: 0 }] },
   cat: { kind: "small", size: [1.7, 1.3], spots: [{ on: "bed", x: 0.1, z: 0.4, r: 0 }, { x: 5.5, z: 5, r: 0 }] },
 
+  radio: { kind: "small", size: [1.3, 0.6], spots: [{ on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+  candles: { kind: "small", size: [1.1, 0.9], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+  pencilcup: { kind: "small", size: [0.5, 0.5], spots: [{ on: "desk", x: 2.1, z: -0.55, r: 0 }, { on: "table", x: 0.6, z: -0.3, r: 0 }] },
+  flowervase: { kind: "small", size: [0.7, 0.7], spots: [{ on: "desk", x: -1.75, z: -0.6, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+  cake: { kind: "small", size: [1, 1], spots: [{ on: "pouf", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }] },
+  teddy: { kind: "small", size: [1.1, 1.1], spots: [{ x: 6.2, z: 11.9, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+  cushions: { kind: "small", size: [1.7, 1.7], spots: [{ x: 11.8, z: 11.6, r: 0, min: 13 }, { x: 3.6, z: 7.4, r: 0 }] },
+  teaset: { kind: "small", size: [1.5, 1], spots: [{ x: 9.9, z: 11.9, r: 0, min: 13 }, { on: "table", x: 0, z: 0, r: 0 }] },
+  slippers: { kind: "small", size: [1, 1], spots: [{ x: 6.85, z: 4, r: 0 }] },
+  gift: { kind: "small", size: [1.1, 1.1], spots: [{ x: 6.1, z: 10.5, r: 0, min: 13 }, { x: 9.4, z: 9.2, r: 0 }] },
+  toytrain: { kind: "small", size: [2.4, 2.4], spots: [{ x: 8, z: 11.4, r: 0, min: 13 }, { x: 4, z: 7.6, r: 0 }] },
+  mushroomlamp: { kind: "small", size: [0.95, 0.95], spots: [{ x: 2, z: 12, r: 0, min: 13 }, { on: "dresser", x: 0, z: 0, r: 0 }] },
+  bunny: { kind: "small", size: [1.4, 1.3], spots: [{ x: 10.3, z: 10.2, r: 0, min: 13 }, { x: 4, z: 7.4, r: 0 }] },
+  aquarium: { kind: "small", size: [1.7, 0.9], spots: [{ x: 3.4, z: 8.4, r: 1, min: 12 }, { on: "table", x: 0, z: 0, r: 0 }] },
+
+  photogarland: { kind: "wall", size: [3.7, 1.4], spots: [{ wall: "z", u: 10.9, v: 4.3, min: 13 }, { wall: "z", u: 7.8, v: 4.9 }] },
   shelves: { kind: "wall", size: [3.8, 2.6], spots: [{ wall: "x", u: 2.25, v: 4.1 }] },
   poster: { kind: "wall", size: [1.3, 1.1], spots: [{ wall: "x", u: 1.2, v: 2.2 }] },
   pinboard: { kind: "wall", size: [1.9, 2.1], spots: [{ wall: "z", u: 2.1, v: 3.7 }] },
@@ -70,7 +101,9 @@ export const ITEMS = {
 
 // The room gets bigger with the player's level.
 export function roomSizeForLevel(level) {
-  if (level >= 10) return 11;
+  if (level >= 9) return 13;
+  if (level >= 7) return 12;
+  if (level >= 5) return 11;
   if (level >= 4) return 10;
   return 6 + Math.max(1, level);
 }
