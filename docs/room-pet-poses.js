@@ -1,5 +1,5 @@
-// The postures of the cat (see NEUTRAL in room-cat-rig.js) and where its paws go.
-// Paws: [x, y, z] in the cat's own space; y is the height above the ground.
+// The postures of a pet (see NEUTRAL in room-pet-rig.js) and where its paws go. They are
+// those of a cat; room-dog.js changes some. Paws: [x, y, z] in its own space; y is the height above the ground.
 
 export const POSES = {
   stand: { tail: 1.15, tailCurl: 0.9 },

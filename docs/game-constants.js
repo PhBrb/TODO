@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.99.0";
+const VERSION = "0.100.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -94,6 +94,13 @@ const BOOST_CHANCE_PER_COMPLETION = 0.1;
 
 const BOOST_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 
+// The pets to choose from; the shop item is the same for all of them.
+const COMPANION_ITEM_ID = "cat";
+const COMPANIONS = [
+  { id: "cat", name: "Cat", emoji: ICONS.cat },
+  { id: "dog", name: "Dog", emoji: ICONS.dog },
+];
+
 // Looks, sizes and favourite places of the items are defined in room-layout.js
 // and room-models.js.
 const SHOP_ITEMS = [
@@ -121,7 +128,7 @@ const SHOP_ITEMS = [
   { id: "headphones",  name: "Headphones",       emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 },
   { id: "shelves",     name: "Wall Shelves",     emoji: ICONS.shelf, costCoins: 220, costGems: 0, minLevel: 3 },
   { id: "laptop",      name: "Laptop",           emoji: ICONS.laptop, costCoins: 280, costGems: 0, minLevel: 3 },
-  { id: "cat",         name: "Cat Companion",     emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
+  { id: "cat",         name: "Companion",       emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
   { id: "bookcrate",   name: "Crate of Books",   emoji: ICONS.crate, costCoins: 120, costGems: 0, minLevel: 4 },
   { id: "lantern",     name: "Lantern",          emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
   { id: "roundrug",    name: "Round Rug",        emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
@@ -202,4 +209,4 @@ const MORNING_END_HOUR = 12;
 
 const NIGHT_START_HOUR = 20;
 
-export { ACHIEVEMENTS, BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BONUS_TASK_COINS, BONUS_TASK_GEMS, BONUS_TASK_RATE, BOOST_CHANCE_PER_COMPLETION, BOOST_COOLDOWN_MS, BOOST_DURATION_MS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_ITEM_ID, CHEST_OPEN_MS, CHEST_PURCHASE_OPEN_MS, CHEST_XP, COIN_REWARD, CONFETTI_COUNT, CUSTOM_REPEAT_DEFAULT_MS, DAILY_GOALS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FIRST_TASK_COINS_MULT, FIRST_TASK_GEM_CHANCE, FUN_TASK_COINS, FUN_TASK_XP, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, HIGHLIGHT_COUNT, ICE_AGE_OPTIONS, IMPORTANCE_COLORS, MORNING_END_HOUR, MULTIPLIER_MAX, MULTIPLIER_MIN, NIGHT_START_HOUR, PLACEMENT_VERSION, RATE_PROMPT_TIMEOUT, RATING_BONUS_RATE, REMINDER_HOUR, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY, STREAK_BONUS_MAX, STREAK_BONUS_PER_DAY, STREAK_BONUS_START_DAY, STREAK_FREEZE_GEM_COST, TIME_BONUS_COINS, VERSION, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_BASE_LEVEL, XP_REWARD, importanceColor };
+export { ACHIEVEMENTS, BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BONUS_TASK_COINS, BONUS_TASK_GEMS, BONUS_TASK_RATE, BOOST_CHANCE_PER_COMPLETION, BOOST_COOLDOWN_MS, BOOST_DURATION_MS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_ITEM_ID, COMPANIONS, COMPANION_ITEM_ID, CHEST_OPEN_MS, CHEST_PURCHASE_OPEN_MS, CHEST_XP, COIN_REWARD, CONFETTI_COUNT, CUSTOM_REPEAT_DEFAULT_MS, DAILY_GOALS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FIRST_TASK_COINS_MULT, FIRST_TASK_GEM_CHANCE, FUN_TASK_COINS, FUN_TASK_XP, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, HIGHLIGHT_COUNT, ICE_AGE_OPTIONS, IMPORTANCE_COLORS, MORNING_END_HOUR, MULTIPLIER_MAX, MULTIPLIER_MIN, NIGHT_START_HOUR, PLACEMENT_VERSION, RATE_PROMPT_TIMEOUT, RATING_BONUS_RATE, REMINDER_HOUR, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY, STREAK_BONUS_MAX, STREAK_BONUS_PER_DAY, STREAK_BONUS_START_DAY, STREAK_FREEZE_GEM_COST, TIME_BONUS_COINS, VERSION, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_BASE_LEVEL, XP_REWARD, importanceColor };

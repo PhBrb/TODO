@@ -1,5 +1,5 @@
 // What is solid in the room: the real shapes of all items as a grid of small cubes,
-// so that the cat finds jumps that lead around chair backs, lamps and shelves.
+// so that the pet finds jumps that lead around chair backs, lamps and shelves.
 // Also the arc of a jump, which planning and moving share.
 import * as THREE from "three";
 
@@ -8,7 +8,7 @@ const MARGIN = 2; // around the room, in cubes of CUBE the grid also covers this
 const TOP = 6;
 export const GRAVITY = 13;
 
-// The cat in the air as balls around its spine, which tilts at the hips:
+// The pet in the air as balls around its spine, which tilts at the hips:
 // [ahead of the hips, above them, radius]. Slightly slimmer than its fur.
 const HIPS = [-0.27, 0.43];
 const BALLS = [[0, 0, 0.14], [0.2, 0, 0.14], [0.4, 0.02, 0.14], [0.72, 0.33, 0.18]];
@@ -108,7 +108,7 @@ export function createSpace(things, size) {
     return false;
   }
 
-  // Whether the cat fits there. slim: crouching, with its head drawn in.
+  // Whether the pet fits there. slim: crouching, with its head drawn in.
   function fits(x, y, z, heading, pitch = 0, slim = 0) {
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
     const [tilt, level] = [Math.sin(pitch), Math.cos(pitch)];
@@ -122,7 +122,7 @@ export function createSpace(things, size) {
   return {
     hits,
     fits,
-    // The extra height with which the cat gets from one point to another without
+    // The extra height with which the pet gets from one point to another without
     // touching anything, or null.
     leap(from, to) {
       for (const lift of LIFTS) {

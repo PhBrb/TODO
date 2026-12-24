@@ -43,7 +43,7 @@ uniform float uCompanionShade;
 float companionSun = 1.0;
 
 ${TEXTURE_GLSL}
-// The cat moves all the time, so it is left out of the shadow maps. A few spheres
+// The pet moves all the time, so it is left out of the shadow maps. A few spheres
 // stand for it: how much of the sky they cover, and whether they block the sun.
 float companionSky(vec3 position, vec3 normal) {
   float open = 1.0;
@@ -249,7 +249,7 @@ export function createLighting(renderer, scene) {
   }
 
   return {
-    // Spheres (x, y, z, radius) that stand for the cat.
+    // Spheres (x, y, z, radius) that stand for the pet.
     companion: uniforms.uCompanion.value,
     // Marks the lighting as outdated; it is redrawn by update().
     invalidate(bounds) {
@@ -306,7 +306,7 @@ export function createLighting(renderer, scene) {
       });
     },
     // Material for baked models. Each call has its own highlight colour but
-    // they all share one compiled program. companion: for the cat itself, which must
+    // they all share one compiled program. companion: for the pet itself, which must
     // not lie in its own shadow.
     createMaterial({ companion = false, fur = false } = {}) {
       const glow = { value: new THREE.Color(0, 0, 0) };

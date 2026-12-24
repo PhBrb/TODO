@@ -40,6 +40,7 @@ export const ICONS = {
   crate: "🪵",
   cushion: "🟦",
   desk: "🖥️",
+  dog: "🐕",
   drawer: "🗄️",
   emDash: "—",
   fan: "🌀",

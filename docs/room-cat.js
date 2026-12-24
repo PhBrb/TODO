@@ -1,250 +1,212 @@
-// The cat that lives in the room. Joins its parts:
-//   room-cat-model.js   the body and face
-//   room-cat-rig.js     bones, bent by a pose
-//   room-cat-poses.js   the postures
-//   room-cat-body.js    walking, turning, jumping
-//   room-cat-nav.js     where it can go
-//   room-cat-mind.js    what it does and when
+// The cat: how it looks, holds itself and moves, and what only cats do.
 import * as THREE from "three";
-import { createCatBody } from "./room-cat-body.js";
-import { createCatMind } from "./room-cat-mind.js";
-import { SIGHTS, createNav } from "./room-cat-nav.js";
-import { createCatRig } from "./room-cat-rig.js";
+import { CAT_MODEL } from "./room-cat-model.js";
+import { between, envelope, pick } from "./room-pet-mind.js";
+import { PAWS, POSES } from "./room-pet-poses.js";
 
-const HEART_SECONDS = 1.7;
-const SNORE_SECONDS = 3;
+const { clamp } = THREE.MathUtils;
 
-function symbol(draw) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 96;
-  const ctx = canvas.getContext("2d");
-  ctx.translate(48, 48);
-  draw(ctx);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
+// What the cat does on its own account. pet: the tools that room-pet-mind.js gives it.
+function manners(pet) {
+  const { body, extra, extraPaws, pos, focus, viewer, touch, towards, point, floor, walkTo, faceViewer, sit, slowBlink } = pet;
 
-function drawHeart(ctx) {
-  const shape = (k) => {
-    ctx.beginPath();
-    ctx.moveTo(0, 30 * k);
-    ctx.bezierCurveTo(-52 * k, -4 * k, -28 * k, -42 * k, 0, -17 * k);
-    ctx.bezierCurveTo(28 * k, -42 * k, 52 * k, -4 * k, 0, 30 * k);
-    ctx.closePath();
-  };
-  shape(1.28);
-  ctx.fillStyle = "#fff6f2";
-  ctx.fill();
-  shape(1);
-  ctx.fillStyle = "#ff6f86";
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
-  ctx.beginPath();
-  ctx.ellipse(-15, -13, 7, 4.5, -0.7, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawZ(ctx) {
-  ctx.lineCap = ctx.lineJoin = "round";
-  for (const [width, color] of [[24, "#ffffff"], [12, "#6f86e8"]]) {
-    ctx.lineWidth = width;
-    ctx.strokeStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-19, -22);
-    ctx.lineTo(19, -22);
-    ctx.lineTo(-19, 22);
-    ctx.lineTo(19, 22);
-    ctx.stroke();
+  function* meow() {
+    for (let t = 0; t < 0.65;) {
+      t += yield;
+      const wide = Math.sin(Math.PI * clamp(t / 0.65, 0, 1));
+      extra.mouth += wide * 0.65;
+      extra.headPitch -= wide * 0.14;
+    }
   }
-}
 
-// Hearts and Zs that rise from its head.
-function createEffects(parent, head) {
-  const maps = { heart: symbol(drawHeart), snore: symbol(drawZ) };
-  const flying = [];
-  const at = new THREE.Vector3();
+  function* groom() {
+    body.lookAt(null);
+    body.setPose("sit");
+    yield* body.hold(0.6);
+    for (let round = 0; round < 2; round++) {
+      body.setPose("lick");
+      yield* body.hold(0.45);
+      for (let t = 0, total = between(1.8, 2.8); t < total;) {
+        t += yield;
+        const lick = Math.sin(t * 9.5);
+        const env = envelope(t, total);
+        extra.headPitch += (0.07 + lick * 0.09) * env;
+        extra.headUp += lick * 0.012 * env;
+        extra.tongue += lick * 0.35;
+        extraPaws.frontR = [0, -lick * 0.012, 0];
+      }
+      body.setPose("wipe");
+      yield* body.hold(0.35);
+      for (let t = 0, total = 2.1; t < total;) {
+        t += yield;
+        const env = envelope(t, total);
+        const rub = Math.sin(t * 6.2);
+        extraPaws.frontR = [rub * 0.035 * env, (rub * 0.13 + 0.04) * env, 0.02 * env];
+        extra.headRoll += rub * 0.09 * env;
+        extra.headPitch += Math.cos(t * 6.2) * 0.07 * env;
+      }
+    }
+    body.setPose("sit", { tailWave: 0.3 });
+    yield* body.hold(0.8);
+  }
 
-  function rise(kind, delay = 0, side = 0) {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: maps[kind], transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
-    sprite.raycast = () => {};
-    parent.add(sprite);
-    flying.push({ kind, sprite, t: -delay, from: null, drift: Math.random() * Math.PI * 2, side });
+  // Paws on the keyboard, eyes on the screen.
+  function* type() {
+    const { x, y, z, r } = pet.nav.center("laptop");
+    const back = (r * Math.PI) / 2;
+    const screen = point(x - Math.sin(back) * 0.6, y + 0.5, z - Math.cos(back) * 0.6);
+    yield* body.turnTo(towards(screen) + between(-0.2, 0.2));
+    body.lookAt(screen);
+    for (let bout = 0; bout < 3; bout++) {
+      body.setPose("stand", { lift: -0.06, headUp: -0.06, tail: 0.8, tailWave: 0.6 });
+      let down = 0;
+      for (let t = 0, total = between(1.6, 2.6); t < total;) {
+        t += yield;
+        const env = envelope(t, total);
+        const push = Math.sin(t * 8.5);
+        extraPaws.frontL = [0, Math.max(0, push) * 0.1 * env, 0.05 * env];
+        extraPaws.frontR = [0, Math.max(0, -push) * 0.1 * env, 0.05 * env];
+        extra.roll += push * 0.03 * env;
+        if (Math.sign(push) !== down) {
+          down = Math.sign(push);
+          touch("laptop", "key");
+        }
+      }
+      // What did that do?
+      body.setPose("stand", { headRoll: bout % 2 ? -0.3 : 0.3, earBack: -0.1, tailWave: 0.5 });
+      yield* body.hold(between(0.7, 1.2));
+    }
+    body.lookAt(null);
+  }
+
+  // A paw against the glass.
+  function* tapGlass(id, sight) {
+    for (let i = 0; i < 3; i++) {
+      let done = false;
+      for (let t = 0; t < 0.6;) {
+        t += yield;
+        focus(id, sight);
+        const reach = Math.sin(Math.PI * clamp(t / 0.6, 0, 1));
+        extraPaws.frontR = [0.02 * reach, 0.3 * reach, 0.22 * reach];
+        extra.headAhead += 0.04 * reach;
+        if (!done && t > 0.3) {
+          done = true;
+          touch(id, "tap");
+        }
+      }
+      yield* body.hold(between(0.15, 0.5));
+    }
+  }
+
+  function* knead() {
+    body.lookAt(null);
+    body.setPose("stand", { lift: -0.05, headPitch: 0.45, headUp: -0.08, eyes: 0.25, tail: 0.9, tailWave: 0.4 });
+    yield* body.hold(0.4);
+    for (let t = 0, total = between(3, 5); t < total;) {
+      t += yield;
+      const env = envelope(t, total);
+      const push = Math.sin(t * 5.2);
+      extraPaws.frontL = [0, Math.max(0, push) * 0.075 * env, 0.04 * env];
+      extraPaws.frontR = [0, Math.max(0, -push) * 0.075 * env, 0.04 * env];
+      extra.roll += push * 0.05 * env;
+      extra.slide += push * 0.014 * env;
+      extra.headRoll -= push * 0.05 * env;
+    }
   }
 
   return {
-    hearts(count) {
-      for (let i = 0; i < count; i++) rise("heart", i * 0.3, (i % 2 ? 1 : -1) * (0.5 + 0.5 * Math.random()));
+    speak: meow,
+    idle: groom,
+    beforeSleep: knead,
+    // Then the other way: a high back.
+    * afterStretch() {
+      body.setPose("stand", { arch: 0.75, lift: 0.05, headPitch: 0.35, headUp: -0.06, eyes: 0.1, tail: 0.9 });
+      yield* body.hold(0.9);
+      body.setPose("stand");
+      yield* body.hold(0.4);
     },
-    snore() { rise("snore"); },
-    update(dt) {
-      for (const f of [...flying]) {
-        f.t += dt;
-        if (f.t < 0) continue;
-        if (!f.from) {
-          head.getWorldPosition(at);
-          f.from = at.clone();
-          f.from.y += 0.42;
-        }
-        const heart = f.kind === "heart";
-        const u = f.t / (heart ? HEART_SECONDS : SNORE_SECONDS);
-        if (u >= 1) {
-          parent.remove(f.sprite);
-          f.sprite.material.dispose();
-          flying.splice(flying.indexOf(f), 1);
-          continue;
-        }
-        const sway = heart ? f.side * (0.12 + u * 0.3) + Math.sin(f.drift + f.t * 3) * 0.06 : 0.1 + u * 0.4 + Math.sin(f.t * 2.4) * 0.06;
-        // Along the screen: x and -z together point to the right.
-        f.sprite.position.set(f.from.x + sway * 0.7, f.from.y + u * (heart ? 0.95 : 0.9), f.from.z - sway * 0.7);
-        const pop = heart ? Math.min(1, f.t * 6) * (1 + 0.25 * Math.exp(-f.t * 7) * Math.sin(f.t * 22)) : 0.45 + u * 0.7;
-        f.sprite.scale.setScalar((heart ? 0.34 : 0.3) * pop);
-        f.sprite.material.opacity = Math.min(1, u * 8) * Math.min(1, (1 - u) * 3);
-      }
+    dream() {},
+    sitting: () => ({ tailWave: 0.35 }),
+    pleased: { tailWave: 0.5 },
+    stalks: true,
+    climbs: () => true,
+    * onSeat({ id }) {
+      if (id === "laptop") yield* type();
     },
-    dispose() {
-      for (const f of flying) {
-        parent.remove(f.sprite);
-        f.sprite.material.dispose();
-      }
-      Object.values(maps).forEach((map) => map.dispose());
-    },
-  };
-}
-
-const REMAP_SECONDS = 0.3; // while furniture is dragged around
-
-// Round shapes that stand for the cat where it darkens the room around it.
-// [bone, radius, offset in the bone's axes]
-const SHADOW_SHAPES = [
-  ["hips", 0.23, [0, 0, 0]], ["chest", 0.215, [0, 0, 0.03]], ["head", 0.3, [0, 0.12, 0.07]], ["tail4", 0.09, [0, 0, 0]],
-  ["frontL3", 0.095, [0, -0.01, 0.02]], ["frontR3", 0.095, [0, -0.01, 0.02]], ["backL3", 0.1, [0, -0.01, 0.03]], ["backR3", 0.1, [0, -0.01, 0.03]],
-];
-
-// viewer(): position of the camera. focusOf(id): moving part of an item, or null.
-// shapeOf(id): points on the surface of an item. touch and sag: see room-cat-mind.js.
-export function createCat({ parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, reducedMotion }) {
-  const furMaterial = lighting.createMaterial({ companion: true, fur: true });
-  const rig = createCatRig(material, furMaterial);
-  group.add(rig.root);
-  const body = createCatBody(rig);
-  const effects = createEffects(parent, rig.bones.head);
-  const mind = createCatMind({
-    body, effects, viewer, touch, sag,
-    focus(id, target) {
-      const part = focusOf(id);
-      if (part) part.getWorldPosition(target);
-      else {
-        const { x, y, z } = nav.center(id);
-        target.set(x, y + SIGHTS[id].y, z);
-      }
-    },
-  });
-  const spheres = lighting.companion;
-  const at = new THREE.Vector3();
-  let nav = null;
-  let last = null;
-  let mapped = -Infinity; // when the map of the room was made
-  let shown = null; // the layout that is on it
-  let waiting = null; // a newer layout that is not on it yet
-  let state = "new"; // new, waiting (just bought), living
-
-  function castShadow() {
-    rig.root.updateMatrixWorld(true);
-    const scale = rig.root.scale.x;
-    SHADOW_SHAPES.forEach(([bone, radius, offset], i) => {
-      at.set(...offset).applyMatrix4(rig.bones[bone].matrixWorld);
-      spheres[i].set(at.x, at.y, at.z, radius * scale);
-    });
-  }
-
-  function step(dt) {
-    body.update(dt);
-    effects.update(dt);
-    castShadow();
-  }
-
-  return {
-    rig,
-    mind,
-    body,
-    get moving() { return body.moving; },
-
-    // bought: it was not there before, and comes in once the room can be seen.
-    // dragging: more layouts will follow soon, so not every one of them counts.
-    setLayout(layout, size, { bought = false, dragging = false } = {}) {
-      const base = mind.seat?.base;
-      const carried = base && JSON.stringify(shown?.[base]) !== JSON.stringify(layout[base]);
-      if (dragging && !carried && last - mapped < REMAP_SECONDS) {
-        waiting = [layout, size];
-        return;
-      }
-      waiting = null;
-      shown = layout;
-      mapped = last ?? -Infinity;
-      nav = createNav(layout, size, shapeOf);
-      const seat = mind.seat;
-      mind.setNav(nav);
-      if (state === "new") {
-        if (bought && !reducedMotion) {
-          state = "waiting";
-          group.visible = false;
-          for (const s of spheres) s.w = 0;
-          return;
-        }
-        state = "living";
-        mind.settle({ awake: reducedMotion });
-        step(1 / 60);
-        return;
-      }
-      this.ride(seat);
-    },
-    enter(size) {
-      if (state !== "waiting") return;
-      state = "living";
-      group.visible = true;
-      mind.arrive(size);
-      step(1 / 60);
-    },
-    // Its bed was moved while it was on it.
-    ride(before) {
-      const now = nav.seats.get(before?.id);
-      if (!now || body.airborne) return;
-      const turn = ((now.r - before.r) * Math.PI) / 2;
-      const moved = Math.hypot(now.x - before.x, now.z - before.z, now.y - before.y);
-      if (moved < 0.01 && !turn) return;
-      // Same place on the furniture as before.
-      const c = Math.cos(turn);
-      const s = Math.sin(turn);
-      const dx = body.pos.x - before.place.x;
-      const dz = body.pos.z - before.place.z;
-      body.carry(now.place.x + dx * c + dz * s, now.y, now.place.z + dz * c - dx * s, turn);
-      if (body.busy) mind.startOver();
-      step(0);
-    },
-    pet() { mind.pet(); },
-    // Fewer layers of fur for slow devices: only every other one.
-    economize() {
-      const { layer } = rig.coat.geometry.attributes;
-      const count = Math.floor(layer.count / 2);
-      for (let i = 0; i < count; i++) layer.setX(i, (i + 1) / count);
-      layer.needsUpdate = true;
-      rig.coat.geometry.instanceCount = count;
-    },
-    notice(id) { mind.notice(id); },
-    update(time) {
-      const dt = last === null ? 0 : Math.min(0.1, Math.max(0, time - last));
-      last = time;
-      if (state !== "living" || dt === 0) return;
-      if (waiting && time - mapped >= REMAP_SECONDS) this.setLayout(...waiting);
-      mind.update(dt);
-      step(dt);
-    },
-    dispose() {
-      for (const s of spheres) s.w = 0;
-      effects.dispose();
-      rig.dispose();
-      furMaterial.dispose();
+    // What it does when it watches something.
+    acts: { aquarium: { chance: 0.7, close: true, run: tapGlass } },
+    plans: {
+      groom: {
+        weight: () => 1.1,
+        * run() {
+          yield* faceViewer(0.45);
+          yield* groom();
+          yield* sit(between(1, 3));
+        },
+      },
+      pounce: {
+        weight: () => (pet.seat ? 0 : 0.7),
+        * run() {
+          // Something only cats can see.
+          const goal = pet.nav.stage.filter((c) => {
+            const d = Math.hypot(c.x - pos.x, c.z - pos.z);
+            return d > 1.1 && d < 1.6 && pet.nav.path(pos, c)?.length === 1 && pet.nav.leap(pos, point(c.x, floor(c.x, c.z), c.z)) !== null;
+          });
+          if (!goal.length) return;
+          const { x, z } = pick(goal);
+          const prey = point(x, floor(x, z), z);
+          body.lookAt(prey);
+          yield* body.turnTo(towards(prey));
+          body.setPose("crouch", { tailWave: 1 });
+          for (let t = 0; t < 1.6;) {
+            t += yield;
+            extra.twist += Math.sin(t * 17) * 0.08 * envelope(t, 1.6);
+          }
+          yield* body.jump(prey, floor, { hurry: true, arc: pet.nav.leap(pos, prey) });
+          body.lookAt(null);
+          body.setPose("stand", { headPitch: 0.5, headUp: -0.12 });
+          for (let t = 0; t < 1.5;) {
+            t += yield;
+            extraPaws.frontR = [0.02, Math.max(0, Math.sin(t * 9)) * 0.1, 0.06];
+          }
+          yield* sit(between(2, 4));
+        },
+      },
+      greet: {
+        weight: () => 0.9,
+        * run() {
+          // Comes to the front and says hello.
+          const front = pet.nav.stage.filter((c) => c.x + c.z > Math.max(...pet.nav.stage.map((k) => k.x + k.z)) * 0.72);
+          yield* walkTo(pick(front));
+          yield* faceViewer(0.2);
+          body.setPose("sit", { tailWave: 0.5 });
+          body.lookAt(viewer());
+          yield* body.hold(1);
+          yield* meow();
+          yield* body.hold(0.8);
+          yield* slowBlink();
+          yield* body.hold(0.5);
+          body.setPose("sit", { headRoll: 0.3, tailWave: 0.5 });
+          yield* body.hold(1.6);
+          body.setPose("sit", { tailWave: 0.4 });
+          yield* sit(between(1.5, 3));
+        },
+      },
     },
   };
 }
+
+// A species: its body and postures, the way it moves its tail (speed of the wave,
+// angle of each bone), and its manners.
+export const CAT = {
+  model: CAT_MODEL,
+  poses: POSES,
+  paws: PAWS,
+  walkSpeed: 0.95,
+  wag: {
+    hips: 0, // how much the hips swing along
+    speed: (wave, walking) => (walking ? 4.2 : 2.1 + wave),
+    angle: (wave, phase, i, share) => (0.05 + wave * 0.22) * Math.sin(phase - i * 0.55) * (0.3 + share),
+  },
+  manners,
+};

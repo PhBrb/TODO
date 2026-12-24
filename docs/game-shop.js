@@ -1,4 +1,4 @@
-import { CHEST_ITEM_ID, CHEST_PURCHASE_OPEN_MS, ICE_AGE_OPTIONS, SHOP_ITEMS, STREAK_FREEZE_GEM_COST } from "./game-constants.js";
+import { CHEST_ITEM_ID, CHEST_PURCHASE_OPEN_MS, COMPANIONS, ICE_AGE_OPTIONS, SHOP_ITEMS, STREAK_FREEZE_GEM_COST } from "./game-constants.js";
 import { ITEMS } from "./room-layout.js";
 import { levelFromXp } from "./game-progression.js";
 import { announceAchievements, earnChest, trackAchievement } from "./game-rewards.js";
@@ -55,6 +55,14 @@ function purchaseItem(id) {
   return { ok: true };
 }
 
+// Cat or dog: which of them the companion is.
+function setCompanion(id) {
+  if (!COMPANIONS.some((c) => c.id === id) || state.companion === id) return;
+  state.companion = id;
+  saveState();
+  emitRender();
+}
+
 function itemPlacement(itemId) {
   return state.placedItems.find((p) => p.itemId === itemId) || null;
 }
@@ -78,4 +86,4 @@ function moveRoomItem(itemId, layout) {
   return { ok: true };
 }
 
-export { buyIceAge, buyStreakFreeze, defaultPlaceItem, itemIsUnlockable, itemPlacement, moveRoomItem, purchaseItem, shopItemById };
+export { buyIceAge, buyStreakFreeze, defaultPlaceItem, itemIsUnlockable, itemPlacement, moveRoomItem, purchaseItem, setCompanion, shopItemById };

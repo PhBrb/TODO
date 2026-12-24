@@ -1,10 +1,10 @@
-// Where the cat can go: free floor, furniture it can jump onto, and good places to
+// Where the pet can go: free floor, furniture it can jump onto, and good places to
 // watch something from.
-import { createSpace } from "./room-cat-space.js";
+import { createSpace } from "./room-pet-space.js";
 import { ITEMS, floorBox, rotateOffset, spotTransform } from "./room-layout.js";
 
 const CELL = 0.25;
-const GIRTH = 0.21; // distance the middle of the cat keeps from furniture
+const GIRTH = 0.21; // distance the middle of the pet keeps from furniture
 const WALL_GAP = 0.34;
 const EDGE_GAP = 0.42;
 const MAX_CLIMB = 2.45;
@@ -85,7 +85,7 @@ export function createNav(layout, size, shapeOf) {
     return true;
   };
 
-  // Only the largest connected area counts, so the cat never gets locked in.
+  // Only the largest connected area counts, so the pet never gets locked in.
   const area = new Int32Array(n * n).fill(-1);
   const sizes = [];
   for (let start = 0; start < area.length; start++) {
@@ -321,7 +321,7 @@ export function createNav(layout, size, shapeOf) {
   const inViewAndRoomy = inView.filter(roomy);
   const stage = inViewAndRoomy.length > 12 ? inViewAndRoomy : inView;
 
-  // Seats where the cat would sit hidden, such as a chair with its back to the camera,
+  // Seats where the pet would sit hidden, such as a chair with its back to the camera,
   // only serve as a step on the way to another seat.
   for (const seat of seats.values()) {
     const [fx, fz] = rotateOffset(0, 1, spotTransform(layout[seat.id], layout).r);
@@ -374,9 +374,9 @@ export function createNav(layout, size, shapeOf) {
     has: (id) => Boolean(layout[id]),
     floorAt,
     leap: space.leap,
-    // Whether the cat touches nothing, neither standing nor sitting.
+    // Whether the pet touches nothing, neither standing nor sitting.
     fits: ({ x, y, z }, heading) => space.fits(x, y, z, heading) && !space.hits(x + Math.sin(heading) * 0.36, y + 0.96, z + Math.cos(heading) * 0.36, 0.17),
-    // Whether the cat can walk along these points.
+    // Whether the pet can walk along these points.
     open: (points) => points.every((p, i) => isFree(p.x, p.z) && (i === 0 || walkable(points[i - 1], p))),
   };
 }

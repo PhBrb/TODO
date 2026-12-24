@@ -7,7 +7,7 @@
 //  - kind "rug":   lies flat, other items may stand on it
 //  - kind "small": stands on the floor or on any item that offers a surface
 //  - kind "wall":  hangs on wall "x" (the window wall) or wall "z"
-//  - kind "pet":   has no fixed place, see room-cat.js
+//  - kind "pet":   has no fixed place, see room-pet.js
 //
 // `spots` lists the places an item picks for itself until the player moves it,
 // best first (`min` = only in rooms of at least that size). size = [width, depth] (wall items: [width, height]).

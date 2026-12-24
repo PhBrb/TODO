@@ -1,25 +1,27 @@
-// What the cat does with its day. Every behaviour is a generator that is resumed
-// once per frame; when one is over, the cat thinks of the next.
+// What a pet does with its day. Every behaviour is a generator that is resumed
+// once per frame; when one is over, the pet thinks of the next. What only cats or dogs
+// do comes from room-cat.js and room-dog.js.
 import * as THREE from "three";
-import { SIGHTS } from "./room-cat-nav.js";
-import { wrap } from "./room-cat-body.js";
+import { SIGHTS } from "./room-pet-nav.js";
+import { wrap } from "./room-pet-body.js";
 
 const { clamp, smoothstep } = THREE.MathUtils;
-const VIEWER = Math.PI / 4; // the camera looks at the room from this direction
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const between = (a, b) => a + Math.random() * (b - a);
+export const VIEWER = Math.PI / 4; // the camera looks at the room from this direction
+export const pick = (list) => list[Math.floor(Math.random() * list.length)];
+export const between = (a, b) => a + Math.random() * (b - a);
 // Grows and fades again: 0 at both ends of a movement that takes `total` seconds.
-const envelope = (t, total, edge = 0.35) => clamp(Math.min(t, total - t) / edge, 0, 1);
+export const envelope = (t, total, edge = 0.35) => clamp(Math.min(t, total - t) / edge, 0, 1);
 
 // focus(id, target): where the moving part of an item is right now.
-// touch(id, what): the cat does something to an item. sag(id): how far its seat gives way.
-export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
+// species: see room-cat.js. touch(id, what): the pet does something to an item. sag(id): how far its seat gives way.
+export function createPetMind({ species, body, effects, focus, viewer, touch, sag, ball }) {
   let nav = null;
   let seat = null; // the furniture it is on, or null on the floor
   let current = null;
   let last = "";
   let restless = false; // has to get off its place
   let pets = 0;
+  let thrown = false; // somebody threw the ball
   let petted = 0;
   let asleep = false;
   const news = [];
@@ -165,7 +167,7 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
   // ---- Small acts, done wherever it is ---------------------------------------------
 
   function* sit(seconds) {
-    body.setPose("sit", { tailWave: 0.35 });
+    body.setPose("sit", manners.sitting());
     yield* lookAround(seconds);
   }
 
@@ -196,42 +198,7 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
     yield* body.hold(0.5);
     yield* yawn();
     yield* body.hold(0.3);
-    // Then the other way: a high back.
-    body.setPose("stand", { arch: 0.75, lift: 0.05, headPitch: 0.35, headUp: -0.06, eyes: 0.1, tail: 0.9 });
-    yield* body.hold(0.9);
-    body.setPose("stand");
-    yield* body.hold(0.4);
-  }
-
-  function* groom() {
-    body.lookAt(null);
-    body.setPose("sit");
-    yield* body.hold(0.6);
-    for (let round = 0; round < 2; round++) {
-      body.setPose("lick");
-      yield* body.hold(0.45);
-      for (let t = 0, total = between(1.8, 2.8); t < total;) {
-        t += yield;
-        const lick = Math.sin(t * 9.5);
-        const env = envelope(t, total);
-        extra.headPitch += (0.07 + lick * 0.09) * env;
-        extra.headUp += lick * 0.012 * env;
-        extra.tongue += lick * 0.35;
-        extraPaws.frontR = [0, -lick * 0.012, 0];
-      }
-      body.setPose("wipe");
-      yield* body.hold(0.35);
-      for (let t = 0, total = 2.1; t < total;) {
-        t += yield;
-        const env = envelope(t, total);
-        const rub = Math.sin(t * 6.2);
-        extraPaws.frontR = [rub * 0.035 * env, (rub * 0.13 + 0.04) * env, 0.02 * env];
-        extra.headRoll += rub * 0.09 * env;
-        extra.headPitch += Math.cos(t * 6.2) * 0.07 * env;
-      }
-    }
-    body.setPose("sit", { tailWave: 0.3 });
-    yield* body.hold(0.8);
+    yield* manners.afterStretch();
   }
 
   function* scratch() {
@@ -258,72 +225,8 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
     yield* body.hold(0.5);
   }
 
-  // Paws on the keyboard, eyes on the screen.
-  function* type() {
-    const { x, y, z, r } = nav.center("laptop");
-    const back = (r * Math.PI) / 2;
-    const screen = point(x - Math.sin(back) * 0.6, y + 0.5, z - Math.cos(back) * 0.6);
-    yield* body.turnTo(towards(screen) + between(-0.2, 0.2));
-    body.lookAt(screen);
-    for (let bout = 0; bout < 3; bout++) {
-      body.setPose("stand", { lift: -0.06, headUp: -0.06, tail: 0.8, tailWave: 0.6 });
-      let down = 0;
-      for (let t = 0, total = between(1.6, 2.6); t < total;) {
-        t += yield;
-        const env = envelope(t, total);
-        const push = Math.sin(t * 8.5);
-        extraPaws.frontL = [0, Math.max(0, push) * 0.1 * env, 0.05 * env];
-        extraPaws.frontR = [0, Math.max(0, -push) * 0.1 * env, 0.05 * env];
-        extra.roll += push * 0.03 * env;
-        if (Math.sign(push) !== down) {
-          down = Math.sign(push);
-          touch("laptop", "key");
-        }
-      }
-      // What did that do?
-      body.setPose("stand", { headRoll: bout % 2 ? -0.3 : 0.3, earBack: -0.1, tailWave: 0.5 });
-      yield* body.hold(between(0.7, 1.2));
-    }
-    body.lookAt(null);
-  }
-
-  // A paw against the glass.
-  function* tapGlass(id, sight) {
-    for (let i = 0; i < 3; i++) {
-      let done = false;
-      for (let t = 0; t < 0.6;) {
-        t += yield;
-        focus(id, sight);
-        const reach = Math.sin(Math.PI * clamp(t / 0.6, 0, 1));
-        extraPaws.frontR = [0.02 * reach, 0.3 * reach, 0.22 * reach];
-        extra.headAhead += 0.04 * reach;
-        if (!done && t > 0.3) {
-          done = true;
-          touch(id, "tap");
-        }
-      }
-      yield* body.hold(between(0.15, 0.5));
-    }
-  }
-
-  function* knead() {
-    body.lookAt(null);
-    body.setPose("stand", { lift: -0.05, headPitch: 0.45, headUp: -0.08, eyes: 0.25, tail: 0.9, tailWave: 0.4 });
-    yield* body.hold(0.4);
-    for (let t = 0, total = between(3, 5); t < total;) {
-      t += yield;
-      const env = envelope(t, total);
-      const push = Math.sin(t * 5.2);
-      extraPaws.frontL = [0, Math.max(0, push) * 0.075 * env, 0.04 * env];
-      extraPaws.frontR = [0, Math.max(0, -push) * 0.075 * env, 0.04 * env];
-      extra.roll += push * 0.05 * env;
-      extra.slide += push * 0.014 * env;
-      extra.headRoll -= push * 0.05 * env;
-    }
-  }
-
   function* sleep(seconds) {
-    // Once around itself, as cats do.
+    // Once around itself.
     const from = body.heading;
     body.setPose("stand", { lift: -0.04, headPitch: 0.4, headUp: -0.08 });
     for (let i = 1; i <= 3; i++) yield* body.turnTo(from + (i * Math.PI * 2) / 3, 3);
@@ -337,6 +240,7 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
       const dt = yield;
       t += dt;
       puff -= dt;
+      manners.dream(t);
       if (puff < 0) {
         puff = 1.9;
         effects.snore();
@@ -388,15 +292,6 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
     yield* body.hold(0.3);
   }
 
-  function* meow() {
-    for (let t = 0; t < 0.65;) {
-      t += yield;
-      const wide = Math.sin(Math.PI * clamp(t / 0.65, 0, 1));
-      extra.mouth += wide * 0.65;
-      extra.headPitch -= wide * 0.14;
-    }
-  }
-
   function* slowBlink() {
     for (let t = 0; t < 1.7;) {
       t += yield;
@@ -423,8 +318,9 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
     return open.length ? open : places;
   };
 
-  const softSeats = () => [...nav.seats.values()].filter((s) => s.soft && s.shown);
+  const softSeats = () => [...nav.seats.values()].filter((s) => s.soft && s.shown && manners.climbs(s));
 
+  // Things that all pets do. Those of the species are added below.
   const PLANS = {
     stroll: {
       weight: () => 1.2,
@@ -434,14 +330,6 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
         if (Math.random() < 0.6) yield* walkTo(strollGoal());
         yield* faceViewer(0.9);
         yield* sit(between(2, 5));
-      },
-    },
-    groom: {
-      weight: () => 1.1,
-      * run() {
-        yield* faceViewer(0.45);
-        yield* groom();
-        yield* sit(between(1, 3));
       },
     },
     scratch: {
@@ -455,12 +343,12 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
     climb: {
       weight: () => (nav.seats.size ? 1.6 : 0),
       * run() {
-        const next = pick([...nav.seats.values()].filter((s) => s.shown && s !== seat));
+        const next = pick([...nav.seats.values()].filter((s) => s.shown && s !== seat && manners.climbs(s)));
         if (!next || !(yield* climbUp(next)) || restless) return;
-        if (seat.id === "laptop") yield* type();
+        yield* manners.onSeat(seat);
         yield* faceViewer(0.6);
         yield* sit(between(2, 4));
-        if (Math.random() < 0.5) yield* groom();
+        if (Math.random() < 0.5) yield* manners.idle();
         else yield* loaf(between(6, 12));
       },
     },
@@ -470,7 +358,7 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
         const beds = softSeats();
         if (beds.length) {
           if (!(yield* climbUp(pick(beds))) || restless) return;
-          yield* knead();
+          yield* manners.beforeSleep();
         } else {
           yield* walkTo(rugSpot() || strollGoal());
         }
@@ -482,24 +370,26 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
       * run() {
         const id = pick(Object.keys(SIGHTS).filter(nav.has));
         const places = nav.placesNear(id, SIGHTS[id]);
-        const chairs = nav.seatsNear(id, SIGHTS[id]);
+        const chairs = nav.seatsNear(id, SIGHTS[id]).filter(manners.climbs);
         if (!places.length && !chairs.length) return;
-        const tap = id === "aquarium" && Math.random() < 0.7;
+        // Some things it does more with than looking.
+        const act = manners.acts[id];
+        const acts = act && Math.random() < act.chance;
         const { x, z } = nav.center(id);
         const near = (p) => Math.hypot(p.x - x, p.z - z);
         const cozy = chairs.length && (!places.length || Math.random() < 0.6);
-        const goal = cozy ? pick(chairs) : tap ? seen(places).sort((a, b) => near(a) - near(b))[0] : pick(seen(places));
+        const goal = cozy ? pick(chairs) : acts && act.close ? seen(places).sort((a, b) => near(a) - near(b))[0] : pick(seen(places));
         if (!(yield* cozy ? climbUp(goal) : walkTo(goal)) || restless) return;
         const sight = point(0, 0, 0);
         focus(id, sight);
         yield* body.turnTo(towards(sight));
         const hunting = id === "toytrain" || id === "hamster" || id === "aquarium";
-        const stalk = hunting && !tap && Math.random() < 0.45;
-        body.setPose(stalk ? "crouch" : tap || Math.random() < 0.6 ? "sit" : "loaf", { tailWave: hunting ? 0.9 : 0.3 });
+        const stalk = manners.stalks && hunting && !acts && Math.random() < 0.45;
+        body.setPose(stalk ? "crouch" : acts || Math.random() < 0.6 ? "sit" : "loaf", { tailWave: hunting ? 0.9 : 0.3 });
         body.lookAt(sight);
-        if (tap && !cozy) {
+        if (acts && !cozy) {
           yield* body.hold(1);
-          yield* tapGlass(id, sight);
+          yield* act.run(id, sight);
         }
         for (let t = 0, total = between(7, 12); t < total;) {
           const dt = yield;
@@ -559,54 +449,6 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
         yield* sit(between(1, 2.5));
       },
     },
-    pounce: {
-      weight: () => (seat ? 0 : 0.7),
-      * run() {
-        // Something only cats can see.
-        const goal = nav.stage.filter((c) => {
-          const d = Math.hypot(c.x - pos.x, c.z - pos.z);
-          return d > 1.1 && d < 1.6 && nav.path(pos, c)?.length === 1 && nav.leap(pos, point(c.x, floor(c.x, c.z), c.z)) !== null;
-        });
-        if (!goal.length) return;
-        const { x, z } = pick(goal);
-        const prey = point(x, floor(x, z), z);
-        body.lookAt(prey);
-        yield* body.turnTo(towards(prey));
-        body.setPose("crouch", { tailWave: 1 });
-        for (let t = 0; t < 1.6;) {
-          t += yield;
-          extra.twist += Math.sin(t * 17) * 0.08 * envelope(t, 1.6);
-        }
-        yield* body.jump(prey, floor, { hurry: true, arc: nav.leap(pos, prey) });
-        body.lookAt(null);
-        body.setPose("stand", { headPitch: 0.5, headUp: -0.12 });
-        for (let t = 0; t < 1.5;) {
-          t += yield;
-          extraPaws.frontR = [0.02, Math.max(0, Math.sin(t * 9)) * 0.1, 0.06];
-        }
-        yield* sit(between(2, 4));
-      },
-    },
-    greet: {
-      weight: () => 0.9,
-      * run() {
-        // Comes to the front and says hello.
-        const front = nav.stage.filter((c) => c.x + c.z > Math.max(...nav.stage.map((k) => k.x + k.z)) * 0.72);
-        yield* walkTo(pick(front));
-        yield* faceViewer(0.2);
-        body.setPose("sit", { tailWave: 0.5 });
-        body.lookAt(viewer());
-        yield* body.hold(1);
-        yield* meow();
-        yield* body.hold(0.8);
-        yield* slowBlink();
-        yield* body.hold(0.5);
-        body.setPose("sit", { headRoll: 0.3, tailWave: 0.5 });
-        yield* body.hold(1.6);
-        body.setPose("sit", { tailWave: 0.4 });
-        yield* sit(between(1.5, 3));
-      },
-    },
   };
 
   // Someone strokes it.
@@ -648,8 +490,8 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
       extra.slide += Math.sin(t * 3.4) * 0.012 * env;
       extra.puff += Math.sin(t * 40) * 0.004;
     }
-    body.setPose(pose, { tailWave: 0.5 });
-    yield* meow();
+    body.setPose(pose, manners.pleased);
+    yield* manners.speak();
     if (petted > 2 && !seat && Math.random() < 0.6) {
       petted = 0;
       yield* faceViewer(0.35);
@@ -703,7 +545,21 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
     return PLANS[name].run();
   }
 
+  // What the species can build its own behaviour from.
+  const manners = species.manners({
+    body, effects, extra, extraPaws, pos, focus, viewer, touch, ball,
+    get nav() { return nav; },
+    get seat() { return seat; },
+    towards, point, floor, walkTo, climbUp, faceViewer, lookAround, sit, loaf, yawn, sniff, slowBlink, rollOver, strollGoal, rugSpot, seen,
+  });
+  Object.assign(PLANS, manners.plans);
+
   function start(behaviour) {
+    // Whatever it had in its mouth or was after.
+    if (ball) {
+      ball.drop(nav);
+      ball.wanted = false;
+    }
     current = behaviour;
     current.next();
   }
@@ -748,12 +604,12 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
         body.setPose("sit", { tailWave: 0.5 });
         body.lookAt(viewer());
         yield* body.hold(0.9);
-        yield* meow();
+        yield* manners.speak();
         yield* sit(2);
       })());
     },
 
-    // A newly bought cat hops in over the front step.
+    // A newly bought pet hops in over the front step.
     arrive(size) {
       restless = false;
       seat = null;
@@ -770,7 +626,7 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
         effects.hearts(4);
         yield* body.hold(1.8);
         body.setPose("sit");
-        yield* meow();
+        yield* manners.speak();
         yield* sit(2);
       })());
     },
@@ -781,6 +637,7 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
       start(sit(2));
     },
     pet() { pets++; },
+    throwBall() { thrown = true; },
     notice(id) { news.push(id); },
     // For tests and pictures.
     perform(name) {
@@ -794,6 +651,12 @@ export function createCatMind({ body, effects, focus, viewer, touch, sag }) {
         pets = 0;
         body.halt();
         start(enjoy());
+      } else if (thrown && !body.airborne) {
+        thrown = false;
+        body.halt();
+        asleep = false;
+        last = "fetch";
+        start(ball.toss(nav) ? manners.fetch(true) : sit(2));
       } else if (restless && !body.airborne) {
         body.halt();
         asleep = false;

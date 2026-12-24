@@ -1,18 +1,15 @@
-// Moves the cat: walking, turning and jumping, with paws that stay where they were
+// Moves the pet: walking, turning and jumping, with paws that stay where they were
 // put down. Movements are generators that are resumed once per frame with the
 // seconds that passed, so behaviours can be written as plain sequences.
 import * as THREE from "three";
-import { FEET, FOOT_HOME, NEUTRAL } from "./room-cat-rig.js";
-import { PAWS, POSES } from "./room-cat-poses.js";
-import { TAIL_BONES } from "./room-cat-model.js";
-import { jumpArc } from "./room-cat-space.js";
+import { FEET, FOOT_HOME, TAIL_BONES } from "./room-pet-model.js";
+import { NEUTRAL } from "./room-pet-rig.js";
+import { jumpArc } from "./room-pet-space.js";
 
-export const CAT_SCALE = 1;
 const TAU = Math.PI * 2;
 const SOLE = 0.08; // height of the ankle above the ground
-const WALK_SPEED = 0.95;
 const HEAD_KEYS = new Set(["headYaw", "headPitch", "headRoll", "headUp", "headAhead", "headSide"]);
-const FAST_KEYS = new Set(["eyes", "mouth", "tongue", "earBack", "earOut", "earLTwitch", "earRTwitch"]);
+const FAST_KEYS = new Set(["eyes", "mouth", "tongue", "earBack", "earOut", "earLift", "earLTwitch", "earRTwitch"]);
 const ZERO = { ...NEUTRAL, eyes: 0, earLTwitch: 0, earRTwitch: 0 };
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -20,7 +17,8 @@ export const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const ease = (t) => t * t * (3 - 2 * t);
 const approach = (rate, dt) => 1 - Math.exp(-rate * dt);
 
-export function createCatBody(rig) {
+// species: see room-cat.js.
+export function createPetBody(rig, { poses: POSES, paws: PAWS, walkSpeed: WALK_SPEED, wag: wagTail, floppyEars = false, pants = false }) {
   const pos = new THREE.Vector3();
   const velocity = new THREE.Vector3();
   let heading = 0;
@@ -34,6 +32,7 @@ export function createCatBody(rig) {
   const pose = { ...NEUTRAL, earLTwitch: 0, earRTwitch: 0 };
   const speedOf = {};
   for (const key of Object.keys(ZERO)) speedOf[key] = 0;
+  const ears = floppyEars ? createFloppyEars() : null;
   const extra = { ...ZERO };
   const shown = { ...pose };
   const wag = new Array(TAIL_BONES).fill(0);
@@ -42,7 +41,7 @@ export function createCatBody(rig) {
 
   let busy = false; // going somewhere, from the first step to the last
   let gait = null; // { phase, speed }
-  let airborne = null; // paws in cat space while jumping
+  let airborne = null; // paws in its own space while jumping
   let lookPoint = null;
   let blink = 1;
   let nextBlink = 2;
@@ -59,12 +58,12 @@ export function createCatBody(rig) {
   const toWorld = ([x, y, z], out, at = pos, angle = heading) => {
     const s = Math.sin(angle);
     const c = Math.cos(angle);
-    out.x = at.x + (x * c + z * s) * CAT_SCALE;
-    out.y = at.y + y * CAT_SCALE;
-    out.z = at.z + (z * c - x * s) * CAT_SCALE;
+    out.x = at.x + (x * c + z * s);
+    out.y = at.y + y;
+    out.z = at.z + (z * c - x * s);
     return out;
   };
-  const soleHeight = (x, z) => ground(x, z) + SOLE * CAT_SCALE;
+  const soleHeight = (x, z) => ground(x, z) + SOLE;
   const goalOf = (name) => {
     const paw = PAWS[poseName]?.[name];
     return paw ? [paw.x, paw.y, paw.z] : FOOT_HOME[name];
@@ -76,7 +75,7 @@ export function createCatBody(rig) {
     wanted = { ...NEUTRAL, ...POSES[name], ...more };
   }
 
-  // Puts the cat somewhere at once, for the start or after its furniture moved.
+  // Puts the pet somewhere at once, for the start or after its furniture moved.
   function place(x, y, z, angle, floor = () => y) {
     ground = floor;
     pos.set(x, y, z);
@@ -92,7 +91,7 @@ export function createCatBody(rig) {
     }
   }
 
-  // Moves the cat together with what it sits on.
+  // Moves the pet together with what it sits on.
   function carry(x, y, z, turn) {
     const s = Math.sin(turn);
     const c = Math.cos(turn);
@@ -162,7 +161,7 @@ export function createCatBody(rig) {
       }
       if (!foot.swing || foot.swing.seconds) {
         if (share > 0.6) continue;
-        lift(foot, 0, (0.085 + 0.05 * run) * CAT_SCALE);
+        lift(foot, 0, (0.085 + 0.05 * run));
         foot.swing.from = share;
       }
       // Lands ahead, so that the body passes over it halfway through the stance.
@@ -203,14 +202,14 @@ export function createCatBody(rig) {
         continue;
       }
       toWorld(goal, spot);
-      const y = soleHeight(spot.x, spot.z) + (goal[1] - SOLE) * CAT_SCALE;
+      const y = soleHeight(spot.x, spot.z) + (goal[1] - SOLE);
       // A step that was begun while walking ends here.
       if (foot.swing && !foot.swing.seconds) lift(foot, 0.16, 0.02);
       if (!foot.swing) {
         const far = Math.hypot(foot.x - spot.x, foot.z - spot.z);
         const off = Math.abs(wrap(heading - foot.heading));
         if ((far > 0.045 || off > 0.35 || Math.abs(foot.y - y) > 0.03) && busy < 2 && foot.wait <= 0) {
-          lift(foot, clamp(0.16 + far * 0.35, 0.16, 0.32), clamp(0.03 + far * 0.25, 0.03, 0.1) * CAT_SCALE);
+          lift(foot, clamp(0.16 + far * 0.35, 0.16, 0.32), clamp(0.03 + far * 0.25, 0.03, 0.1));
           busy++;
         } else foot.pitch *= 1 - approach(20, dt);
       }
@@ -260,7 +259,7 @@ export function createCatBody(rig) {
     }
   }
 
-  // points: [{ x, z }], starting anywhere near the cat.
+  // points: [{ x, z }], starting anywhere near the pet.
   // stop(): asked every frame whether it should not go on.
   function* walk(points, { speed: top = WALK_SPEED, look = true, posture = "stand", tail, stop = () => false } = {}) {
     const curve = roundCorners([{ x: pos.x, z: pos.z }, ...points]);
@@ -371,7 +370,7 @@ export function createCatBody(rig) {
       foot.wait = name.startsWith("back") ? 0.04 : 0;
       foot.y = Math.max(foot.y, soleHeight(foot.x, foot.z));
     }
-    // The landing: knees give way, then the cat comes up again.
+    // The landing: knees give way, then the pet comes up again.
     speedOf.lift = -Math.min(2.6, 1 + (height - rise) * 1.1);
     speedOf.headUp = -1.1;
     speedOf.pitch = -1.2;
@@ -410,6 +409,7 @@ export function createCatBody(rig) {
     }
     turning += ((dt > 0 ? wrap(heading - lastHeading) / dt : 0) - turning) * approach(9, dt);
     lastHeading = heading;
+    extra.twist += Math.sin(tailPhase) * wagTail.hips * Math.max(0, pose.tailWave - 0.4) * (gait ? 0.4 : 1);
     if (airborne) flyFeet();
     else if (gait) walkFeet(dt);
     else standFeet(dt);
@@ -457,11 +457,19 @@ export function createCatBody(rig) {
     shown.bend += clamp(turning, -2.5, 2.5) * 0.13;
     shown.puff += Math.sin(clock * (poseName === "curl" ? 1.9 : 2.6)) * (poseName === "curl" ? 0.035 : 0.016);
 
+    ears?.update(dt, shown, pos.y + shown.lift + shown.headUp);
+
+    if (pants && shown.tongue > 0.5) {
+      const breath = Math.sin(clock * 19);
+      shown.puff += breath * 0.012;
+      shown.mouth += breath * 0.07;
+      shown.tongue += breath * 0.1;
+    }
+
     // The tail swings as a travelling wave and trails behind in turns.
-    tailPhase += dt * (gait ? 4.2 : 2.1 + shown.tailWave);
+    tailPhase += dt * wagTail.speed(shown.tailWave, gait !== null);
     for (let i = 0; i < TAIL_BONES; i++) {
-      const share = i / (TAIL_BONES - 1);
-      wag[i] = (0.05 + shown.tailWave * 0.22) * Math.sin(tailPhase - i * 0.55) * (0.3 + share) - clamp(turning, -3, 3) * 0.035;
+      wag[i] = wagTail.angle(shown.tailWave, tailPhase, i, i / (TAIL_BONES - 1)) - clamp(turning, -3, 3) * 0.035;
     }
 
     for (const name of FEET) {
@@ -470,19 +478,18 @@ export function createCatBody(rig) {
       const k = approach(12, dt);
       foot.free += ((airborne ? 0.7 : paw.free || 0) - foot.free) * k;
       for (const key of ["flex", "out", "yaw", "roll"]) foot[key] += ((paw[key] || 0) - foot[key]) * k;
-      const dx = (foot.x - pos.x) / CAT_SCALE;
-      const dz = (foot.z - pos.z) / CAT_SCALE;
+      const dx = (foot.x - pos.x);
+      const dz = (foot.z - pos.z);
       const s = Math.sin(heading);
       const c = Math.cos(heading);
       const add = extraPaws[name];
       Object.assign(local[name], {
-        x: dx * c - dz * s + (add ? add[0] : 0), y: (foot.y - pos.y) / CAT_SCALE + (add ? add[1] : 0), z: dx * s + dz * c + (add ? add[2] : 0),
+        x: dx * c - dz * s + (add ? add[0] : 0), y: (foot.y - pos.y) + (add ? add[1] : 0), z: dx * s + dz * c + (add ? add[2] : 0),
         pitch: foot.pitch, yaw: wrap(foot.heading - heading) + foot.yaw, roll: foot.roll, free: foot.free, flex: foot.flex, out: foot.out,
       });
     }
     rig.root.position.copy(pos);
     rig.root.rotation.y = heading;
-    rig.root.scale.setScalar(CAT_SCALE);
     rig.apply(shown, local, wag);
     Object.assign(extra, ZERO);
     for (const name of FEET) extraPaws[name] = null;
@@ -515,6 +522,35 @@ export function createCatBody(rig) {
     walk,
     jump,
     update,
+  };
+}
+
+// Ears that hang down: they swing back and forth when the head moves, and fly up when
+// it drops. Sets earLSwing, earRSwing (outwards) and earSway (forwards) of the pose.
+function createFloppyEars() {
+  const parts = { earLSwing: [0, 0], earRSwing: [0, 0], earSway: [0, 0] }; // [angle, speed]
+  let last = null;
+  return {
+    update(dt, pose, height) {
+      const now = { height, roll: pose.headRoll, pitch: pose.headPitch };
+      last ??= now;
+      const rate = (key) => clamp((now[key] - last[key]) / Math.max(dt, 0.001), -8, 8);
+      const flying = clamp(-rate("height") * 0.38, -0.12, 1.2);
+      const goals = {
+        earLSwing: clamp(-pose.headRoll * 0.7 - rate("roll") * 0.09 + flying, -0.1, 1.5),
+        earRSwing: clamp(pose.headRoll * 0.7 + rate("roll") * 0.09 + flying, -0.1, 1.5),
+        earSway: clamp(-pose.headPitch * 0.7 - rate("pitch") * 0.08, -0.7, 0.7),
+      };
+      last = now;
+      for (const [key, part] of Object.entries(parts)) {
+        for (let left = dt; left > 1e-5; left -= 1 / 120) {
+          const h = Math.min(left, 1 / 120);
+          part[1] += ((goals[key] - part[0]) * 260 - part[1] * 11) * h;
+          part[0] += part[1] * h;
+        }
+        pose[key] = part[0];
+      }
+    },
   };
 }
 

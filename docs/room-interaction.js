@@ -31,9 +31,9 @@ export function createInteraction({ camera, domElement, room, setCameraEnabled, 
     for (const hit of raycaster.intersectObjects(room.itemGroups(), true)) {
       let node = hit.object;
       while (node && !(node.userData && node.userData.itemId)) node = node.parent;
-      if (node) return node.userData.itemId;
+      if (node) return { id: node.userData.itemId, part: hit.object };
     }
-    return null;
+    return { id: null, part: null };
   }
 
   function hitPlane(normal, constant) {
@@ -150,8 +150,8 @@ export function createInteraction({ camera, domElement, room, setCameraEnabled, 
       return;
     }
     if (ev.button) return;
-    const id = itemUnder(ev);
-    press = { id, x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, moved: false };
+    const { id, part } = itemUnder(ev);
+    press = { id, part, x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, moved: false };
     if (id && id === selected) setCameraEnabled(false);
   }
 
@@ -173,7 +173,7 @@ export function createInteraction({ camera, domElement, room, setCameraEnabled, 
   function onPointerUp(ev) {
     pointers.delete(ev.pointerId);
     if (!press || ev.pointerId !== press.pointerId) return;
-    const { id, moved } = press;
+    const { id, part, moved } = press;
     press = null;
     setCameraEnabled(true);
     if (drag) {
@@ -188,7 +188,7 @@ export function createInteraction({ camera, domElement, room, setCameraEnabled, 
       lastBackgroundTap = now;
       return;
     }
-    const handled = onItemTap(id);
+    const handled = onItemTap(id, part);
     if (handled === "select") select(id);
     if (handled) return;
     if (id === selected) rotate(id);

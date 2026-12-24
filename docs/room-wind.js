@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 const SPIN_UP_SECONDS = 1.6;
 const SWEEP = 0.75;
-// Leaves that rustle when the cat brushes past them, and from how far.
+// Leaves that rustle when the pet brushes past them, and from how far.
 const LEAFY = { plant: 1.05, fern: 0.8, flowervase: 0.6 };
 const RUSTLE = 0.55;
 const UP = new THREE.Vector3(0, 1, 0);

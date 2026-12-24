@@ -1,8 +1,8 @@
 // Contents of the room: shell, items, reward chest, lamps and small animations.
 import * as THREE from "three";
 import { createAnimation } from "./room-animations.js";
-import { createCat } from "./room-cat.js";
-import { surfacePoints } from "./room-cat-space.js";
+import { createPet } from "./room-pet.js";
+import { surfacePoints } from "./room-pet-space.js";
 import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
 import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
@@ -83,7 +83,7 @@ function gardenTexture() {
   });
 }
 
-// Furniture that gives way when the cat lands on it, and how high it sits there.
+// Furniture that gives way when the pet lands on it, and how high it sits there.
 const SOFT = new Set(["beanbag", "pouf", "cushions"]);
 const SEAT_HEIGHT = 1.1;
 
@@ -100,7 +100,8 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   let chest = null;
   let chestInfo = { state: "none", fraction: 0 };
   let clockHands = null;
-  let cat = null;
+  let pet = null;
+  let petKind = "cat";
   let lastTime = 0;
   const wind = createWind();
   const drops = new Map(); // itemId -> start time, null while waiting
@@ -173,7 +174,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   // ---- Items -------------------------------------------------------------------
 
   function createItem(id) {
-    if (ITEMS[id].kind === "pet") return createPet(id);
+    if (ITEMS[id].kind === "pet") return addPet(id);
     const group = new THREE.Group();
     const body = new THREE.Group();
     const material = lighting.createMaterial();
@@ -189,10 +190,10 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     return { group, body, material, animate, wind: material.userData.wind, onWall: ITEMS[id].kind === "wall" };
   }
 
-  // The cat does something to an item: the item may react, and soft ones give way.
+  // The pet does something to an item: the item may react, and soft ones give way.
   function touch(id, what) {
     const item = items.get(id);
-    item?.animate?.react?.(what, lastTime);
+    item?.animate?.react?.(what, lastTime, petKind);
     if (what === "land" && SOFT.has(id)) (item.squash ??= { by: 0, speed: 0 }).speed += 0.9;
   }
 
@@ -200,7 +201,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     for (const [id, item] of items) {
       const { squash } = item;
       if (!squash || drops.has(id)) continue;
-      const goal = cat?.mind.seat?.id === id ? 0.035 : 0;
+      const goal = pet?.mind.seat?.id === id ? 0.035 : 0;
       for (let left = dt; left > 1e-5; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120);
         squash.speed += ((goal - squash.by) * 190 - squash.speed * 11) * h;
@@ -214,13 +215,13 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   }
 
   // Walks around by itself instead of being placed.
-  function createPet(id) {
+  function addPet(id) {
     const group = new THREE.Group();
     const material = lighting.createMaterial({ companion: true });
     group.userData.itemId = id;
     root.add(group);
-    cat = createCat({
-      parent: root, group, material, lighting, reducedMotion,
+    pet = createPet({
+      kind: petKind, parent: root, group, material, lighting, reducedMotion,
       viewer: () => camera.position.clone().multiplyScalar(0.4),
       touch,
       sag: (item) => (items.get(item)?.squash?.by || 0) * SEAT_HEIGHT,
@@ -313,14 +314,14 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     get size() { return size; },
     itemGroups: () => [...items.values()].filter((i) => i.group.visible).map((i) => i.group),
     toggleFan: () => wind.toggle(),
-    get cat() { return cat; },
+    get pet() { return pet; },
     invalidate: () => lighting.invalidate(bounds),
 
-    // desc: { size, placements, chest: { state, fraction } }. Returns true if
+    // desc: { size, placements, companion, chest: { state, fraction } }. Returns true if
     // the room changed its size.
     apply(desc) {
       chestInfo = desc.chest;
-      const key = JSON.stringify([desc.size, desc.placements]);
+      const key = JSON.stringify([desc.size, desc.placements, desc.companion]);
       if (key === layoutKey) {
         updateChest();
         return false;
@@ -333,10 +334,12 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       }
       layout = resolveLayout(desc.placements, size);
       const known = items.size;
+      const swapped = pet !== null && petKind !== desc.companion;
+      petKind = desc.companion;
       const arrivals = [];
       const owned = new Set(desc.placements.map((p) => p.itemId).filter((id) => ITEMS[id]));
       for (const [id, item] of items) {
-        if (owned.has(id)) continue;
+        if (owned.has(id) && !(item.pet && swapped)) continue;
         root.remove(item.group);
         item.group.traverse((o) => {
           o.geometry?.dispose();
@@ -348,8 +351,8 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
         if (id === "clock") clockHands = null;
         if (id === "fan") wind.stop();
         if (item.pet) {
-          cat.dispose();
-          cat = null;
+          pet.dispose();
+          pet = null;
         }
       }
       for (const id of owned) {
@@ -360,9 +363,9 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
         arrivals.push(id);
       }
       placeAll(layout);
-      cat?.setLayout(layout, size, { bought: !firstBuild && owned.size - known === 1 });
-      // The cat has a look at new things, unless the whole room is new to it.
-      if (arrivals.length <= 2) arrivals.forEach((id) => cat?.notice(id));
+      pet?.setLayout(layout, size, { bought: swapped || (!firstBuild && owned.size - known === 1) });
+      // The pet has a look at new things, unless the whole room is new to it.
+      if (arrivals.length <= 2) arrivals.forEach((id) => pet?.notice(id));
       firstBuild = false;
       updateChest();
       lighting.invalidate(bounds);
@@ -372,7 +375,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     // Shows items at other spots without saving them (while dragging).
     preview(shownLayout) {
       placeAll(shownLayout);
-      cat?.setLayout(shownLayout, size, { dragging: true });
+      pet?.setLayout(shownLayout, size, { dragging: true });
       lighting.invalidate(bounds);
     },
 
@@ -416,11 +419,11 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       lighting.flicker(time);
       squashSoftItems(Math.min(0.1, Math.max(0, time - lastTime)));
       lastTime = time;
-      wind.update(time, items, size, cat?.moving ? cat.body.pos : null);
+      wind.update(time, items, size, pet?.moving ? pet.body.pos : null);
       lighting.setWindTime(time);
       for (const item of items.values()) item.animate?.(time, { wind: item.wind, fan: wind.state, turned: item.group.rotation.y });
-      if (mayDrop) cat?.enter(size);
-      cat?.update(time);
+      if (mayDrop) pet?.enter(size);
+      pet?.update(time);
       if (chest && chestInfo.state === "ready") {
         const beat = Math.sin(time * 3);
         chest.lid.rotation.x = -0.42 - beat * 0.07;

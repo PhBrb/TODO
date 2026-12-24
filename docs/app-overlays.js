@@ -32,6 +32,11 @@ function itemCostLabel(item) {
   return item.costCoins > 0 ? `${item.costCoins} ${ICONS.coin}` : `${item.costGems} ${ICONS.gem}`;
 }
 
+function shopEmoji(item) {
+  if (item.id !== Game.COMPANION_ITEM_ID) return item.emoji;
+  return Game.COMPANIONS.find((companion) => companion.id === Game.state.companion).emoji;
+}
+
 function shopItemNode(item, onBuy) {
   const card = document.createElement("div");
   card.className = "shop-item";
@@ -41,7 +46,7 @@ function shopItemNode(item, onBuy) {
 
   const emoji = document.createElement("div");
   emoji.className = "item-emoji";
-  emoji.textContent = item.emoji;
+  emoji.textContent = shopEmoji(item);
   const name = document.createElement("div");
   name.className = "item-name";
   name.textContent = item.name;
@@ -69,7 +74,35 @@ function shopItemNode(item, onBuy) {
     buy.addEventListener("click", () => onBuy(item));
     card.appendChild(buy);
   }
+  if (item.id === Game.COMPANION_ITEM_ID) {
+    card.appendChild(companionPicker(emoji));
+  }
   return card;
+}
+
+// Cat or dog? Can be changed at any time, also before buying.
+function companionPicker(emoji) {
+  const picker = document.createElement("div");
+  picker.className = "companion-picker";
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", "Companion");
+  const choices = Game.COMPANIONS.map((companion) => {
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.textContent = companion.name;
+    choice.addEventListener("click", () => {
+      Game.setCompanion(companion.id);
+      emoji.textContent = companion.emoji;
+      update();
+    });
+    picker.appendChild(choice);
+    return { companion, choice };
+  });
+  const update = () => choices.forEach(({ companion, choice }) => {
+    choice.setAttribute("aria-pressed", String(companion.id === Game.state.companion));
+  });
+  update();
+  return picker;
 }
 
 function streakFreezeNode(ctx) {
@@ -385,7 +418,7 @@ function initOverlays() {
     onBuy(item) {
       const result = Game.purchaseItem(item.id);
       if (result.ok) {
-        showToast(`${ICONS.party} ${item.emoji} ${item.name} purchased!`);
+        showToast(`${ICONS.party} ${shopEmoji(item)} ${item.name} purchased!`);
         Game.saveState();
       } else if (result.reason === "coins" || result.reason === "gems") {
         showToast("Not enough coins/gems " + ICONS.brokenHeart);

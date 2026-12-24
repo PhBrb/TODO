@@ -1,26 +1,19 @@
 // Turns a pose (a handful of plain numbers) into bone positions: spine, head, ears
 // and tail bend forwards, the legs are solved backwards from where the paws stand.
 import * as THREE from "three";
-import { BONES, JOINTS, TAIL_BONES, catGeometry } from "./room-cat-model.js";
+import { BONES, FEET, TAIL_BONES } from "./room-pet-model.js";
 
-export const FEET = ["frontL", "frontR", "backL", "backR"];
-
-// Where the paws are while standing, on the ground.
-export const FOOT_HOME = Object.fromEntries(FEET.map((foot) => {
-  const [x, y, z] = JOINTS[`${foot}3`];
-  return [foot, [x, y, z]];
-}));
-
-// All angles in radians, lengths in the cat's own units; everything is 0 while standing.
+// All angles in radians, lengths in the pet's own units; everything is 0 while standing.
 //   lift, slide, ahead   the hips: up, to the side, forwards
 //   pitch, roll, twist   the whole trunk: chest up, onto the side, turned
 //   bend, arch           the spine: to the side, into a hump
-//   headYaw/Pitch/Roll   the head, relative to the way the cat stands (pitch > 0: down)
+//   headYaw/Pitch/Roll   the head, relative to the way the pet stands (pitch > 0: down)
 //   headUp, headAhead    moves the head
 //   tail                 0 = hangs straight back, 1.5 = up
 //   tailCurl, tailSide   bend of the whole tail: upwards, sideways
 //   tailWave             how far the tail swings
 //   earBack, earOut      ears laid back, turned out
+//   earLift              hanging ears raised
 //   eyes                 1 open, 0 closed;  happy: closed upwards, like a smile
 //   mouth, tongue        0 to 1
 //   puff                 chest and belly, breathing
@@ -28,23 +21,23 @@ export const FOOT_HOME = Object.fromEntries(FEET.map((foot) => {
 export const NEUTRAL = {
   lift: 0, slide: 0, ahead: 0, pitch: 0, roll: 0, twist: 0, bend: 0, arch: 0,
   headYaw: 0, headPitch: 0, headRoll: 0, headUp: 0, headAhead: 0, headSide: 0,
-  tail: 0, tailCurl: 0, tailSide: 0, tailWave: 0, earBack: 0, earOut: 0,
+  tail: 0, tailCurl: 0, tailSide: 0, tailWave: 0, earBack: 0, earOut: 0, earLift: 0,
   eyes: 1, happy: 0, mouth: 0, tongue: 0, puff: 0, stretch: 0,
 };
 
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
-const vec = (name) => new THREE.Vector3(...JOINTS[name]);
 
-export function createCatRig(material, furMaterial) {
-  const { skin, fur, face } = catGeometry();
+// model: { joints, geometry(), earTurn(pose, ear, side) }, see room-cat-model.js.
+export function createPetRig(model, material, furMaterial) {
+  const { skin, fur, face, worn = [] } = model.geometry();
   const root = new THREE.Group();
   const bones = {};
   const rest = {};
   for (const name of BONES) {
     bones[name] = new THREE.Bone();
-    rest[name] = vec(name);
+    rest[name] = new THREE.Vector3(...model.joints[name]);
     bones[name].position.copy(rest[name]);
     root.add(bones[name]);
   }
@@ -69,6 +62,7 @@ export function createCatRig(material, furMaterial) {
     return part;
   };
   addTo(bones.head, face.still);
+  for (const { bone, geometry, at, rot } of worn) addTo(bones[bone], geometry, at, rot);
   const eyes = face.eyes.map((eye) => ({
     open: addTo(bones.head, eye.open, eye.at, eye.rot),
     closed: addTo(bones.head, eye.closed),
@@ -176,7 +170,7 @@ export function createCatRig(material, furMaterial) {
     bones,
     coat,
 
-    // feet: { frontL: { x, y, z, pitch, yaw, roll, out, free, flex } } in the cat's own space.
+    // feet: { frontL: { x, y, z, pitch, yaw, roll, out, free, flex } } in the pet's own space.
     // wag: angle per tail bone, added to the pose.
     apply(pose, feet, wag) {
       const hips = bones.hips;
@@ -208,8 +202,7 @@ export function createCatRig(material, furMaterial) {
       head.position.z += pose.headAhead * 0.6;
       for (const [name, s] of [["earL", 1], ["earR", -1]]) {
         const bone = follow(name, head, offset("head", name));
-        const twitch = pose[`${name}Twitch`] || 0;
-        q2.setFromEuler(euler.set(-pose.earBack * 0.5 - twitch * 0.3, s * (pose.earOut * 0.7 + pose.earBack * 0.7 + twitch * 0.5), -s * (pose.earBack * 0.45 + pose.earOut * 0.3), "YXZ"));
+        q2.setFromEuler(euler.set(...model.earTurn(pose, name, s), "YXZ"));
         bone.quaternion.copy(head.quaternion).multiply(q2);
       }
 
@@ -218,7 +211,7 @@ export function createCatRig(material, furMaterial) {
       let by = OFFSETS.tail;
       q.setFromAxisAngle(X, pose.tail - Math.PI / 2);
       const curl = new THREE.Quaternion().copy(hips.quaternion);
-      // A sitting cat's tail follows the floor, not its steep back.
+      // The tail of a sitting pet follows the floor, not its steep back.
       q2.setFromAxisAngle(X, pose.pitch * 0.85);
       curl.multiply(q2).multiply(q);
       for (let i = 0; i < TAIL_BONES; i++) {

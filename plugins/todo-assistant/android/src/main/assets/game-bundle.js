@@ -742,6 +742,8 @@ var GameBundle = (() => {
     CHEST_PURCHASE_OPEN_MS: () => CHEST_PURCHASE_OPEN_MS,
     CHEST_XP: () => CHEST_XP,
     COIN_REWARD: () => COIN_REWARD,
+    COMPANIONS: () => COMPANIONS,
+    COMPANION_ITEM_ID: () => COMPANION_ITEM_ID,
     CONFETTI_COUNT: () => CONFETTI_COUNT,
     CUSTOM_REPEAT_DEFAULT_MS: () => CUSTOM_REPEAT_DEFAULT_MS,
     DAILY_GOALS: () => DAILY_GOALS,
@@ -892,6 +894,7 @@ var GameBundle = (() => {
     rolloverCheckpoints: () => rolloverCheckpoints,
     saveState: () => saveState,
     setAutoRemoveCompletedDays: () => setAutoRemoveCompletedDays,
+    setCompanion: () => setCompanion,
     setDayStartHour: () => setDayStartHour,
     setRoomEnabled: () => setRoomEnabled,
     setUiSheetHeightVh: () => setUiSheetHeightVh,
@@ -943,6 +946,8 @@ var GameBundle = (() => {
     CHEST_PURCHASE_OPEN_MS: () => CHEST_PURCHASE_OPEN_MS,
     CHEST_XP: () => CHEST_XP,
     COIN_REWARD: () => COIN_REWARD,
+    COMPANIONS: () => COMPANIONS,
+    COMPANION_ITEM_ID: () => COMPANION_ITEM_ID,
     CONFETTI_COUNT: () => CONFETTI_COUNT,
     CUSTOM_REPEAT_DEFAULT_MS: () => CUSTOM_REPEAT_DEFAULT_MS,
     DAILY_GOALS: () => DAILY_GOALS,
@@ -1024,6 +1029,7 @@ var GameBundle = (() => {
     crate: "\u{1FAB5}",
     cushion: "\u{1F7E6}",
     desk: "\u{1F5A5}\uFE0F",
+    dog: "\u{1F415}",
     drawer: "\u{1F5C4}\uFE0F",
     emDash: "\u2014",
     fan: "\u{1F300}",
@@ -1094,7 +1100,7 @@ var GameBundle = (() => {
   };
 
   // docs/game-constants.js
-  var VERSION = "0.99.0";
+  var VERSION = "0.100.0";
   var STORAGE_KEY = "todo-mwe-state";
   var IMPORTANCE_COLORS = [
     "#b5b3c3",
@@ -1150,6 +1156,11 @@ var GameBundle = (() => {
   var BOOST_DURATION_MS = 60 * 60 * 1e3;
   var BOOST_CHANCE_PER_COMPLETION = 0.1;
   var BOOST_COOLDOWN_MS = 2 * 60 * 60 * 1e3;
+  var COMPANION_ITEM_ID = "cat";
+  var COMPANIONS = [
+    { id: "cat", name: "Cat", emoji: ICONS.cat },
+    { id: "dog", name: "Dog", emoji: ICONS.dog }
+  ];
   var SHOP_ITEMS = [
     { id: "plant", name: "Corner Plant", emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1 },
     { id: "mug", name: "Coffee Mug", emoji: ICONS.coffee, costCoins: 60, costGems: 0, minLevel: 1 },
@@ -1175,7 +1186,7 @@ var GameBundle = (() => {
     { id: "headphones", name: "Headphones", emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 },
     { id: "shelves", name: "Wall Shelves", emoji: ICONS.shelf, costCoins: 220, costGems: 0, minLevel: 3 },
     { id: "laptop", name: "Laptop", emoji: ICONS.laptop, costCoins: 280, costGems: 0, minLevel: 3 },
-    { id: "cat", name: "Cat Companion", emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
+    { id: "cat", name: "Companion", emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
     { id: "bookcrate", name: "Crate of Books", emoji: ICONS.crate, costCoins: 120, costGems: 0, minLevel: 4 },
     { id: "lantern", name: "Lantern", emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
     { id: "roundrug", name: "Round Rug", emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
@@ -1523,6 +1534,7 @@ var GameBundle = (() => {
       dayStartHour: 0,
       uiSheetHeightVh: 0,
       roomEnabled: true,
+      companion: COMPANIONS[0].id,
       autoRemoveCompletedDays: 0,
       streakFreezes: 0,
       iceAgeUntil: 0,
@@ -1700,6 +1712,7 @@ var GameBundle = (() => {
       dayStartHour: Math.min(23, Math.max(0, Math.floor(num(raw.dayStartHour, 0)))),
       uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
       roomEnabled: raw.roomEnabled !== false,
+      companion: (COMPANIONS.find((c) => c.id === raw.companion) || COMPANIONS[0]).id,
       autoRemoveCompletedDays: Math.max(0, Math.floor(num(raw.autoRemoveCompletedDays, 0))),
       streakFreezes: num(raw.streakFreezes, 0),
       iceAgeUntil: Math.max(0, num(raw.iceAgeUntil, 0)),
@@ -3206,6 +3219,7 @@ var GameBundle = (() => {
     itemPlacement: () => itemPlacement,
     moveRoomItem: () => moveRoomItem,
     purchaseItem: () => purchaseItem,
+    setCompanion: () => setCompanion,
     shopItemById: () => shopItemById
   });
   function shopItemById(id) {
@@ -3252,6 +3266,12 @@ var GameBundle = (() => {
     announceAchievements(trackAchievement({}));
     saveState();
     return { ok: true };
+  }
+  function setCompanion(id) {
+    if (!COMPANIONS.some((c) => c.id === id) || state.companion === id) return;
+    state.companion = id;
+    saveState();
+    emitRender();
   }
   function itemPlacement(itemId) {
     return state.placedItems.find((p) => p.itemId === itemId) || null;
