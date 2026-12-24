@@ -263,14 +263,54 @@ function unchainSubtask(parent, subtask) {
   return unchainIn(parent.subtasks, subtask);
 }
 
+// Takes the items with these ids out of a list and unlinks what is chained to
+// them. Returns the remaining list and restore(list), which puts them back.
+function withoutItems(list, ids) {
+  const removed = list
+    .map((item, index) => ({ item, index, chainedAfter: item.chainedAfter }))
+    .filter(({ item }) => ids.has(item.id));
+  const unlinked = list
+    .filter((item) => !ids.has(item.id) && ids.has(item.chainedAfter))
+    .map((item) => ({ item, chainedAfter: item.chainedAfter }));
+  for (const { item } of unlinked) item.chainedAfter = 0;
+  const restore = (current) => {
+    const result = [...current];
+    for (const { item, index } of removed) result.splice(Math.min(index, result.length), 0, item);
+    const known = new Set(result.map((item) => item.id));
+    for (const { item, chainedAfter } of removed) item.chainedAfter = known.has(chainedAfter) ? chainedAfter : 0;
+    for (const { item, chainedAfter } of unlinked) {
+      // Leave it alone if it was chained to something else in the meantime.
+      const target = result.find((other) => other.id === chainedAfter);
+      if (item.chainedAfter === 0 && known.has(item.id) && !chainWouldCycleIn(result, item, target)
+        && (item.groupId || 0) === (target.groupId || 0)) item.chainedAfter = chainedAfter;
+    }
+    return result;
+  };
+  return { rest: list.filter((item) => !ids.has(item.id)), restore };
+}
+
+function undoOnce(restore) {
+  let used = false;
+  return () => {
+    if (used) return;
+    used = true;
+    restore();
+    saveState();
+    emitRender();
+  };
+}
+
+// Deletes a subtask and returns a function that undoes it.
 function deleteSubtask(parent, subtaskId) {
-  for (const other of parent.subtasks) {
-    if (other.chainedAfter === subtaskId) other.chainedAfter = 0;
-  }
-  parent.subtasks = parent.subtasks.filter((s) => s.id !== subtaskId);
+  const { rest, restore } = withoutItems(parent.subtasks, new Set([subtaskId]));
+  parent.subtasks = rest;
   parent.difficulty = deriveDifficulty(parent);
   saveState();
   emitRender();
+  return undoOnce(() => {
+    parent.subtasks = restore(parent.subtasks);
+    parent.difficulty = deriveDifficulty(parent);
+  });
 }
 
 function uncompleteSubtaskCascade(parent, subtask) {
@@ -377,6 +417,15 @@ function createGroup(title) {
   return group.id;
 }
 
+function renameGroup(groupId, title) {
+  const group = state.groups.find((g) => g.id === groupId);
+  const name = String(title || "").trim();
+  if (!group || !name) return;
+  group.title = name;
+  saveState();
+  emitRender();
+}
+
 // Chain links never cross group boundaries: moving a task (in or out of a
 // group) unlinks it and anything chained to it.
 function unlinkTaskChains(task) {
@@ -407,18 +456,45 @@ function removeTaskFromGroup(taskId) {
 }
 
 // Delete a group. With deleteMembers its tasks are removed too; otherwise
-// they are ungrouped (groupId = null).
+// they are ungrouped (groupId = null). Returns a function that undoes it.
 function deleteGroup(groupId, deleteMembers = false) {
-  if (!state.groups.some((g) => g.id === groupId)) return;
-  state.groups = state.groups.filter((g) => g.id !== groupId);
-  const memberIds = new Set(state.tasks.filter((t) => t.groupId === groupId).map((t) => t.id));
-  for (const t of state.tasks) {
-    if (memberIds.has(t.chainedAfter)) t.chainedAfter = 0;
-    if (t.groupId === groupId && !deleteMembers) t.groupId = null;
+  const group = state.groups.find((g) => g.id === groupId);
+  if (!group) return null;
+  state.groups = state.groups.filter((g) => g !== group);
+  const members = state.tasks.filter((t) => t.groupId === groupId);
+  let restoreMembers;
+  if (deleteMembers) {
+    const { rest, restore } = withoutItems(state.tasks, new Set(members.map((t) => t.id)));
+    state.tasks = rest;
+    restoreMembers = () => { state.tasks = restore(state.tasks); };
+  } else {
+    const links = members.map((t) => t.chainedAfter);
+    for (const t of members) {
+      t.chainedAfter = 0;
+      t.groupId = null;
+    }
+    restoreMembers = () => members.forEach((t, i) => {
+      // Skip members that were moved or chained in the meantime.
+      if (t.groupId !== null || t.chainedAfter !== 0 || state.tasks.some((o) => o.chainedAfter === t.id && !members.includes(o))) return;
+      t.groupId = groupId;
+      t.chainedAfter = links[i];
+    });
   }
-  if (deleteMembers) state.tasks = state.tasks.filter((t) => !memberIds.has(t.id));
   saveState();
   emitRender();
+  return undoOnce(() => {
+    state.groups.push(group);
+    restoreMembers();
+    dropBrokenLinks();
+  });
+}
+
+// Chain links to tasks that are gone or in another group.
+function dropBrokenLinks() {
+  for (const t of state.tasks) {
+    const target = chainPredecessor(t);
+    if (t.chainedAfter && (!target || (target.groupId || 0) !== (t.groupId || 0))) t.chainedAfter = 0;
+  }
 }
 
 function completeFunTask(task) {
@@ -474,7 +550,7 @@ function completeTask(task) {
   state.dailyCompleted += 1;
   state.weeklyCompleted += 1;
   const milestones = grantMilestones();
-  trackDailyGoal();
+  if (milestones.dailyReward > 0) trackDailyGoal();
 
   task.reward = {
     coins: reward.coins,
@@ -653,25 +729,32 @@ function uncompleteTask(task, cascadeSubtasks = true) {
     task.completedViaSubtasks = false;
   }
   for (const t of [task, ...chainedSuccessorsOf(task)]) uncompleteOneTask(t);
-  clawBackMilestone(
+  const lostGoals = clawBackMilestone(
     reachedGoalCount(state.dailyCompleted), "lastDailyMilestone", GOAL_REWARD);
+  const stats = state.achievements.stats;
+  stats.dailyGoalsReached = Math.max(0, stats.dailyGoalsReached - lostGoals);
   clawBackMilestone(
     reachedWeeklyGoalCount(state.weeklyCompleted), "lastWeeklyMilestone", WEEKLY_GOAL_REWARD);
   saveState();
   emitRender();
 }
 
+// Deletes a task and returns a function that undoes it.
 function deleteTask(id) {
   const deleted = state.tasks.find((t) => t.id === id);
-  if (!deleted) return;
+  if (!deleted) return null;
+  const snoozedAt = state.backupReminderSnoozedAt;
   if (deleted.backupReminder) state.backupReminderSnoozedAt = Date.now();
-  const removedIds = new Set([id]);
-  for (const other of state.tasks) {
-    if (removedIds.has(other.chainedAfter)) other.chainedAfter = 0;
-  }
-  state.tasks = state.tasks.filter((t) => !removedIds.has(t.id));
+  const { rest, restore } = withoutItems(state.tasks, new Set([id]));
+  state.tasks = rest;
   saveState();
   emitRender();
+  return undoOnce(() => {
+    state.backupReminderSnoozedAt = snoozedAt;
+    state.tasks = restore(state.tasks);
+    if (deleted.groupId && !state.groups.some((g) => g.id === deleted.groupId)) deleted.groupId = null;
+    dropBrokenLinks();
+  });
 }
 
 function setDayStartHour(hour) {
@@ -845,4 +928,4 @@ function editTask(id, updates) {
   emitRender();
 }
 
-export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, deleteGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, removeTaskFromGroup, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightRatingBreakdown, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };
+export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, deleteGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, removeTaskFromGroup, renameGroup, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightRatingBreakdown, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };

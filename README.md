@@ -10,7 +10,7 @@ The app is a static site in `docs/`, deployed to GitHub Pages by `.github/workfl
 
 The 3D room is built entirely in code, without model or texture downloads. Each item is merged into one vertex-coloured mesh, and `docs/room-lighting.js` lights the scene with a dome of 25 small shadow maps that are only redrawn when something moves.
 
-To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js`, `docs/room-models-cozy.js` or `docs/room-models-playful.js`. Moving parts go into `docs/room-animations.js` or `docs/room-animations-playful.js`, with shared helpers in `docs/room-animation-parts.js`. The largest ones have files of their own: `room-vacuum.js`, `room-birds.js`, `room-ivy.js` and `room-sky.js` (the shooting stars of the telescope).
+To add an item: list it in `SHOP_ITEMS` with one of the `SHOP_CATEGORIES` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js`, `docs/room-models-cozy.js` or `docs/room-models-playful.js`. Moving parts go into `docs/room-animations.js` or `docs/room-animations-playful.js`, with shared helpers in `docs/room-animation-parts.js`. The largest ones have files of their own: `room-vacuum.js`, `room-birds.js`, `room-ivy.js` and `room-sky.js` (the shooting stars of the telescope).
 
 An animation with a `tap` function plays when the item is tapped. Items in `GROWTH` (`docs/game-constants.js`) grow with the days since they were bought and the tasks completed since then.
 
