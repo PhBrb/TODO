@@ -18,9 +18,6 @@ export const POSES = {
   // Curled up into a ball, nose to tail.
   curl: { lift: -0.25, slide: -0.1, bend: 1.9, twist: -0.75, arch: 0.1, headYaw: 1.15, headPitch: 0.25, headRoll: 0.25, headUp: -0.27, headAhead: -0.02, tail: -0.12, tailCurl: 0.15, tailSide: -4.1, eyes: 0, earOut: 0.25 },
 
-  // Front down, bottom up.
-  stretch: { lift: 0.06, ahead: -0.1, pitch: -0.52, arch: -0.35, stretch: 0.1, headUp: 0.02, headAhead: 0.05, headPitch: -0.3, tail: 1.35, tailCurl: 0.7, eyes: 0 },
-
   // On its back, belly to the sky.
   belly: { lift: -0.23, roll: 2.6, arch: 0.3, headRoll: 1.2, headUp: 0.2, headAhead: 0.1, headSide: 0.12, headYaw: 0.25, tail: 0.05, tailSide: 1.4, earOut: 0.2 },
 
@@ -51,7 +48,6 @@ export const PAWS = {
     frontL: { x: 0.2, y: 0.08, z: 0.22, yaw: 1.2 }, frontR: { x: 0.12, y: 0.075, z: 0.34, yaw: 1.2 },
     backL: { x: 0.2, y: 0.08, z: -0.12, yaw: 0.6, out: 0.5 }, backR: { x: -0.12, y: 0.075, z: -0.25, yaw: 0.2, out: 0.5 },
   },
-  stretch: { ...pair("front", [0.14, 0.075, 0.55]), ...pair("back", [0.15, 0.08, -0.33]) },
   belly: {
     frontL: { x: -0.12, y: 0.5, z: 0.28, free: 1, flex: 0.9 }, frontR: { x: 0.2, y: 0.46, z: 0.24, free: 1, flex: 0.9 },
     backL: { x: -0.14, y: 0.5, z: -0.38, free: 1, out: 0.4 }, backR: { x: 0.24, y: 0.44, z: -0.4, free: 1, out: 0.4 },
