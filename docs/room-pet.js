@@ -15,6 +15,7 @@ import { createBall } from "./room-pet-ball.js";
 import { createPetBody } from "./room-pet-body.js";
 import { createPetMind } from "./room-pet-mind.js";
 import { SIGHTS, createNav } from "./room-pet-nav.js";
+import { FEET } from "./room-pet-model.js";
 import { createPetRig } from "./room-pet-rig.js";
 
 const SPECIES = { cat: CAT, dog: DOG };
@@ -138,6 +139,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
   const rig = createPetRig(species.model, material, furMaterial);
   group.add(rig.root);
   const body = createPetBody(rig, species);
+  const paws = FEET.map((foot) => rig.bones[`${foot}3`]);
   const ball = species.playsBall ? createBall(group, material, rig.bones.head) : null;
   const effects = createEffects(parent, rig.bones.head);
   const mind = createPetMind({
@@ -172,7 +174,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
 
   function step(dt) {
     body.update(dt);
-    ball?.update(dt, body.moving && !body.airborne ? body.pos : null);
+    ball?.update(dt, body.moving && !body.airborne ? { pos: body.pos, paws } : null);
     effects.update(dt);
     castShadow();
   }

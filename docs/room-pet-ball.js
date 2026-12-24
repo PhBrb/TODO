@@ -6,6 +6,7 @@ import { mixColor } from "./room-pet-model.js";
 
 const RADIUS = 0.13;
 const IN_MOUTH = [0, -0.035, 0.485]; // in head space
+const TOUCHING = RADIUS + 0.12; // from the ball to the ankle of a paw at it
 const TOUCH_RADIUS = 0.3; // fingers are bigger than the ball
 const RED = 0xe8574a;
 const STRIPE = 0xfff0d4;
@@ -30,7 +31,7 @@ export function createBall(parent, material, head) {
   const before = new THREE.Vector3();
   const axis = new THREE.Vector3();
   const spin = new THREE.Quaternion();
-  const mouth = new THREE.Vector3();
+  const place = new THREE.Vector3();
   let nav = null;
   let flight = null; // { from, t, hops: [{ start, end, from, to, height }] }
   let held = 0; // 0: no, up to 1: in the mouth
@@ -55,14 +56,20 @@ export function createBall(parent, material, head) {
     flight = { from, t: 0, hops };
   }
 
-  // A place it can roll to in a straight line, or null.
-  function lane(map, near, far, towards) {
+  // The places it can roll to in a straight line. towards: a direction, of length 1.
+  function lanes(map, near, far, towards, narrow = 0.6) {
     const here = { x: at.x, z: at.z };
-    const ends = map.stage.filter((c) => {
+    return map.stage.filter((c) => {
       const d = Math.hypot(c.x - at.x, c.z - at.z);
-      if (d < near || d > far || !map.open([here, c])) return false;
-      return !towards || ((c.x - at.x) * towards.x + (c.z - at.z) * towards.z) / d > 0.6;
+      if (d < near || d > far) return false;
+      if (towards && ((c.x - at.x) * towards.x + (c.z - at.z) * towards.z) / d <= narrow) return false;
+      return map.open([here, c]);
     });
+  }
+
+  // One of them, or null.
+  function lane(map, near, far, towards) {
+    const ends = lanes(map, near, far, towards);
     return ends.length ? ends[Math.floor(Math.random() * ends.length)] : null;
   }
 
@@ -97,6 +104,9 @@ export function createBall(parent, material, head) {
       fly(to, height);
       return true;
     },
+    lanes,
+    // Somebody hit it.
+    kick(to, height) { fly(to, height); },
     take() {
       flight = null;
       held = 0.001;
@@ -106,19 +116,20 @@ export function createBall(parent, material, head) {
       if (!held) return;
       held = 0;
       wanted = false;
-      const cell = map.isFree(at.x, at.z) ? at : map.nearest(at.x, at.z) || at;
-      const ahead = heading === null ? cell : { x: cell.x + Math.sin(heading) * 0.35, z: cell.z + Math.cos(heading) * 0.35 };
-      fly(map.open([cell, ahead]) ? ahead : cell, 0.05);
+      // Always ends on a spot from which it can be played on.
+      const cell = map.nearest(at.x, at.z) || at;
+      const ahead = heading === null ? null : map.nearest(cell.x + Math.sin(heading) * 0.35, cell.z + Math.cos(heading) * 0.35);
+      fly(ahead && map.open([cell, ahead]) ? ahead : cell, 0.05);
     },
 
-    // walker: where the dog is while it walks, or null.
+    // walker: { pos, paws } of the dog while it walks, or null.
     update(dt, walker) {
       before.copy(at);
       if (held) {
         held = Math.min(1, held + dt * 6);
-        mouth.set(...IN_MOUTH).applyQuaternion(head.quaternion).add(head.position);
-        head.parent.localToWorld(mouth);
-        at.lerp(mouth, held === 1 ? 1 : 1 - Math.exp(-dt * 22));
+        place.set(...IN_MOUTH).applyQuaternion(head.quaternion).add(head.position);
+        head.parent.localToWorld(place);
+        at.lerp(place, held === 1 ? 1 : 1 - Math.exp(-dt * 22));
         return;
       }
       if (flight) {
@@ -137,10 +148,11 @@ export function createBall(parent, material, head) {
           const base = hop.start === 0 ? lerp(Math.max(floor, flight.from.y), floor, u) : floor;
           at.y = base + 4 * u * (1 - u) * hop.height;
         }
-      } else if (walker && !wanted && nav && Math.hypot(walker.x - at.x, walker.z - at.z) < 0.42) {
-        // Kicked out of the way.
-        const d = Math.hypot(at.x - walker.x, at.z - walker.z) || 1;
-        const to = lane(nav, 0.5, 1.6, { x: (at.x - walker.x) / d, z: (at.z - walker.z) / d }) || lane(nav, 0.5, 1.6);
+      } else if (walker && !wanted && nav && walker.paws.some((paw) => paw.getWorldPosition(place).distanceTo(at) < TOUCHING)) {
+        // A paw ran into it.
+        const { pos } = walker;
+        const d = Math.hypot(at.x - pos.x, at.z - pos.z) || 1;
+        const to = lane(nav, 0.5, 1.6, { x: (at.x - pos.x) / d, z: (at.z - pos.z) / d }) || lane(nav, 0.5, 1.6);
         if (to) fly(to, 0.06);
       }
       // Rolls as far as it moves.
