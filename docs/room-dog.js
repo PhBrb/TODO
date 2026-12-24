@@ -5,8 +5,10 @@ import { VIEWER, between, envelope, pick } from "./room-pet-mind.js";
 import { wrap } from "./room-pet-body.js";
 import { PAWS, POSES } from "./room-pet-poses.js";
 
-const { clamp } = THREE.MathUtils;
+const { clamp, smoothstep } = THREE.MathUtils;
 const RUN = 2.1; // speed, after the ball or just for fun
+const PAW_TIP = 0.35; // from the middle of the dog to its toes
+const KICK = { back: 0.32, swing: 0.13, down: 0.3 }; // seconds
 const BOW_REACH = 1.05; // to a ball it bows to
 const MOUTH_REACH = 0.62; // from the middle of the dog to a ball it picks up
 
@@ -218,12 +220,26 @@ function manners(pet) {
     return pick(pet.nav.stage.filter((c) => c.x + c.z > edge * 0.7));
   };
 
+  // One of the places with the most free floor around them, for playing.
+  const roomiest = () => {
+    const space = ({ x, z }) => {
+      let free = 0;
+      for (let i = 0; i < 16; i++) {
+        const [angle, far] = [(i * Math.PI) / 4, i < 8 ? 0.8 : 1.6];
+        if (pet.nav.isFree(x + Math.sin(angle) * far, z + Math.cos(angle) * far)) free++;
+      }
+      return free;
+    };
+    const places = pet.nav.stage.map((c) => ({ c, free: space(c) })).sort((a, b) => b.free - a.free);
+    return pick(places.filter(({ free }) => free === places[0].free)).c;
+  };
+
   // ---- Fetch -----------------------------------------------------------------------
 
   // Where the dog stands so that the ball is this far away. facing: rather behind the
   // ball and a bit to the side, so that its face and its whole body can be seen.
   function besideBall(distance = MOUTH_REACH, facing = false) {
-    const { at } = ball;
+    const at = ball.flying ? ball.goal : ball.at;
     const reach = (c) => Math.abs(Math.hypot(c.x - at.x, c.z - at.z) - distance);
     return pet.nav.cells.filter((c) => reach(c) < 0.16 && pet.nav.open([c, { x: at.x, z: at.z }]))
       .map((c) => ({ c, cost: Math.hypot(c.x - pos.x, c.z - pos.z) * (facing ? 0.15 : 1) + (facing ? 2 * Math.abs(Math.abs(wrap(Math.atan2(at.x - c.x, at.z - c.z) - VIEWER)) - 0.75) : 0) }))
@@ -234,9 +250,11 @@ function manners(pet) {
   function* grab(speed) {
     ball.wanted = true;
     for (let tries = 0; tries < 3; tries++) {
-      while (ball.flying) yield;
+      // Runs to where it is going to land.
       const place = besideBall();
       if (!place || !(yield* walkTo(place, { speed }))) return false;
+      body.lookAt(ball.at);
+      while (ball.flying) yield;
       yield* body.turnTo(towards(ball.at), 5);
       if (ball.flying || Math.hypot(ball.at.x - pos.x, ball.at.z - pos.z) > MOUTH_REACH + 0.25) continue;
       body.lookAt(null);
@@ -249,6 +267,52 @@ function manners(pet) {
       return true;
     }
     return false;
+  }
+
+  // Where to stand for a kick, and where the ball goes then: straight on, away from the dog.
+  function planKick() {
+    const { at } = ball;
+    const places = pet.nav.cells
+      .map((c) => ({ c, d: Math.hypot(at.x - c.x, at.z - c.z), way: Math.hypot(c.x - pos.x, c.z - pos.z) }))
+      .filter(({ c, d }) => d > 0.5 && d < 0.8 && pet.nav.open([c, { x: at.x, z: at.z }]))
+      .sort((a, b) => a.way - b.way);
+    for (const { c, d } of places) {
+      const ahead = { x: (at.x - c.x) / d, z: (at.z - c.z) / d };
+      const ends = ball.lanes(pet.nav, 1.6, 5, ahead, 0.93);
+      if (ends.length) return { place: c, goal: pick(ends) };
+    }
+    return null;
+  }
+
+  // Hits the ball with a front paw. Returns whether it did.
+  function* kick() {
+    const plan = planKick();
+    if (!plan || !(yield* walkTo(plan.place))) return false;
+    yield* body.turnTo(towards(ball.at), 5);
+    body.lookAt(ball.at);
+    body.setPose("stand", { lift: -0.03, slide: 0.03, tailWave: 1.3 });
+    yield* body.hold(0.35);
+    const distance = Math.hypot(ball.at.x - pos.x, ball.at.z - pos.z);
+    if (ball.flying || distance > 0.9) return false;
+    // How far the paw has to go until its toes touch the ball.
+    const reach = distance - ball.radius - PAW_TIP;
+    let hit = false;
+    for (let t = 0; t < KICK.back + KICK.swing + KICK.down;) {
+      t += yield;
+      const back = smoothstep(t, 0, KICK.back);
+      const swing = clamp((t - KICK.back) / KICK.swing, 0, 1);
+      const down = smoothstep(t, KICK.back + KICK.swing, KICK.back + KICK.swing + KICK.down);
+      const out = (reach + 0.14 + 0.12) * swing * swing - 0.12 * back;
+      const up = 0.13 * back - 0.05 * swing;
+      extraPaws.frontR = [0.12 * back * (1 - down), up * (1 - down), out * (1 - down)];
+      extra.pitch += 0.1 * back * (1 - down);
+      extra.twist += (0.14 * swing - 0.1 * back) * (1 - down);
+      if (!hit && out >= reach) {
+        hit = true;
+        ball.kick(plan.goal, 0.4);
+      }
+    }
+    return true;
   }
 
   // thrown: someone else threw it. Otherwise it starts the game itself. asked: it has
@@ -269,11 +333,12 @@ function manners(pet) {
         body.setPose("stand", { tailWave: 1.2 });
         body.lookAt(viewer());
         yield* body.hold(between(1.2, 2.2));
-        yield* body.turnTo(towards(ball.at), 5);
-        body.setPose("low");
-        yield* body.hold(0.25);
-        if (!ball.toss(pet.nav, 0.45)) return;
-        extra.headPitch -= 0.3;
+        if (!(yield* kick())) {
+          // It lies in a corner: out into the open with it.
+          if (!(yield* grab(1.3))) break;
+          yield* bring(roomiest());
+          if (!(yield* kick())) break;
+        }
       } else {
         if (body.poseName !== "stand") body.setPose("stand", { tailWave: 1.2 });
         yield* body.turnTo(towards(ball.goal), 6);
@@ -288,8 +353,8 @@ function manners(pet) {
     yield* pant(between(3, 5));
   }
 
-  function* bring() {
-    yield* walkTo(front(), { speed: 1.5, tail: { mouth: 0.45, tail: 1.3, tailWave: 1.1 } });
+  function* bring(place = front()) {
+    yield* walkTo(place, { speed: 1.5, tail: { mouth: 0.45, tail: 1.3, tailWave: 1.1 } });
     if (!ball.held) return;
     yield* faceViewer(0.3);
     body.setPose("low", { mouth: 0.45 });
