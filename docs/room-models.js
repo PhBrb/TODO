@@ -5,6 +5,7 @@ import {
   blanket, TEXTURE, ModelBuilder, cushion, cylinder, ellipsoid, lathe, leaf, seededRandom, torus, tube,
 } from "./room-geometry.js";
 import { COZY_BUILDERS, COZY_LIGHTS } from "./room-models-cozy.js";
+import { PLAYFUL_BUILDERS } from "./room-models-playful.js";
 import { PALETTE as P, BOOK_COLORS, FABRIC, TAU, book, bookRow, foliage, mugShape, pot, wood } from "./room-parts.js";
 
 // ---- Furniture --------------------------------------------------------------
@@ -464,6 +465,7 @@ const BUILDERS = {
   laptop, desklamp: deskLamp, mug, headphones, lamp: tableLamp, fern, cactus, books, boba, lantern,
   shelves, poster, pinboard, clock,
   ...COZY_BUILDERS,
+  ...PLAYFUL_BUILDERS,
 };
 
 // Light sources that belong to an item: position in item space, and strength.

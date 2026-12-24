@@ -15,6 +15,13 @@ const BALLS = [[0, 0, 0.14], [0.2, 0, 0.14], [0.4, 0.02, 0.14], [0.72, 0.33, 0.1
 // Extra height tried for a jump, if the flattest one would hit something.
 const LIFTS = [0, 0.15, 0.3, 0.5, 0.75];
 
+// Everything in a group except parts that wander around.
+function solids(node, visit) {
+  if (node.userData.roams) return;
+  visit(node);
+  node.children.forEach((child) => solids(child, visit));
+}
+
 // Points all over the surface of an item, in its own axes: [x, y, z, x, y, z, ...]
 export function surfacePoints(group) {
   const step = CUBE * 0.75;
@@ -30,7 +37,7 @@ export function surfacePoints(group) {
   const corner = new THREE.Vector3();
   group.updateMatrixWorld(true);
   const back = group.matrixWorld.clone().invert();
-  group.traverse((mesh) => {
+  solids(group, (mesh) => {
     // Halos, screens and shades are not solid.
     if (!mesh.isMesh || !mesh.geometry.attributes.position || mesh.material.isMeshBasicMaterial) return;
     toItem.multiplyMatrices(back, mesh.matrixWorld);

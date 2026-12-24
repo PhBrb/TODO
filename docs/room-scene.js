@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { createAnimation } from "./room-animations.js";
 import { createPet } from "./room-pet.js";
 import { surfacePoints } from "./room-pet-space.js";
+import { createSky } from "./room-sky.js";
 import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
 import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
@@ -104,6 +105,22 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   let petKind = "cat";
   let lastTime = 0;
   const wind = createWind();
+  const sky = createSky(scene, camera);
+  let growth = {};
+  const shapeOf = (id) => (items.get(id).points ??= surfacePoints(items.get(id).body));
+  // What items with moving parts get to know about the room, see createAnimation().
+  const world = {
+    halo, sky, reducedMotion,
+    size: () => size,
+    layout: () => layout,
+    growth: (id) => growth[id] ?? 1,
+    // Points on the surface of an item, see surfacePoints().
+    shapeOf,
+    // Where the cat or dog is, or null.
+    pet: () => pet?.body.pos ?? null,
+    addSolid: (parent, geometry, material) => addMesh(parent, geometry, material),
+    changed: () => lighting.invalidate(bounds),
+  };
   const drops = new Map(); // itemId -> start time, null while waiting
   scene.add(root);
   scene.background = backgroundTexture();
@@ -185,9 +202,9 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     if (light) addHalo(body, light.halo, 0xffb765, 0.6);
     if (id === "pedestal") chest = createChest(body, material);
     if (id === "clock") clockHands = createClockHands(body, material);
-    const animate = createAnimation(id, { body, material, halo });
+    const animate = createAnimation(id, { body, material, halo, world });
     root.add(group);
-    return { group, body, material, animate, wind: material.userData.wind, onWall: ITEMS[id].kind === "wall" };
+    return { group, body, material, animate, wind: material.userData.wind, onWall: Boolean(layout[id]?.wall) };
   }
 
   // The pet does something to an item: the item may react, and soft ones give way.
@@ -201,7 +218,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     for (const [id, item] of items) {
       const { squash } = item;
       if (!squash || drops.has(id)) continue;
-      const goal = pet?.mind.seat?.id === id ? 0.035 : 0;
+      const goal = pet?.mind.seat?.item === id ? 0.035 : 0;
       for (let left = dt; left > 1e-5; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120);
         squash.speed += ((goal - squash.by) * 190 - squash.speed * 11) * h;
@@ -225,7 +242,8 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       viewer: () => camera.position.clone().multiplyScalar(0.4),
       touch,
       sag: (item) => (items.get(item)?.squash?.by || 0) * SEAT_HEIGHT,
-      shapeOf: (item) => (items.get(item).points ??= surfacePoints(items.get(item).body)),
+      shapeOf,
+      vehicle: () => items.get("vacuum")?.animate?.vehicle ?? null,
       focusOf: (item) => items.get(item)?.animate?.focus ?? null,
     });
     return { group, body: group, material, animate: null, wind: material.userData.wind, onWall: false, pet: true };
@@ -314,13 +332,23 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     get size() { return size; },
     itemGroups: () => [...items.values()].filter((i) => i.group.visible).map((i) => i.group),
     toggleFan: () => wind.toggle(),
+    // Returns whether the item does something when it is tapped.
+    tap(id) {
+      const act = !reducedMotion && items.get(id)?.animate?.tap;
+      if (!act) return false;
+      act(lastTime);
+      // The pet may join in. It doesn't ride every time.
+      if (id !== "vacuum" || Math.random() < 0.6) pet?.invite(id);
+      return true;
+    },
     get pet() { return pet; },
     invalidate: () => lighting.invalidate(bounds),
 
-    // desc: { size, placements, companion, chest: { state, fraction } }. Returns true if
+    // desc: { size, placements, companion, chest: { state, fraction }, growth: { itemId: 0..1 } }. Returns true if
     // the room changed its size.
     apply(desc) {
       chestInfo = desc.chest;
+      growth = desc.growth;
       const key = JSON.stringify([desc.size, desc.placements, desc.companion]);
       if (key === layoutKey) {
         updateChest();
@@ -424,6 +452,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       for (const item of items.values()) item.animate?.(time, { wind: item.wind, fan: wind.state, turned: item.group.rotation.y });
       if (mayDrop) pet?.enter(size);
       pet?.update(time);
+      sky.update(time, size);
       if (chest && chestInfo.state === "ready") {
         const beat = Math.sin(time * 3);
         chest.lid.rotation.x = -0.42 - beat * 0.07;
@@ -433,6 +462,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     },
 
     dispose() {
+      sky.dispose();
       halo.dispose();
       if (scene.background) scene.background.dispose();
     },

@@ -14,7 +14,8 @@ export const envelope = (t, total, edge = 0.35) => clamp(Math.min(t, total - t) 
 
 // focus(id, target): where the moving part of an item is right now.
 // species: see room-cat.js. touch(id, what): the pet does something to an item. sag(id): how far its seat gives way.
-export function createPetMind({ species, body, effects, focus, viewer, touch, sag, ball }) {
+// vehicle(): the robot vacuum that it can ride, see room-vacuum.js, or null.
+export function createPetMind({ species, body, effects, focus, viewer, touch, sag, vehicle, ball }) {
   let nav = null;
   let seat = null; // the furniture it is on, or null on the floor
   let current = null;
@@ -23,6 +24,8 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
   let pets = 0;
   let thrown = false; // somebody threw the ball
   let petted = 0;
+  let invited = null; // what somebody wants it to do
+  let driven = null; // where the vehicle that it sits on was a moment ago
   let asleep = false;
   const news = [];
 
@@ -112,18 +115,24 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     const map = nav;
     const landed = () => {
       seat = next;
-      touch(next.id, "land");
+      touch(next.item, "land");
       if (nav === map) return;
       // Moved away while it was in the air?
       seat = nav.seats.get(next.id) || next;
       restless = Math.hypot(seat.x - next.x, seat.y - next.y, seat.z - next.z) > 0.05 || !nav.seats.has(next.id);
     };
-    return yield* body.jump(point(at.x, next.y, at.z), () => next.y - sag(next.id), { arc, ready: takeOff(map), landed });
+    return yield* body.jump(point(at.x, next.y, at.z), () => next.y - sag(next.item), { arc, ready: takeOff(map), landed });
   }
 
   function* climbDown(goal) {
     while (seat && !restless) {
       const map = nav;
+      // No need to wait until it is back at its place.
+      if (seat.rides && !vehicle()?.home) {
+        yield* hopOff();
+        return;
+      }
+      if (seat.rides) vehicle().expect(3);
       if (seat.via) {
         yield* moveOver(seat);
         if (nav === map) yield* hopTo(seat.via, seat.down, seat.step);
@@ -343,7 +352,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     climb: {
       weight: () => (nav.seats.size ? 1.6 : 0),
       * run() {
-        const next = pick([...nav.seats.values()].filter((s) => s.shown && s !== seat && manners.climbs(s)));
+        const next = pick([...nav.seats.values()].filter((s) => s.shown && !s.rides && s !== seat && manners.climbs(s)));
         if (!next || !(yield* climbUp(next)) || restless) return;
         yield* manners.onSeat(seat);
         yield* faceViewer(0.6);
@@ -383,7 +392,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
         const sight = point(0, 0, 0);
         focus(id, sight);
         yield* body.turnTo(towards(sight));
-        const hunting = id === "toytrain" || id === "hamster" || id === "aquarium";
+        const hunting = id === "toytrain" || id === "hamster" || id === "aquarium" || id === "birdfeeder";
         const stalk = manners.stalks && hunting && !acts && Math.random() < 0.45;
         body.setPose(stalk ? "crouch" : acts || Math.random() < 0.6 ? "sit" : "loaf", { tailWave: hunting ? 0.9 : 0.3 });
         body.lookAt(sight);
@@ -418,6 +427,10 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
         yield* rollOver();
         yield* sit(between(1.5, 3));
       },
+    },
+    ride: {
+      weight: () => (nav.seats.has("vacuum") && vehicle()?.docked ? 1 : 0),
+      run: ride,
     },
     chaseTail: {
       weight: () => (seat ? 0 : 0.4),
@@ -519,7 +532,8 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     yield* sit(2);
   }
 
-  function* getAway() {
+  // Down to the floor, wherever there is room.
+  function* hopOff() {
     restless = false;
     seat = null;
     const spot = (c) => point(c.x, floor(c.x, c.z), c.z);
@@ -529,11 +543,68 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     });
     const cell = free || nav.nearest(pos.x, pos.z);
     if (cell) yield* body.jump(point(cell.x, floor(cell.x, cell.z), cell.z), floor, { hurry: true, arc: free ? nav.leap(pos, spot(free)) : 0 });
+  }
+
+  function* getAway() {
+    yield* hopOff();
     yield* sit(2);
+  }
+
+  // Gets on the robot vacuum and lets it drive.
+  function* ride() {
+    if (!seat?.rides) {
+      const goal = nav.seats.get("vacuum");
+      if (!goal || !vehicle()?.home) return;
+      // The robot waits for it.
+      const boarding = climbUp(goal);
+      let step = boarding.next();
+      while (!step.done) {
+        vehicle()?.expect(1);
+        step = boarding.next(yield);
+      }
+      if (!seat?.rides || restless) return;
+      if (!vehicle()?.home) {
+        restless = true;
+        return;
+      }
+      body.setPose("sit", { tailWave: 0.5 });
+      vehicle()?.expect(1);
+      yield* body.hold(0.7);
+      vehicle()?.expect(0);
+      vehicle()?.start();
+    }
+    body.lookAt(null);
+    yield* body.turnTo(vehicle()?.place.heading ?? body.heading, 3);
+    const relaxed = Math.random() < 0.3;
+    body.setPose(relaxed ? "loaf" : "sit", relaxed ? { tailWave: 0.3 } : manners.sitting());
+    effects.hearts(2);
+    while (seat?.rides && vehicle() && !vehicle().docked) yield* lookAround(1.5);
+    yield* body.hold(0.6);
+  }
+
+  // Goes wherever the robot goes.
+  function keepSeat() {
+    const robot = vehicle();
+    const aboard = Boolean(seat?.rides) && !body.airborne;
+    robot?.ride(aboard);
+    if (!aboard || !robot) {
+      driven = null;
+      return;
+    }
+    const now = robot.place;
+    if (driven) {
+      const turn = wrap(now.heading - driven.heading);
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
+      const [dx, dz] = [pos.x - driven.x, pos.z - driven.z];
+      const still = !turn && now.x === driven.x && now.z === driven.z && now.y === driven.y;
+      if (!still) body.carry(now.x + dx * c + dz * s, now.y, now.z + dz * c - dx * s, turn);
+    }
+    driven = now;
   }
 
   function think() {
     if (restless) return getAway();
+    if (seat?.rides && vehicle() && !vehicle().docked) return ride();
     if (news.length) {
       const id = news.shift();
       if (nav.has(id)) return inspect(id);
@@ -638,6 +709,13 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     },
     pet() { pets++; },
     throwBall() { thrown = true; },
+    // Somebody tapped an item that it may like. Returns whether it comes.
+    invite(id) {
+      const name = id === "vacuum" ? "ride" : manners.toys[id];
+      if (!name || !nav || asleep || restless || body.airborne || seat?.rides || last === name || !nav.seats.has(id)) return false;
+      invited = name;
+      return true;
+    },
     notice(id) { news.push(id); },
     // For tests and pictures.
     perform(name) {
@@ -646,6 +724,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     },
 
     update(dt) {
+      keepSeat();
       if (pets && !body.airborne) {
         petted++;
         pets = 0;
@@ -657,6 +736,10 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
         asleep = false;
         last = "fetch";
         start(ball.toss(nav) ? manners.fetch(true) : sit(2));
+      } else if (invited && !body.airborne) {
+        body.halt();
+        this.perform(invited);
+        invited = null;
       } else if (restless && !body.airborne) {
         body.halt();
         asleep = false;

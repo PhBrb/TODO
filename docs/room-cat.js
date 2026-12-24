@@ -8,7 +8,7 @@ const { clamp } = THREE.MathUtils;
 
 // What the cat does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
-  const { body, extra, extraPaws, pos, focus, viewer, touch, towards, point, floor, walkTo, faceViewer, sit, slowBlink } = pet;
+  const { body, extra, extraPaws, pos, focus, viewer, touch, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink } = pet;
 
   function* meow() {
     for (let t = 0; t < 0.65;) {
@@ -114,6 +114,37 @@ function manners(pet) {
     }
   }
 
+  // Paws at the mouse that hangs from the cat tree.
+  function* swat() {
+    const mouse = point(0, 0, 0);
+    focus("cattree", mouse);
+    yield* body.turnTo(towards(mouse), 4);
+    body.lookAt(mouse);
+    for (let i = 0, times = 4 + Math.floor(Math.random() * 4); i < times; i++) {
+      const paw = i % 3 === 2 ? "frontL" : "frontR";
+      const out = paw === "frontL" ? 0.03 : -0.03;
+      body.setPose("sit", { tailWave: 0.9, earBack: -0.1 });
+      let done = false;
+      for (let t = 0; t < 0.42;) {
+        t += yield;
+        focus("cattree", mouse);
+        const reach = Math.sin(Math.PI * clamp(t / 0.42, 0, 1));
+        extraPaws[paw] = [out * reach, 0.34 * reach, 0.34 * reach];
+        extra.headAhead += 0.03 * reach;
+        if (!done && t > 0.21) {
+          done = true;
+          touch("cattree", "bat");
+        }
+      }
+      // Watches it swing.
+      for (let t = 0, total = between(0.3, 1.3); t < total;) {
+        t += yield;
+        focus("cattree", mouse);
+      }
+    }
+    body.lookAt(null);
+  }
+
   return {
     speak: meow,
     idle: groom,
@@ -135,7 +166,29 @@ function manners(pet) {
     },
     // What it does when it watches something.
     acts: { aquarium: { chance: 0.7, close: true, run: tapGlass } },
+    // What it does when somebody taps these.
+    toys: { cattree: "swat", dogbed: "cuddle" },
     plans: {
+      swat: {
+        weight: () => (pet.nav.seats.has("cattree") ? 1.2 : 0),
+        * run() {
+          if (!(yield* climbUp({ id: "cattree" }))) return;
+          yield* swat();
+          // Then up to the top, to look down on everybody.
+          if (Math.random() < 0.6 && pet.nav.seats.has("cattreetop")) yield* climbUp({ id: "cattreetop" });
+          yield* faceViewer(0.5);
+          yield* loaf(between(5, 10));
+        },
+      },
+      cuddle: {
+        weight: () => (pet.nav.seats.has("dogbed") ? 0.5 : 0),
+        * run() {
+          if (!(yield* climbUp({ id: "dogbed" }))) return;
+          yield* knead();
+          yield* faceViewer(0.5);
+          yield* loaf(between(6, 12));
+        },
+      },
       groom: {
         weight: () => 1.1,
         * run() {

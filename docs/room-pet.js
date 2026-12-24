@@ -131,8 +131,8 @@ const SHADOW_SHAPES = [
 ];
 
 // viewer(): position of the camera. focusOf(id): moving part of an item, or null.
-// shapeOf(id): points on the surface of an item. touch and sag: see room-pet-mind.js.
-export function createPet({ kind, parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, reducedMotion }) {
+// shapeOf(id): points on the surface of an item. touch, sag and vehicle: see room-pet-mind.js.
+export function createPet({ kind, parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, vehicle, reducedMotion }) {
   const furMaterial = lighting.createMaterial({ companion: true, fur: true });
   const species = SPECIES[kind];
   const rig = createPetRig(species.model, material, furMaterial);
@@ -141,7 +141,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
   const ball = species.playsBall ? createBall(group, material, rig.bones.head) : null;
   const effects = createEffects(parent, rig.bones.head);
   const mind = createPetMind({
-    species, ball, body, effects, viewer, touch, sag,
+    species, ball, body, effects, viewer, touch, sag, vehicle,
     focus(id, target) {
       const part = focusOf(id);
       if (part) part.getWorldPosition(target);
@@ -223,7 +223,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
     // Its bed was moved while it was on it.
     ride(before) {
       const now = nav.seats.get(before?.id);
-      if (!now || body.airborne) return;
+      if (!now || now.rides || body.airborne) return;
       const turn = ((now.r - before.r) * Math.PI) / 2;
       const moved = Math.hypot(now.x - before.x, now.z - before.z, now.y - before.y);
       if (moved < 0.01 && !turn) return;
@@ -250,6 +250,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
       rig.coat.geometry.instanceCount = count;
     },
     notice(id) { mind.notice(id); },
+    invite: (id) => state === "living" && mind.invite(id),
     update(time) {
       const dt = last === null ? 0 : Math.min(0.1, Math.max(0, time - last));
       last = time;

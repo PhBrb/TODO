@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, COMPANIONS, CUSTOM_REPEAT_DEFAULT_MS, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY } from "./game-constants.js";
+import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, COMPANIONS, CUSTOM_REPEAT_DEFAULT_MS, GROWTH, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY } from "./game-constants.js";
 import { sanitizeSpot } from "./room-layout.js";
 import { normalizeRule } from "./game-rules.js";
 
@@ -40,6 +40,7 @@ function defaultState() {
     lastWeeklyMilestone: 0,
     ownedItems: [...STARTER_ITEMS],
     placedItems: STARTER_ITEMS.map((id) => normalizePlaced(id, null)),
+    plants: {}, // itemId -> { at, tasks }: when it was bought, and after how many tasks
     achievements: { unlocked: [], stats: defaultAchievementStats() },
     dayStartHour: 0,
     uiSheetHeightVh: 0,
@@ -180,6 +181,16 @@ function migratePlacedItems(rawPlaced, ownedIds) {
   return ownedIds.map((id) => normalizePlaced(id, saved.get(id) ?? null));
 }
 
+function migratePlants(raw, ownedIds, tasksDone) {
+  const plants = {};
+  for (const id of ownedIds) {
+    if (!GROWTH[id]) continue;
+    const saved = isRecord(raw) && isRecord(raw[id]) ? raw[id] : {};
+    plants[id] = { at: num(saved.at, Date.now()), tasks: num(saved.tasks, tasksDone) };
+  }
+  return plants;
+}
+
 function migrateAchievements(raw) {
   const stats = defaultAchievementStats();
   const rawStats = isRecord(raw) && isRecord(raw.stats) ? raw.stats : {};
@@ -196,6 +207,7 @@ function migrateAchievements(raw) {
 function migrateState(raw) {
   if (!isRecord(raw)) return null;
   const ownedIds = ownedItemIds(raw);
+  const achievements = migrateAchievements(raw.achievements);
   const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
   // schema 5: groups used to be tasks with list === "group"; move them into
   // their own collection (merging raw.groups with legacy group tasks, deduped
@@ -256,7 +268,8 @@ function migrateState(raw) {
     lastWeeklyMilestone: raw.lastWeeklyMilestone ?? 0,
     ownedItems: ownedIds,
     placedItems: migratePlacedItems(raw.placedItems, ownedIds),
-    achievements: migrateAchievements(raw.achievements),
+    plants: migratePlants(raw.plants, ownedIds, achievements.stats.totalCompleted),
+    achievements,
     dayStartHour: Math.min(23, Math.max(0, Math.floor(num(raw.dayStartHour, 0)))),
     uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
     roomEnabled: raw.roomEnabled !== false,

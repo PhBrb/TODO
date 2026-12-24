@@ -34,7 +34,7 @@ const DOG_PAWS = {
 
 // What the dog does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
-  const { body, effects, extra, extraPaws, pos, focus, viewer, touch, towards, point, walkTo, faceViewer, lookAround, sit, ball } = pet;
+  const { body, effects, extra, extraPaws, pos, focus, viewer, touch, towards, point, walkTo, climbUp, faceViewer, lookAround, sit, ball } = pet;
 
   function* bark(times = 2, onBark = () => {}) {
     for (let i = 0; i < times; i++) {
@@ -119,6 +119,31 @@ function manners(pet) {
     }
     body.setPose("stand");
     yield* body.hold(0.3);
+  }
+
+  // Lies in its bed with the bone between its paws.
+  function* chew() {
+    const bone = point(0, 0, 0);
+    focus("dogbed", bone);
+    yield* body.turnTo(towards(bone), 3);
+    body.setPose("lie", { headPitch: 0.35, tailWave: 0.7 });
+    yield* body.hold(0.6);
+    for (let bout = 0; bout < 3; bout++) {
+      const side = bout % 2 ? -1 : 1;
+      for (let t = 0, total = between(2.2, 3.6); t < total;) {
+        t += yield;
+        const env = envelope(t, total);
+        extra.mouth += (0.3 + 0.3 * Math.sin(t * 13)) * env;
+        extra.headRoll += side * (0.3 + 0.06 * Math.sin(t * 6.5)) * env;
+        extra.headPitch += (0.12 + 0.05 * Math.sin(t * 13)) * env;
+        touch("dogbed", "chew");
+      }
+      body.setPose("lie", { headUp: -0.08, headPitch: 0, tailWave: 0.9 });
+      body.lookAt(viewer());
+      yield* body.hold(between(0.7, 1.4));
+      body.lookAt(null);
+      body.setPose("lie", { headPitch: 0.35, tailWave: 0.7 });
+    }
   }
 
   // The front of the room, where it can be seen best.
@@ -232,7 +257,17 @@ function manners(pet) {
       retrotv: { chance: 0.4, close: false, run: barkAt },
     },
     fetch,
+    // What it does when somebody taps these.
+    toys: { dogbed: "chew" },
     plans: {
+      chew: {
+        weight: () => (pet.nav.seats.has("dogbed") ? 1.3 : 0),
+        * run() {
+          if (!(yield* climbUp({ id: "dogbed" }))) return;
+          yield* chew();
+          yield* sit(between(2, 4));
+        },
+      },
       fetch: {
         weight: () => (ball.shown ? 1.8 : 0),
         run: () => fetch(),

@@ -1,9 +1,12 @@
 // 3D view of the reward room: renderer, camera and frame loop.
 //   room-layout.js       where items may stand
 //   room-geometry.js     modelling toolkit
-//   room-models.js       furniture and decorations, room-models-cozy.js the second collection
+//   room-models.js       furniture and decorations, room-models-cozy.js and room-models-playful.js
+//                        the second and third collection
 //   room-parts.js        colours and building blocks of the models
 //   room-animations.js   items with moving parts
+//   room-animations-playful.js  items that do something when tapped, with room-birds.js,
+//                        room-ivy.js, room-vacuum.js and room-sky.js
 //   room-wind.js         the fan and its wind
 //   room-pet.js          the cat or dog and everything it does (room-pet-*.js, room-cat*.js, room-dog*.js)
 //   room-shell.js        floor, walls, window
@@ -20,7 +23,8 @@ import { roomSizeForLevel, WALL_HEIGHT } from "./room-layout.js";
 import { createLighting } from "./room-lighting.js";
 import { reloadFresh } from "./room-recovery.js";
 import { createRoomScene } from "./room-scene.js";
-import { SHOP_ITEMS } from "./game-constants.js";
+import { GROWTH, SHOP_ITEMS } from "./game-constants.js";
+import { ICONS } from "./game-icons.js";
 import { Game } from "./game.js";
 
 const CAMERA_FOV = 20;
@@ -87,6 +91,10 @@ function createRoom(container, getSceneDesc) {
       if (id === "cat") {
         room.pet.tap(part);
         return true;
+      }
+      if (room.tap(id)) {
+        if (GROWTH[id] && !examplePlacements) tellGrowth(id);
+        return "select";
       }
       if (id !== "pedestal" || examplePlacements) return false;
       const chest = nextChest();
@@ -318,14 +326,25 @@ function setExample(shown) {
 function describeRoom() {
   const level = Game.levelFromXp(Game.state.xp);
   if (!examplePlacements) {
-    return { size: roomSizeForLevel(level), placements: Game.state.placedItems, companion: Game.state.companion, chest: describeChest() };
+    return {
+      size: roomSizeForLevel(level), placements: Game.state.placedItems, companion: Game.state.companion, chest: describeChest(),
+      growth: Object.fromEntries(Object.keys(GROWTH).map((id) => [id, Game.plantGrowth(id)])),
+    };
   }
   return {
     size: roomSizeForLevel(Math.max(level, ...SHOP_ITEMS.map((item) => item.minLevel))),
     placements: examplePlacements,
     companion: Game.state.companion,
     chest: { state: "ready", fraction: 0 },
+    growth: {}, // everything fully grown
   };
+}
+
+function tellGrowth(id) {
+  const percent = Math.floor(Game.plantGrowth(id) * 100);
+  Game.emitToast(percent < 100
+    ? `${ICONS.herb} ${percent}% grown ${ICONS.emDash} every completed task helps it grow`
+    : `${ICONS.herb} Fully grown and in bloom`);
 }
 
 window.Room = { create: createRoom, setExample, isExample: () => examplePlacements !== null };

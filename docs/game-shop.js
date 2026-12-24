@@ -1,4 +1,4 @@
-import { CHEST_ITEM_ID, CHEST_PURCHASE_OPEN_MS, COMPANIONS, ICE_AGE_OPTIONS, SHOP_ITEMS, STREAK_FREEZE_GEM_COST } from "./game-constants.js";
+import { CHEST_ITEM_ID, CHEST_PURCHASE_OPEN_MS, COMPANIONS, GROWTH, ICE_AGE_OPTIONS, SEEDLING, SHOP_ITEMS, STREAK_FREEZE_GEM_COST } from "./game-constants.js";
 import { ITEMS } from "./room-layout.js";
 import { levelFromXp } from "./game-progression.js";
 import { announceAchievements, earnChest, trackAchievement } from "./game-rewards.js";
@@ -46,6 +46,7 @@ function purchaseItem(id) {
   state.coins -= item.costCoins;
   state.gems -= item.costGems;
   state.ownedItems.push(id);
+  if (GROWTH[id]) state.plants[id] = { at: Date.now(), tasks: state.achievements.stats.totalCompleted };
   state.achievements.stats.coinsSpent += item.costCoins;
   state.achievements.stats.itemsBought += 1;
   defaultPlaceItem(id);
@@ -53,6 +54,15 @@ function purchaseItem(id) {
   announceAchievements(trackAchievement({}));
   saveState();
   return { ok: true };
+}
+
+// How far a plant has grown, from SEEDLING to 1.
+function plantGrowth(id) {
+  const plant = state.plants[id];
+  if (!plant) return SEEDLING;
+  const days = Math.max(0, Date.now() - plant.at) / 86400000;
+  const tasks = Math.max(0, state.achievements.stats.totalCompleted - plant.tasks);
+  return Math.min(1, SEEDLING + (1 - SEEDLING) * (days / GROWTH[id].days + tasks / GROWTH[id].tasks));
 }
 
 // Cat or dog: which of them the companion is.
@@ -86,4 +96,4 @@ function moveRoomItem(itemId, layout) {
   return { ok: true };
 }
 
-export { buyIceAge, buyStreakFreeze, defaultPlaceItem, itemIsUnlockable, itemPlacement, moveRoomItem, purchaseItem, setCompanion, shopItemById };
+export { buyIceAge, buyStreakFreeze, defaultPlaceItem, itemIsUnlockable, itemPlacement, moveRoomItem, plantGrowth, purchaseItem, setCompanion, shopItemById };

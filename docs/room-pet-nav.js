@@ -1,7 +1,7 @@
 // Where the pet can go: free floor, furniture it can jump onto, and good places to
 // watch something from.
 import { createSpace } from "./room-pet-space.js";
-import { ITEMS, floorBox, rotateOffset, spotTransform } from "./room-layout.js";
+import { ITEMS, floorBox, floorHeight, rotateOffset, spotTransform } from "./room-layout.js";
 
 const CELL = 0.25;
 const GIRTH = 0.21; // distance the middle of the pet keeps from furniture
@@ -11,11 +11,11 @@ const MAX_CLIMB = 2.45;
 const MAX_LEAP = 1.55;
 const MAX_NARROW_LEAP = 1.9; // onto seats too small to land at their edge
 const MAX_CROSSING = 2.3; // from one piece of furniture to the next
-const RUG_HEIGHT = { rug: 0.085, roundrug: 0.08, doormat: 0.1 };
 
 // What it can sit on. y: height of the seat above the item, at: [x, z] on it,
 // soft: good for sleeping, back: has a back rest at its back. Everything else about items with a
-// surface comes from room-layout.js.
+// surface comes from room-layout.js. item: what the seat belongs to, if that has several.
+// rides: it may drive off with the pet, which only gets on for that.
 const SEATS = {
   bed: { y: 1.53, at: [0.1, 0.42], soft: true },
   armchair: { y: 1.1, back: true, soft: true },
@@ -24,6 +24,10 @@ const SEATS = {
   cushions: { y: 1.13, at: [0, 0], soft: true },
   chair: { y: 1.36, back: true, at: [0.02, 0.06], soft: true },
   laptop: { y: 0.085, at: [0, 0.12] },
+  dogbed: { y: 0.3, at: [0, -0.08], soft: true },
+  cattree: { y: 1.14, at: [0.5, 0] },
+  cattreetop: { item: "cattree", y: 2.34, at: [-0.42, -0.14], soft: true },
+  vacuum: { y: 0.28, at: [0, 0.16], rides: true },
   table: {}, nightstand: {}, dresser: {}, desk: {}, fireplace: {},
 };
 
@@ -31,9 +35,10 @@ const SEATS = {
 const ROUND = {
   beanbag: 1.08, pouf: 0.9, floorlamp: 0.5, coatrack: 0.55, fan: 0.48, plant: 0.62, lantern: 0.38, mushroomlamp: 0.42,
   toytrain: 1.12, cushions: 0.82, fern: 0.35, cactus: 0.25, teddy: 0.45, bunny: 0.6, chair: 0.8, boba: 0.35, flowervase: 0.25,
+  fountain: 0.95, telescope: 0.7, snowglobe: 0.5, fireflyjar: 0.38,
 };
 
-// Things worth watching, and from how far.
+// Things worth watching, and from how far. wall: they hang there.
 export const SIGHTS = {
   aquarium: { near: 0.9, far: 1.7, y: 0.6, allSides: true },
   hamster: { near: 1.1, far: 2, y: 0.5, allSides: true },
@@ -41,12 +46,17 @@ export const SIGHTS = {
   retrotv: { near: 1.3, far: 2.8, y: 1.3 },
   fireplace: { near: 1.4, far: 2.7, y: 0.9 },
   arcade: { near: 1.4, far: 2.4, y: 1.9 },
+  fountain: { near: 1.35, far: 2, y: 0.9, allSides: true },
+  popcorn: { near: 1.3, far: 2.2, y: 1.7 },
+  recordplayer: { near: 1.3, far: 2.1, y: 1.1 },
+  birdfeeder: { near: 2.3, far: 4, y: 0.4, wall: true },
 };
 
 // Roughly how high things are, for telling what they hide from the viewer.
 const HEIGHT = {
   bookcase: 4.2, readingtent: 3.3, arcade: 3.3, fireplace: 2.8, armchair: 2.3, chair: 2.4, plant: 2.2, dresser: 2.5, retrotv: 2.1, desk: 2,
   bed: 1.5, coatrack: 3.2, floorlamp: 0, fan: 0, hamster: 0.6, toytrain: 0.2, slippers: 0.3,
+  vacuum: 0.4, dogbed: 0.5, cattree: 2.5, popcorn: 2.9, telescope: 2.2, recordplayer: 1.3,
 };
 const OTHER_HEIGHT = 1.2;
 const TOPPED = 0.8; // added by the things that stand on it
@@ -191,26 +201,20 @@ export function createNav(layout, size, shapeOf) {
   }
 
   // Height of the floor, with the rugs on it.
-  function floorAt(x, z) {
-    let y = 0;
-    for (const { id, box, x: cx, z: cz } of rugs) {
-      const inside = ITEMS[id].round ? Math.hypot(x - cx, z - cz) < ITEMS[id].size[0] / 2 : inBox(box, x, z, 0);
-      if (inside) y = Math.max(y, RUG_HEIGHT[id]);
-    }
-    return y;
-  }
+  const floorAt = (x, z) => floorHeight(layout, x, z);
 
   // ---- Furniture ---------------------------------------------------------------
 
   function seatOn(id) {
     const seat = SEATS[id];
-    const spot = layout[id];
-    if (!seat || !spot) return null;
-    const { surface } = ITEMS[id];
+    const item = seat.item || id;
+    const spot = layout[item];
+    if (!spot) return null;
+    const { surface } = ITEMS[item];
     const place = spotTransform(spot, layout);
     const half = surface ? [surface.size[0] / 2, surface.size[1] / 2] : [0, 0];
     const middle = surface?.center || [0, 0];
-    const guests = spots.filter(([, s]) => s.on === id);
+    const guests = spots.filter(([, s]) => s.on === item);
     const fits = (x, z) => guests.every(([other, s]) => !inBox(floorBox(other, s), x, z, 0.3));
     let at = seat.at && fits(...seat.at) ? seat.at : null;
     if (!at && surface) {
@@ -228,7 +232,7 @@ export function createNav(layout, size, shapeOf) {
     if (!at) return null;
     const [ox, oz] = rotateOffset(at[0], at[1], place.r);
     const y = place.y + (seat.y ?? surface.y);
-    return { id, base: spot.on || id, x: place.x + ox, y, z: place.z + oz, r: place.r, soft: Boolean(seat.soft), local: at, half, middle, place };
+    return { id, item, base: spot.on || item, rides: Boolean(seat.rides), x: place.x + ox, y, z: place.z + oz, r: place.r, soft: Boolean(seat.soft), local: at, half, middle, place };
   }
 
   // Floor cells next to a seat: up and down say with how much extra height it can jump
@@ -292,7 +296,7 @@ export function createNav(layout, size, shapeOf) {
   }
   for (let known = -1; remote.length && known !== seats.size;) {
     known = seats.size;
-    const steps = [...seats.values()].flatMap((via) => standsOn(via).map((step) => ({ via, step })));
+    const steps = [...seats.values()].filter((via) => !via.rides).flatMap((via) => standsOn(via).map((step) => ({ via, step })));
     for (const seat of remote) {
       const way = steps
         .filter(({ step }) => Math.abs(seat.y - step.y) < 1.4)
@@ -324,19 +328,20 @@ export function createNav(layout, size, shapeOf) {
   // Seats where the pet would sit hidden, such as a chair with its back to the camera,
   // only serve as a step on the way to another seat.
   for (const seat of seats.values()) {
-    const [fx, fz] = rotateOffset(0, 1, spotTransform(layout[seat.id], layout).r);
-    seat.shown = !(SEATS[seat.id].back && fx + fz < -0.2) && visible(seat, seat.y + 0.5, [seat.id, seat.base]);
+    const [fx, fz] = rotateOffset(0, 1, seat.r);
+    seat.shown = !(SEATS[seat.id].back && fx + fz < -0.2) && visible(seat, seat.y + 0.5, [seat.item, seat.base]);
   }
 
   // Free places near an item: [{ x, z }], in front of it if it has a front.
   function placesNear(id, { near, far }, front = true) {
     const spot = layout[id];
-    if (!spot || spot.wall) return [];
+    if (!spot || (spot.wall && !SIGHTS[id]?.wall)) return [];
     const t = spotTransform(spot, layout);
     const own = [id, spot.on].filter(Boolean);
     const around = cells.filter((cell) => {
       const d = Math.hypot(cell.x - t.x, cell.z - t.z);
       if (d < near || d > far || !clear(cell, t, 0, own)) return false;
+      if (spot.wall) return true;
       // Its head has to fit there too when it looks at it.
       const [x, z] = [cell.x + ((t.x - cell.x) / d) * 0.42, cell.z + ((t.z - cell.z) / d) * 0.42];
       return !space.hits(x, 0.7, z, 0.18) && !space.hits(x, 0.98, z, 0.18);
@@ -354,7 +359,7 @@ export function createNav(layout, size, shapeOf) {
     return [...seats.values()].filter((seat) => {
       const d = Math.hypot(seat.x - t.x, seat.z - t.z);
       const [lx, lz] = rotateOffset(seat.x - t.x, seat.z - t.z, -t.r);
-      return seat.shown && d > near && d < far + 1 && lz > Math.abs(lx) * 0.6 && clear(seat, t, 0, [id, seat.id, seat.base]);
+      return seat.shown && !seat.rides && d > near && d < far + 1 && lz > Math.abs(lx) * 0.6 && clear(seat, t, 0, [id, seat.item, seat.base]);
     });
   }
 

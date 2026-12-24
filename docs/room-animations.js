@@ -2,7 +2,8 @@
 // meshes of their own that receive light but cast no shadow, so that the shadow
 // maps of the room can rest while they move.
 import * as THREE from "three";
-import { ModelBuilder } from "./room-geometry.js";
+import { cloud, createScreen, dot, part, reacting, watchable } from "./room-animation-parts.js";
+import { PLAYFUL_ANIMATIONS } from "./room-animations-playful.js";
 import {
   ARCADE_SCREEN, CAKE_FLAMES, CANDLE_FLAMES, FAN_BLADES, FAN_HEAD, FIREPLACE_FLAMES, HAMSTER_FLOOR, TANK, TEA_STEAM, TRACK_RADIUS, TRAIN_CARS, TRAIN_CHIMNEY,
   TV_SCREEN_AT, WHEEL, arcadeHeart, arcadeInvaders, buildFish, buildFishTail, buildFlame, buildWaterPlant, fanBlades, fanHead, hamsterBody, hamsterFeet, hamsterWheel, tvScreen,
@@ -11,61 +12,6 @@ import {
 const TAU = Math.PI * 2;
 const TRAIN_SECONDS_PER_ROUND = 11;
 const CAR_DISTANCE = 0.62;
-
-function part(parent, material, build, at = [0, 0, 0]) {
-  const b = new ModelBuilder();
-  build(b);
-  const mesh = new THREE.Mesh(b.build(), material);
-  mesh.receiveShadow = true;
-  mesh.position.set(...at);
-  parent.add(mesh);
-  return mesh;
-}
-
-// Denser than the halos of lamps, so that white steam shows on a bright floor too.
-let cloudTexture = null;
-function cloud() {
-  if (cloudTexture) return cloudTexture;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, "rgba(255,255,255,0.95)");
-  gradient.addColorStop(0.4, "rgba(255,255,255,0.6)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 64, 64);
-  cloudTexture = new THREE.CanvasTexture(canvas);
-  return cloudTexture;
-}
-
-// A soft round dot for sparks, bubbles and smoke. Unlike the halos of lamps it is
-// hidden by whatever stands in front of it.
-function dot(parent, map, color) {
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false }));
-  sprite.raycast = () => {};
-  parent.add(sprite);
-  return sprite;
-}
-
-// How the item reacts to the pet: react(what, time, kind), see touch in room-pet-mind.js. kind: cat or dog.
-const reacting = (update, react) => Object.assign(update, { react });
-
-// A picture that is drawn anew several times a second.
-function createScreen(geometry, width, height) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({ map });
-  material.addEventListener("dispose", () => map.dispose());
-  const mesh = new THREE.Mesh(geometry, material);
-  return { mesh, ctx: canvas.getContext("2d"), width, height, changed: () => { map.needsUpdate = true; } };
-}
-
-// Marks what the pet follows with its eyes.
-const watchable = (object, update) => Object.assign(update, { focus: object });
 
 function flames(list, { body }) {
   // Fire is not lit by anything, so it keeps its colours next to its own light.
@@ -540,13 +486,15 @@ const ANIMATIONS = {
   retrotv: retroTv,
   teaset: (item) => steam(TEA_STEAM, item),
   toytrain: toyTrain,
+  ...PLAYFUL_ANIMATIONS,
 };
 
-const STILL = { wind: new THREE.Vector3(), fan: { yaw: 0, spin: 0 }, turned: 0 };
+const STILL = { wind: new THREE.Vector3(), fan: { power: 0, yaw: 0, spin: 0 }, turned: 0 };
 
-// item: { body, material, halo }. Returns update(seconds, air), or null for items
-// that keep still. update.react(what, time): the pet did something to it. air: { wind (in the item's axes), fan (see room-wind.js),
+// item: { body, material, halo, world }, for world see room-scene.js. Returns update(seconds, air), or null for items
+// that keep still. update.react(what, time, kind): the pet did something to it. air: { wind (in the item's axes), fan (see room-wind.js),
 // turned (rotation of the item) }. update.focus is the part that moves the most.
+// update.tap(seconds), if there is one: the player tapped it.
 export function createAnimation(id, item) {
   const update = ANIMATIONS[id]?.(item) ?? null;
   update?.(0, STILL);
