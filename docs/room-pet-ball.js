@@ -101,12 +101,14 @@ export function createBall(parent, material, head) {
       flight = null;
       held = 0.001;
     },
-    drop(map) {
+    // heading: the way it rolls, a little out of reach.
+    drop(map, heading = null) {
       if (!held) return;
       held = 0;
       wanted = false;
       const cell = map.isFree(at.x, at.z) ? at : map.nearest(at.x, at.z) || at;
-      fly({ x: cell.x, z: cell.z }, 0.05);
+      const ahead = heading === null ? cell : { x: cell.x + Math.sin(heading) * 0.35, z: cell.z + Math.cos(heading) * 0.35 };
+      fly(map.open([cell, ahead]) ? ahead : cell, 0.05);
     },
 
     // walker: where the dog is while it walks, or null.

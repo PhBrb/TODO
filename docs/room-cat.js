@@ -6,9 +6,23 @@ import { PAWS, POSES } from "./room-pet-poses.js";
 
 const { clamp } = THREE.MathUtils;
 
+const CAT_POSES = {
+  ...POSES,
+  // Front down, bottom up.
+  stretch: { lift: 0.06, ahead: -0.1, pitch: -0.52, arch: -0.35, stretch: 0.1, headUp: 0.02, headAhead: 0.05, headPitch: -0.3, tail: 1.35, tailCurl: 0.7, eyes: 0 },
+};
+
+const CAT_PAWS = {
+  ...PAWS,
+  stretch: {
+    frontL: { x: 0.14, y: 0.075, z: 0.55 }, frontR: { x: -0.14, y: 0.075, z: 0.55 },
+    backL: { x: 0.15, y: 0.08, z: -0.33 }, backR: { x: -0.15, y: 0.08, z: -0.33 },
+  },
+};
+
 // What the cat does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
-  const { body, extra, extraPaws, pos, focus, viewer, touch, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink } = pet;
+  const { body, extra, extraPaws, pos, focus, viewer, touch, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink, yawn } = pet;
 
   function* meow() {
     for (let t = 0; t < 0.65;) {
@@ -17,6 +31,45 @@ function manners(pet) {
       extra.mouth += wide * 0.65;
       extra.headPitch -= wide * 0.14;
     }
+  }
+
+  function* stretchOut() {
+    body.lookAt(null);
+    body.setPose("stand");
+    yield* body.hold(0.3);
+    body.setPose("stretch", { tailWave: 0.4 });
+    yield* body.hold(0.5);
+    yield* yawn();
+    yield* body.hold(0.3);
+    // Then the other way: a high back.
+    body.setPose("stand", { arch: 0.75, lift: 0.05, headPitch: 0.35, headUp: -0.06, eyes: 0.1, tail: 0.9 });
+    yield* body.hold(0.9);
+    body.setPose("stand");
+    yield* body.hold(0.4);
+  }
+
+  function* scratch() {
+    body.lookAt(null);
+    body.setPose("sit");
+    yield* body.hold(0.5);
+    body.setPose("scratch");
+    yield* body.hold(0.4);
+    for (let t = 0, total = 1.7; t < total;) {
+      t += yield;
+      const env = envelope(t, total, 0.2);
+      const kick = Math.sin(t * 34);
+      extraPaws.backL = [kick * 0.02 * env, kick * 0.055 * env, kick * 0.03 * env];
+      extra.headRoll += Math.sin(t * 34 + 1) * 0.035 * env;
+    }
+    body.setPose("sit");
+    yield* body.hold(0.4);
+    // Shakes its head.
+    for (let t = 0; t < 0.6;) {
+      t += yield;
+      extra.headRoll += Math.sin(t * 30) * 0.22 * envelope(t, 0.6, 0.2);
+      extra.earOut += 0.6 * envelope(t, 0.6, 0.1);
+    }
+    yield* body.hold(0.5);
   }
 
   function* groom() {
@@ -149,13 +202,7 @@ function manners(pet) {
     speak: meow,
     idle: groom,
     beforeSleep: knead,
-    // Then the other way: a high back.
-    * afterStretch() {
-      body.setPose("stand", { arch: 0.75, lift: 0.05, headPitch: 0.35, headUp: -0.06, eyes: 0.1, tail: 0.9 });
-      yield* body.hold(0.9);
-      body.setPose("stand");
-      yield* body.hold(0.4);
-    },
+    getUp: stretchOut,
     dream() {},
     sitting: () => ({ tailWave: 0.35 }),
     pleased: { tailWave: 0.5 },
@@ -169,6 +216,22 @@ function manners(pet) {
     // What it does when somebody taps these.
     toys: { cattree: "swat", dogbed: "cuddle" },
     plans: {
+      stretch: {
+        weight: () => 0.6,
+        * run() {
+          yield* faceViewer(0.9);
+          yield* stretchOut();
+          yield* sit(between(1.5, 3));
+        },
+      },
+      scratch: {
+        weight: () => 0.4,
+        * run() {
+          yield* faceViewer(0.45);
+          yield* scratch();
+          yield* sit(between(1, 3));
+        },
+      },
       swat: {
         weight: () => (pet.nav.seats.has("cattree") ? 1.2 : 0),
         * run() {
@@ -253,8 +316,8 @@ function manners(pet) {
 // angle of each bone), and its manners.
 export const CAT = {
   model: CAT_MODEL,
-  poses: POSES,
-  paws: PAWS,
+  poses: CAT_POSES,
+  paws: CAT_PAWS,
   walkSpeed: 0.95,
   wag: {
     hips: 0, // how much the hips swing along

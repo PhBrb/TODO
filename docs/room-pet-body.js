@@ -38,6 +38,7 @@ export function createPetBody(rig, { poses: POSES, paws: PAWS, walkSpeed: WALK_S
   const wag = new Array(TAIL_BONES).fill(0);
   let tailPhase = 0;
   let tempo = 1;
+  let haste = 1;
 
   let busy = false; // going somewhere, from the first step to the last
   let gait = null; // { phase, speed }
@@ -69,7 +70,9 @@ export function createPetBody(rig, { poses: POSES, paws: PAWS, walkSpeed: WALK_S
     return paw ? [paw.x, paw.y, paw.z] : FOOT_HOME[name];
   };
 
-  function setPose(name, more = {}) {
+  // quick: how much faster than usual it gets into the pose.
+  function setPose(name, more = {}, quick = 1) {
+    haste = quick;
     if (name !== poseName) for (const foot of FEET) feet[foot].wait = 0;
     poseName = name;
     wanted = { ...NEUTRAL, ...POSES[name], ...more };
@@ -209,7 +212,7 @@ export function createPetBody(rig, { poses: POSES, paws: PAWS, walkSpeed: WALK_S
         const far = Math.hypot(foot.x - spot.x, foot.z - spot.z);
         const off = Math.abs(wrap(heading - foot.heading));
         if ((far > 0.045 || off > 0.35 || Math.abs(foot.y - y) > 0.03) && busy < 2 && foot.wait <= 0) {
-          lift(foot, clamp(0.16 + far * 0.35, 0.16, 0.32), clamp(0.03 + far * 0.25, 0.03, 0.1));
+          lift(foot, clamp(0.16 + far * 0.35, 0.16, 0.32) / haste, clamp(0.03 + far * 0.25, 0.03, 0.1));
           busy++;
         } else foot.pitch *= 1 - approach(20, dt);
       }
@@ -427,7 +430,7 @@ export function createPetBody(rig, { poses: POSES, paws: PAWS, walkSpeed: WALK_S
         continue;
       }
       // A damped spring: smooth starts, and a touch of follow-through.
-      const rate = (FAST_KEYS.has(key) ? 22 : HEAD_KEYS.has(key) ? 9 : 11.5) * (FAST_KEYS.has(key) ? 1 : tempo);
+      const rate = (FAST_KEYS.has(key) ? 22 : HEAD_KEYS.has(key) ? 9 : 11.5) * (FAST_KEYS.has(key) ? 1 : Math.max(tempo, haste));
       const damping = FAST_KEYS.has(key) ? 1 : HEAD_KEYS.has(key) ? 0.95 : 0.8;
       for (let left = dt; left > 1e-5; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120);

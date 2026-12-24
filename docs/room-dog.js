@@ -1,11 +1,13 @@
 // The dog: how it looks, holds itself and moves, and what only dogs do.
 import * as THREE from "three";
 import { DOG_MODEL } from "./room-dog-model.js";
-import { between, envelope, pick } from "./room-pet-mind.js";
+import { VIEWER, between, envelope, pick } from "./room-pet-mind.js";
+import { wrap } from "./room-pet-body.js";
 import { PAWS, POSES } from "./room-pet-poses.js";
 
 const { clamp } = THREE.MathUtils;
 const RUN = 2.1; // speed, after the ball or just for fun
+const BOW_REACH = 1.05; // to a ball it bows to
 const MOUTH_REACH = 0.62; // from the middle of the dog to a ball it picks up
 
 // What differs from the postures of a cat, mostly the shorter tail.
@@ -18,17 +20,25 @@ const DOG_POSES = {
   curl: { ...POSES.curl, tailSide: -2.2 },
   belly: { ...POSES.belly, tail: 0.2, tailSide: 0.4, tailWave: 1 },
   // "Play with me!"
-  bow: { ...POSES.stretch, eyes: 1, headPitch: -0.12, headUp: 0.08, tail: 1.3, tailCurl: 0.5, tailWave: 1.4, earLift: 0.1 },
+  // Chest on the floor, bottom in the air, head up.
+  bow: { lift: 0.05, ahead: -0.16, pitch: -0.66, arch: -0.2, headUp: 0.1, headAhead: 0.02, headPitch: -0.1, tail: 1.75, tailCurl: 0.4, tailWave: 1.5, earLift: 0.12, mouth: 0.35 },
   paw: { ...POSES.sit, tail: -0.02, tailCurl: 0.3, tailSide: 0, tailWave: 1, roll: 0.05 },
   // Nose on the floor.
   low: { lift: -0.06, pitch: -0.2, headPitch: 0.55, headUp: -0.2, headAhead: 0.1, tail: 1.1, tailCurl: 0.5, tailWave: 0.9 },
 };
-DOG_POSES.scratch = { ...DOG_POSES.sit, headRoll: 0.5, headPitch: 0.15, headYaw: 0.15, headSide: 0.05, roll: -0.12, eyes: 0 };
+// Holds its ear down to the hind leg.
+DOG_POSES.scratch = {
+  ...DOG_POSES.sit, pitch: 0.85, roll: 0.1, bend: 0.2, headRoll: -0.42, headPitch: 0.05, headYaw: 0.3, headSide: 0.08, headUp: -0.14, headAhead: 0.17, eyes: 0, mouth: 0.3,
+};
 
 const DOG_PAWS = {
   ...PAWS,
   loaf: PAWS.lie,
-  bow: PAWS.stretch,
+  bow: {
+    frontL: { x: 0.17, y: 0.075, z: 0.4 }, frontR: { x: -0.17, y: 0.075, z: 0.4 },
+    backL: { x: 0.17, y: 0.08, z: -0.36 }, backR: { x: -0.17, y: 0.08, z: -0.36 },
+  },
+  scratch: { ...PAWS.sit, backL: { x: 0.47, y: 0.68, z: 0.1, free: 1, flex: 0.6, out: 1.6 } },
   paw: { ...PAWS.sit, frontR: { x: -0.13, y: 0.42, z: 0.52, free: 0.6, flex: -0.5 } },
 };
 
@@ -96,12 +106,68 @@ function manners(pet) {
     yield* body.hold(0.5);
   }
 
-  function* playBow() {
-    body.setPose("bow");
-    for (let t = 0, total = 1.5; t < total;) {
+  // "Play with me!" Drops down all at once, then its bottom wiggles.
+  function* playBow(seconds = 1.6) {
+    body.setPose("bow", {}, 2);
+    for (let t = 0; t < seconds;) {
       t += yield;
-      extra.slide += Math.sin(t * 9) * 0.02 * envelope(t, total);
+      // A small hop before it goes down.
+      extra.lift += 0.07 * Math.sin(Math.PI * clamp(t / 0.2, 0, 1));
+      const env = envelope(t - 0.35, seconds - 0.35);
+      extra.slide += Math.sin(t * 11) * 0.03 * env;
+      extra.twist += Math.sin(t * 11) * 0.05 * env;
     }
+  }
+
+  // A hind leg behind the ear, in bouts, with a blissful face. Shows that side.
+  function* scratch() {
+    body.lookAt(null);
+    yield* body.turnTo(VIEWER - 1.55);
+    body.setPose("sit");
+    yield* body.hold(0.35);
+    body.setPose("scratch");
+    yield* body.hold(0.4);
+    for (const total of [1.3, 0.9]) {
+      for (let t = 0; t < total;) {
+        t += yield;
+        const env = envelope(t, total, 0.15);
+        const kick = Math.sin(t * 38);
+        extraPaws.backL = [kick * 0.03 * env, kick * 0.1 * env, kick * 0.05 * env];
+        extra.earLTwitch += (0.6 + kick) * 0.9 * env;
+        extra.headRoll += Math.sin(t * 38 + 1) * 0.045 * env;
+        extra.roll += Math.sin(t * 38 + 2) * 0.012 * env;
+      }
+      yield* body.hold(0.2);
+    }
+    body.setPose("sit", { tailWave: 0.8 });
+    yield* body.hold(0.5);
+  }
+
+  // Strolls up to the ball as if nothing was going on, and suddenly: play!
+  function* askToPlay() {
+    if (!pet.nav.visible(ball.at)) {
+      if (!(yield* grab(1.3))) return;
+      yield* bring();
+    }
+    ball.wanted = true;
+    const place = besideBall(BOW_REACH, true);
+    if (!place || !(yield* walkTo(place))) return;
+    yield* body.turnTo(towards(ball.at), 4);
+    // Freezes, ears up, eyes on the ball.
+    body.setPose("stand", { earLift: 0.25, headUp: 0.05, tailWave: 0 });
+    body.lookAt(ball.at);
+    yield* body.hold(0.7);
+    // Down, with a look at whoever could throw it.
+    body.lookAt(viewer());
+    yield* playBow(1.3);
+    yield* bark(2);
+    // Up, a glance at the ball, and down again.
+    body.setPose("stand", { tailWave: 1.4 }, 1.6);
+    body.lookAt(ball.at);
+    yield* body.hold(0.4);
+    body.lookAt(viewer());
+    yield* playBow(2);
+    yield* fetch(false, true);
   }
 
   function* dig() {
@@ -154,12 +220,14 @@ function manners(pet) {
 
   // ---- Fetch -----------------------------------------------------------------------
 
-  // Where the dog stands when it takes the ball.
-  function besideBall() {
+  // Where the dog stands so that the ball is this far away. facing: rather behind the
+  // ball and a bit to the side, so that its face and its whole body can be seen.
+  function besideBall(distance = MOUTH_REACH, facing = false) {
     const { at } = ball;
-    const reach = (c) => Math.abs(Math.hypot(c.x - at.x, c.z - at.z) - MOUTH_REACH);
+    const reach = (c) => Math.abs(Math.hypot(c.x - at.x, c.z - at.z) - distance);
     return pet.nav.cells.filter((c) => reach(c) < 0.16 && pet.nav.open([c, { x: at.x, z: at.z }]))
-      .sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0];
+      .map((c) => ({ c, cost: Math.hypot(c.x - pos.x, c.z - pos.z) * (facing ? 0.15 : 1) + (facing ? 2 * Math.abs(Math.abs(wrap(Math.atan2(at.x - c.x, at.z - c.z) - VIEWER)) - 0.75) : 0) }))
+      .sort((a, b) => a.cost - b.cost)[0]?.c;
   }
 
   // Takes the ball into its mouth. Returns whether it has it.
@@ -183,17 +251,21 @@ function manners(pet) {
     return false;
   }
 
-  // thrown: someone else threw it. Otherwise it starts the game itself.
-  function* fetch(thrown = false) {
-    if (!thrown) {
+  // thrown: someone else threw it. Otherwise it starts the game itself. asked: it has
+  // the ball in front of it and has bowed already.
+  function* fetch(thrown = false, asked = false) {
+    if (!thrown && !asked) {
       if (!(yield* grab(1.3))) return;
       yield* bring();
     }
     for (let round = 0; round < 3; round++) {
       if (!thrown) {
         // Asks for a throw, and helps itself if nobody does it.
-        yield* playBow();
-        yield* bark(2);
+        if (!asked) {
+          yield* playBow();
+          yield* bark(2);
+        }
+        asked = false;
         body.setPose("stand", { tailWave: 1.2 });
         body.lookAt(viewer());
         yield* body.hold(between(1.2, 2.2));
@@ -222,7 +294,7 @@ function manners(pet) {
     yield* faceViewer(0.3);
     body.setPose("low", { mouth: 0.45 });
     yield* body.hold(0.35);
-    ball.drop(pet.nav);
+    ball.drop(pet.nav, body.heading);
     body.setPose("stand", { mouth: 0.4, tongue: 1, tailWave: 1.2 });
     body.lookAt(viewer());
     yield* body.hold(1);
@@ -233,7 +305,7 @@ function manners(pet) {
     speak: () => bark(2),
     * idle() { yield* pick([givePaw, () => pant(5), tilt])(); },
     beforeSleep: dig,
-    afterStretch: shake,
+    getUp: shake,
     // It dreams: paws and tail twitch now and then.
     dream(t) {
       const running = Math.max(0, Math.sin(t * 0.55) - 0.55) * 2;
@@ -247,8 +319,8 @@ function manners(pet) {
     sitting: () => (Math.random() < 0.55 ? { mouth: 0.45, tongue: 1, tailWave: 0.8 } : { tailWave: 0.5 }),
     pleased: { mouth: 0.45, tongue: 1, tailWave: 1.3 },
     stalks: false,
-    // Dogs belong on soft things, and take no detours over tables.
-    climbs: (seat) => Boolean(seat.soft && !seat.via && seat.id !== "chair"),
+    // Dogs belong on soft things, take no detours over tables and leave the tree to cats.
+    climbs: (seat) => Boolean(seat.soft && !seat.via && seat.id !== "chair" && seat.item !== "cattree"),
     * onSeat() {},
     acts: {
       aquarium: { chance: 0.6, close: true, run: barkAt },
@@ -269,8 +341,12 @@ function manners(pet) {
         },
       },
       fetch: {
-        weight: () => (ball.shown ? 1.8 : 0),
+        weight: () => (ball.shown ? 0.9 : 0),
         run: () => fetch(),
+      },
+      askToPlay: {
+        weight: () => (ball.shown ? 1.1 : 0),
+        run: askToPlay,
       },
       sniffAround: {
         weight: () => 1,
@@ -295,11 +371,13 @@ function manners(pet) {
           yield* pant(between(4, 6));
         },
       },
-      shake: {
-        weight: () => 0.4,
+      scratch: {
+        weight: () => 0.8,
         * run() {
-          yield* faceViewer(0.8);
+          if (!pet.seat && !pet.nav.visible(pos)) yield* walkTo(pet.strollGoal());
+          yield* faceViewer(0.45);
           yield* shake();
+          yield* scratch();
           yield* sit(between(1, 3));
         },
       },

@@ -199,41 +199,6 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     }
   }
 
-  function* stretchOut() {
-    body.lookAt(null);
-    body.setPose("stand");
-    yield* body.hold(0.3);
-    body.setPose("stretch", { tailWave: 0.4 });
-    yield* body.hold(0.5);
-    yield* yawn();
-    yield* body.hold(0.3);
-    yield* manners.afterStretch();
-  }
-
-  function* scratch() {
-    body.lookAt(null);
-    body.setPose("sit");
-    yield* body.hold(0.5);
-    body.setPose("scratch");
-    yield* body.hold(0.4);
-    for (let t = 0, total = 1.7; t < total;) {
-      t += yield;
-      const env = envelope(t, total, 0.2);
-      const kick = Math.sin(t * 34);
-      extraPaws.backL = [kick * 0.02 * env, kick * 0.055 * env, kick * 0.03 * env];
-      extra.headRoll += Math.sin(t * 34 + 1) * 0.035 * env;
-    }
-    body.setPose("sit");
-    yield* body.hold(0.4);
-    // Shakes its head.
-    for (let t = 0; t < 0.6;) {
-      t += yield;
-      extra.headRoll += Math.sin(t * 30) * 0.22 * envelope(t, 0.6, 0.2);
-      extra.earOut += 0.6 * envelope(t, 0.6, 0.1);
-    }
-    yield* body.hold(0.5);
-  }
-
   function* sleep(seconds) {
     // Once around itself.
     const from = body.heading;
@@ -264,7 +229,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     yield* body.hold(0.9);
     body.setPose("loaf", { eyes: 0.6 });
     yield* body.hold(0.7);
-    yield* stretchOut();
+    yield* manners.getUp();
   }
 
   function* rollOver() {
@@ -341,14 +306,6 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
         yield* sit(between(2, 5));
       },
     },
-    scratch: {
-      weight: () => 0.4,
-      * run() {
-        yield* faceViewer(0.45);
-        yield* scratch();
-        yield* sit(between(1, 3));
-      },
-    },
     climb: {
       weight: () => (nav.seats.size ? 1.6 : 0),
       * run() {
@@ -409,14 +366,6 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
           if (!stalk && Math.abs(wrap(towards(sight) - body.heading)) > 1.2) break;
         }
         body.lookAt(null);
-      },
-    },
-    stretch: {
-      weight: () => 0.6,
-      * run() {
-        yield* faceViewer(0.9);
-        yield* stretchOut();
-        yield* sit(between(1.5, 3));
       },
     },
     roll: {
