@@ -1,5 +1,6 @@
 import { initForm, updateCreateFormMode } from "./app-form.js";
 import { initAddPanel } from "./app-add.js";
+import { initBin } from "./app-bin.js";
 import { deleteGroupWithConfirm, render, spawnBoostSparkle, spawnGoalSparkles, updateLiveClocks } from "./app-list.js";
 import { promptDifficultyRating } from "./app-edit.js";
 import { closeUndo, funToggleCelebration, showToast } from "./app-ui.js";
@@ -13,7 +14,7 @@ import { DAILY_GOALS, VERSION } from "./game-constants.js";
 import { rolloverCheckpoints } from "./game-progression.js";
 import { reachedGoalCount } from "./game-rewards.js";
 import { checkRecurringTasks } from "./game-schedule.js";
-import { createGroup, renameGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks } from "./game-tasks.js";
+import { createGroup, renameGroup, ensureBackupReminder, maybeAutoWeekReview, purgeBin, purgeOldCompletedTasks } from "./game-tasks.js";
 import { loadState, resetState, saveState, state, ui } from "./game-state.js";
 import { hydrateIcons } from "./game-icons.js";
 import { ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
@@ -29,6 +30,7 @@ if (saved) Object.assign(state, saved);
 rolloverCheckpoints();
 checkRecurringTasks();
 purgeOldCompletedTasks();
+purgeBin();
 ensureBackupReminder();
 
 const dailyGoal = DAILY_GOALS[reachedGoalCount(state.dailyCompleted)] ?? DAILY_GOALS[DAILY_GOALS.length - 1];
@@ -36,7 +38,7 @@ const dailyGoal = DAILY_GOALS[reachedGoalCount(state.dailyCompleted)] ?? DAILY_G
 ensureNotificationPermission().then((granted) => {
   if (granted) syncDailyReminder({ streak: state.firstTaskStreak, dailyCompleted: state.dailyCompleted, dailyGoal });
 });
-setInterval(() => { checkRecurringTasks(); purgeOldCompletedTasks(); ensureBackupReminder(); }, 15000);
+setInterval(() => { checkRecurringTasks(); purgeOldCompletedTasks(); purgeBin(); ensureBackupReminder(); }, 15000);
 setInterval(rolloverCheckpoints, 60000);
 setInterval(updateLiveClocks, 1000);
 setInterval(() => { if (state.boostUntil > Date.now()) spawnBoostSparkle(); }, 150);
@@ -109,6 +111,7 @@ initForm();
 initAddPanel();
 initOverlays();
 initInfoOverlay();
+initBin();
 if (maybeAutoWeekReview()) openWeekReview();
 initUiSheet();
 initActionsToggle();

@@ -181,6 +181,7 @@
         <label class="deadline-label" id="settings-autoclean-wrap"><span data-icon="trash"></span> Remove completed one-off tasks after 30 days
           <input type="checkbox" id="auto-clean-check" aria-label="Automatically remove completed non-repeating tasks after 30 days">
         </label>
+        <button type="button" class="deadline-label" id="bin-btn"><span data-icon="trash"></span> <span id="bin-count">Deleted tasks</span></button>
         <div class="settings-backup" id="settings-backup-wrap">
           <button id="export-btn" type="button"><span data-icon="floppy"></span> Export backup</button>
           <button id="import-btn" type="button"><span data-icon="folder"></span> Import backup</button>
@@ -188,6 +189,18 @@
         </div>
         <button id="reset-btn" type="button">Reset all data</button>
       </div>
+    </div>
+  </div>
+
+  <div id="bin-overlay" class="shop-overlay hidden">
+    <div class="shop-panel" role="dialog" aria-modal="true" aria-labelledby="bin-title">
+      <div class="shop-header">
+        <h2 id="bin-title"><span data-icon="trash"></span> Deleted tasks</h2>
+        <button id="bin-close" type="button" aria-label="Close deleted tasks"><span data-icon="x"></span></button>
+      </div>
+      <p id="bin-hint" class="bin-hint"></p>
+      <ul id="bin-list" class="bin-list"></ul>
+      <button id="bin-empty-btn" class="bin-empty-btn" type="button">Empty bin</button>
     </div>
   </div>
 

@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FUN_TASK_COINS, FUN_TASK_XP, GOAL_REWARD, HIGHLIGHT_COUNT, RATING_BONUS_RATE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
+import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FUN_TASK_COINS, FUN_TASK_XP, GOAL_REWARD, HIGHLIGHT_COUNT, RATING_BONUS_RATE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
 import { normalizeRule } from "./game-rules.js";
 import { applyFirstTaskBonus, maybeStartBoost } from "./game-progression.js";
 import { achievementProgressFromCompletion, announceAchievements, announceLevelUp, awardSubtask, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestones, grantXpAndCoins, reachedGoalCount, reachedWeeklyGoalCount, trackAchievement, trackDailyGoal, updateStreak } from "./game-rewards.js";
@@ -465,8 +465,11 @@ function deleteGroup(groupId, deleteMembers = false) {
   let restoreMembers;
   if (deleteMembers) {
     const { rest, restore } = withoutItems(state.tasks, new Set(members.map((t) => t.id)));
+    const takeFromBin = moveToBin(members);
     state.tasks = rest;
-    restoreMembers = () => { state.tasks = restore(state.tasks); };
+    restoreMembers = () => {
+      if (takeFromBin()) state.tasks = restore(state.tasks);
+    };
   } else {
     const links = members.map((t) => t.chainedAfter);
     for (const t of members) {
@@ -739,6 +742,58 @@ function uncompleteTask(task, cascadeSubtasks = true) {
   emitRender();
 }
 
+// Puts deleted tasks into the bin. Returns a
+// function that takes them out again for an undo; it does nothing and returns
+// false when they are no longer all in there.
+function moveToBin(tasks) {
+  const entries = tasks.map((task) => ({ task, deletedAt: Date.now() }));
+  state.bin.push(...entries);
+  return () => {
+    if (!entries.every((e) => state.bin.includes(e))) return false;
+    state.bin = state.bin.filter((e) => !entries.includes(e));
+    return true;
+  };
+}
+
+function leaveMissingGroup(task) {
+  if (task.groupId && !state.groups.some((g) => g.id === task.groupId)) task.groupId = null;
+}
+
+function takeOutOfBin(taskId) {
+  const entry = state.bin.find((e) => e.task.id === taskId);
+  if (entry) state.bin = state.bin.filter((e) => e !== entry);
+  return entry ? entry.task : null;
+}
+
+// Back into the list, and into its group if that still exists.
+function restoreFromBin(taskId) {
+  const task = takeOutOfBin(taskId);
+  if (!task) return null;
+  leaveMissingGroup(task);
+  state.tasks.push(task);
+  if (chainPredecessor(task) && chainWouldCycleIn(state.tasks, task, chainPredecessor(task))) task.chainedAfter = 0;
+  dropBrokenLinks();
+  saveState();
+  emitRender();
+  return task;
+}
+
+function deleteFromBin(taskId) {
+  if (takeOutOfBin(taskId)) saveState();
+}
+
+function emptyBin() {
+  state.bin = [];
+  saveState();
+}
+
+function purgeBin(now = Date.now()) {
+  const kept = state.bin.filter((e) => now - e.deletedAt < BIN_DAYS * 86400000);
+  if (kept.length === state.bin.length) return;
+  state.bin = kept;
+  saveState();
+}
+
 // Deletes a task and returns a function that undoes it.
 function deleteTask(id) {
   const deleted = state.tasks.find((t) => t.id === id);
@@ -746,13 +801,15 @@ function deleteTask(id) {
   const snoozedAt = state.backupReminderSnoozedAt;
   if (deleted.backupReminder) state.backupReminderSnoozedAt = Date.now();
   const { rest, restore } = withoutItems(state.tasks, new Set([id]));
+  const takeFromBin = moveToBin([deleted]);
   state.tasks = rest;
   saveState();
   emitRender();
   return undoOnce(() => {
+    if (!takeFromBin()) return;
     state.backupReminderSnoozedAt = snoozedAt;
     state.tasks = restore(state.tasks);
-    if (deleted.groupId && !state.groups.some((g) => g.id === deleted.groupId)) deleted.groupId = null;
+    leaveMissingGroup(deleted);
     dropBrokenLinks();
   });
 }
@@ -928,4 +985,4 @@ function editTask(id, updates) {
   emitRender();
 }
 
-export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, deleteGroup, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, removeTaskFromGroup, renameGroup, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightRatingBreakdown, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };
+export { EDIT_UPDATERS, addSubtask, addTask, awardRatingBonus, chainHead, createGroup, deleteFromBin, deleteGroup, emptyBin, purgeBin, restoreFromBin, ensureBackupReminder, maybeAutoWeekReview, purgeOldCompletedTasks, removeTaskFromGroup, renameGroup, setAutoRemoveCompletedDays, chainIn, chainPredecessor, chainPredecessorIn, chainSatisfiedIn, chainSatisfiesDependency, chainSubtask, chainTask, chainWouldCycleIn, clawBackReward, completeFunTask, completeTask, deleteSubtask, deleteTask, deriveDifficulty, moveTaskIntoGroup, editSubtask, editTask, enableTask, highlightRating, highlightRatingBreakdown, highlightTasks, sortHighlights, maybeSuggestDifficultyReduction, setDayStartHour, setRoomEnabled, setUiSheetHeightVh, startTask, subtaskChainSatisfies, subtaskPredecessor, subtasksLockedByChain, toggleSubtask, unchainIn, unchainSubtask, unchainTask, uncompleteFunTask, uncompleteTask, weekCompletions };

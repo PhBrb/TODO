@@ -728,6 +728,7 @@ var GameBundle = (() => {
     ACHIEVEMENTS: () => ACHIEVEMENTS,
     BACKUP_REMINDER_MS: () => BACKUP_REMINDER_MS,
     BACKUP_TASK_TITLE: () => BACKUP_TASK_TITLE,
+    BIN_DAYS: () => BIN_DAYS,
     BONUS_TASK_COINS: () => BONUS_TASK_COINS,
     BONUS_TASK_GEMS: () => BONUS_TASK_GEMS,
     BONUS_TASK_RATE: () => BONUS_TASK_RATE,
@@ -826,6 +827,7 @@ var GameBundle = (() => {
     defaultAchievementStats: () => defaultAchievementStats,
     defaultPlaceItem: () => defaultPlaceItem,
     defaultState: () => defaultState,
+    deleteFromBin: () => deleteFromBin,
     deleteGroup: () => deleteGroup,
     deleteSubtask: () => deleteSubtask,
     deleteTask: () => deleteTask,
@@ -836,6 +838,7 @@ var GameBundle = (() => {
     emitPromptDifficultyRating: () => emitPromptDifficultyRating,
     emitRender: () => emitRender,
     emitToast: () => emitToast,
+    emptyBin: () => emptyBin,
     enableTask: () => enableTask,
     enabledAtMs: () => enabledAtMs,
     ensureBackupReminder: () => ensureBackupReminder,
@@ -887,6 +890,7 @@ var GameBundle = (() => {
     plantGrowth: () => plantGrowth,
     prevRepeatKey: () => prevRepeatKey,
     purchaseItem: () => purchaseItem,
+    purgeBin: () => purgeBin,
     purgeOldCompletedTasks: () => purgeOldCompletedTasks,
     randomMultiplier: () => randomMultiplier,
     reachedGoalCount: () => reachedGoalCount,
@@ -895,6 +899,7 @@ var GameBundle = (() => {
     renameGroup: () => renameGroup,
     repeatKey: () => repeatKey,
     resetState: () => resetState,
+    restoreFromBin: () => restoreFromBin,
     rolloverCheckpoints: () => rolloverCheckpoints,
     saveState: () => saveState,
     setAutoRemoveCompletedDays: () => setAutoRemoveCompletedDays,
@@ -936,6 +941,7 @@ var GameBundle = (() => {
     ACHIEVEMENTS: () => ACHIEVEMENTS,
     BACKUP_REMINDER_MS: () => BACKUP_REMINDER_MS,
     BACKUP_TASK_TITLE: () => BACKUP_TASK_TITLE,
+    BIN_DAYS: () => BIN_DAYS,
     BONUS_TASK_COINS: () => BONUS_TASK_COINS,
     BONUS_TASK_GEMS: () => BONUS_TASK_GEMS,
     BONUS_TASK_RATE: () => BONUS_TASK_RATE,
@@ -1121,7 +1127,7 @@ var GameBundle = (() => {
   };
 
   // docs/game-constants.js
-  var VERSION = "0.104.0";
+  var VERSION = "0.106.0";
   var STORAGE_KEY = "todo-mwe-state";
   var IMPORTANCE_COLORS = [
     "#b5b3c3",
@@ -1142,6 +1148,7 @@ var GameBundle = (() => {
   }
   var REMINDER_HOUR = 20;
   var BACKUP_REMINDER_MS = 30 * 864e5;
+  var BIN_DAYS = 30;
   var BACKUP_TASK_TITLE = "create a backup";
   var SCHEMA_VERSION = 5;
   var TIME_BONUS_COINS = { too_easy: 0, easy: 5, medium: 10, hard: 20 };
@@ -1581,6 +1588,8 @@ var GameBundle = (() => {
       dailyCompleted: 0,
       tasks: [],
       groups: [],
+      bin: [],
+      // { task, deletedAt }: tasks the user deleted, newest last
       nextId: 1,
       firstTaskStreak: 0,
       lastFirstTaskDayKey: null,
@@ -1757,13 +1766,15 @@ var GameBundle = (() => {
     for (const t of tasks) {
       if (t.groupId !== null && !seenGroupIds.has(t.groupId)) t.groupId = null;
     }
-    const allIds = [...tasks.map((t) => t.id), ...groups.map((g) => g.id)];
+    const bin = (Array.isArray(raw.bin) ? raw.bin : []).filter((e) => isRecord(e) && isRecord(e.task)).map((e, i) => ({ task: migrateTask(e.task, i), deletedAt: num(e.deletedAt, Date.now()) }));
+    const allIds = [...tasks.map((t) => t.id), ...bin.map((e) => e.task.id), ...groups.map((g) => g.id)];
     return {
       coins: num(raw.coins, 0),
       gems: num(raw.gems, 0),
       dailyCompleted: num(raw.dailyCompleted, 0),
       tasks,
       groups,
+      bin,
       nextId: num(raw.nextId, allIds.length ? Math.max(...allIds) + 1 : 1),
       firstTaskStreak: num(raw.firstTaskStreak, 0),
       lastFirstTaskDayKey: str(raw.lastFirstTaskDayKey, null),
@@ -2497,12 +2508,14 @@ var GameBundle = (() => {
     completeFunTask: () => completeFunTask,
     completeTask: () => completeTask,
     createGroup: () => createGroup,
+    deleteFromBin: () => deleteFromBin,
     deleteGroup: () => deleteGroup,
     deleteSubtask: () => deleteSubtask,
     deleteTask: () => deleteTask,
     deriveDifficulty: () => deriveDifficulty,
     editSubtask: () => editSubtask,
     editTask: () => editTask,
+    emptyBin: () => emptyBin,
     enableTask: () => enableTask,
     ensureBackupReminder: () => ensureBackupReminder,
     highlightRating: () => highlightRating,
@@ -2511,9 +2524,11 @@ var GameBundle = (() => {
     maybeAutoWeekReview: () => maybeAutoWeekReview,
     maybeSuggestDifficultyReduction: () => maybeSuggestDifficultyReduction,
     moveTaskIntoGroup: () => moveTaskIntoGroup,
+    purgeBin: () => purgeBin,
     purgeOldCompletedTasks: () => purgeOldCompletedTasks,
     removeTaskFromGroup: () => removeTaskFromGroup,
     renameGroup: () => renameGroup,
+    restoreFromBin: () => restoreFromBin,
     setAutoRemoveCompletedDays: () => setAutoRemoveCompletedDays,
     setDayStartHour: () => setDayStartHour,
     setRoomEnabled: () => setRoomEnabled,
@@ -2964,9 +2979,10 @@ var GameBundle = (() => {
     let restoreMembers;
     if (deleteMembers) {
       const { rest, restore } = withoutItems(state.tasks, new Set(members.map((t) => t.id)));
+      const takeFromBin = moveToBin(members);
       state.tasks = rest;
       restoreMembers = () => {
-        state.tasks = restore(state.tasks);
+        if (takeFromBin()) state.tasks = restore(state.tasks);
       };
     } else {
       const links = members.map((t) => t.chainedAfter);
@@ -3209,19 +3225,62 @@ var GameBundle = (() => {
     saveState();
     emitRender();
   }
+  function moveToBin(tasks) {
+    const entries = tasks.map((task) => ({ task, deletedAt: Date.now() }));
+    state.bin.push(...entries);
+    return () => {
+      if (!entries.every((e) => state.bin.includes(e))) return false;
+      state.bin = state.bin.filter((e) => !entries.includes(e));
+      return true;
+    };
+  }
+  function leaveMissingGroup(task) {
+    if (task.groupId && !state.groups.some((g) => g.id === task.groupId)) task.groupId = null;
+  }
+  function takeOutOfBin(taskId) {
+    const entry = state.bin.find((e) => e.task.id === taskId);
+    if (entry) state.bin = state.bin.filter((e) => e !== entry);
+    return entry ? entry.task : null;
+  }
+  function restoreFromBin(taskId) {
+    const task = takeOutOfBin(taskId);
+    if (!task) return null;
+    leaveMissingGroup(task);
+    state.tasks.push(task);
+    if (chainPredecessor(task) && chainWouldCycleIn(state.tasks, task, chainPredecessor(task))) task.chainedAfter = 0;
+    dropBrokenLinks();
+    saveState();
+    emitRender();
+    return task;
+  }
+  function deleteFromBin(taskId) {
+    if (takeOutOfBin(taskId)) saveState();
+  }
+  function emptyBin() {
+    state.bin = [];
+    saveState();
+  }
+  function purgeBin(now = Date.now()) {
+    const kept = state.bin.filter((e) => now - e.deletedAt < BIN_DAYS * 864e5);
+    if (kept.length === state.bin.length) return;
+    state.bin = kept;
+    saveState();
+  }
   function deleteTask(id) {
     const deleted = state.tasks.find((t) => t.id === id);
     if (!deleted) return null;
     const snoozedAt = state.backupReminderSnoozedAt;
     if (deleted.backupReminder) state.backupReminderSnoozedAt = Date.now();
     const { rest, restore } = withoutItems(state.tasks, /* @__PURE__ */ new Set([id]));
+    const takeFromBin = moveToBin([deleted]);
     state.tasks = rest;
     saveState();
     emitRender();
     return undoOnce(() => {
+      if (!takeFromBin()) return;
       state.backupReminderSnoozedAt = snoozedAt;
       state.tasks = restore(state.tasks);
-      if (deleted.groupId && !state.groups.some((g) => g.id === deleted.groupId)) deleted.groupId = null;
+      leaveMissingGroup(deleted);
       dropBrokenLinks();
     });
   }

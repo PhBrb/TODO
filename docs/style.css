@@ -1229,6 +1229,7 @@ body:has(#task-list.editing) #add-task-btn { display: none; }
 
 #shop-close,
 #add-close,
+#bin-close,
 #info-close {
   border: none;
   background: none;
@@ -1305,6 +1306,59 @@ body:has(#task-list.editing) #add-task-btn { display: none; }
   padding-top: 12px;
   display: flex;
   flex-direction: column;
+}
+
+.bin-hint { margin: 8px 0 12px; font-size: 0.8rem; color: var(--muted); }
+
+.bin-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bin-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px 8px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.bin-text { flex: 1; min-width: 0; }
+.bin-task-title { font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
+.bin-age { font-size: 0.75rem; color: var(--muted); }
+
+.bin-row button { flex: none; min-width: 40px; height: 40px; }
+
+.bin-restore {
+  border: none;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #ece8ff;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bin-empty-btn {
+  flex: none;
+  margin-top: 12px;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #ffe3e3;
+  color: #c0392b;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .info-section h3 {
