@@ -15,7 +15,8 @@ export const envelope = (t, total, edge = 0.35) => clamp(Math.min(t, total - t) 
 // focus(id, target): where the moving part of an item is right now.
 // species: see room-cat.js. touch(id, what): the pet does something to an item. sag(id): how far its seat gives way.
 // vehicle(): the robot vacuum that it can ride, see room-vacuum.js, or null.
-export function createPetMind({ species, body, effects, focus, viewer, touch, sag, vehicle, ball }) {
+// prey(): the butterfly that comes over from the ivy, see room-ivy.js, or null. head: the bone.
+export function createPetMind({ species, body, effects, focus, viewer, touch, sag, vehicle, prey, head, ball }) {
   let nav = null;
   let seat = null; // the furniture it is on, or null on the floor
   let current = null;
@@ -567,7 +568,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
 
   // What the species can build its own behaviour from.
   const manners = species.manners({
-    body, effects, extra, extraPaws, pos, focus, viewer, touch, ball,
+    body, effects, extra, extraPaws, pos, focus, viewer, touch, prey, head, ball,
     get nav() { return nav; },
     get seat() { return seat; },
     towards, point, floor, walkTo, climbUp, faceViewer, lookAround, sit, loaf, yawn, sniff, slowBlink, rollOver, strollGoal, rugSpot, seen,
@@ -580,6 +581,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
       ball.drop(nav);
       ball.wanted = false;
     }
+    prey()?.leave();
     current = behaviour;
     current.next();
   }
@@ -661,7 +663,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     // Somebody tapped an item that it may like. Returns whether it comes.
     invite(id) {
       const name = id === "vacuum" ? "ride" : manners.toys[id];
-      if (!name || !nav || asleep || restless || body.airborne || seat?.rides || last === name || !nav.seats.has(id)) return false;
+      if (!name || !nav || asleep || restless || body.airborne || seat?.rides || last === name || !(id === "ivy" ? prey() : nav.seats.has(id))) return false;
       invited = name;
       return true;
     },

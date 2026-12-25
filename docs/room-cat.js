@@ -12,6 +12,8 @@ const CAT_POSES = {
   stretch: { lift: 0.06, ahead: -0.1, pitch: -0.52, arch: -0.35, stretch: 0.1, headUp: 0.02, headAhead: 0.05, headPitch: -0.3, tail: 1.35, tailCurl: 0.7, eyes: 0 },
 };
 
+const NOSE = new THREE.Vector3(0, 0.1, 0.36); // from the head bone
+
 const CAT_PAWS = {
   ...PAWS,
   stretch: {
@@ -22,7 +24,7 @@ const CAT_PAWS = {
 
 // What the cat does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
-  const { body, extra, extraPaws, pos, focus, viewer, touch, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink, yawn } = pet;
+  const { body, extra, extraPaws, pos, focus, viewer, touch, prey, head, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink, yawn } = pet;
 
   function* meow() {
     for (let t = 0; t < 0.65;) {
@@ -198,6 +200,64 @@ function manners(pet) {
     body.lookAt(null);
   }
 
+  // Jumps at the butterfly, both front paws first. It gets away just in time.
+  function* snatch(fly, land, arc, escape) {
+    body.lookAt(fly.at);
+    const leap = body.jump(land, floor, { arc });
+    let air = 0;
+    let fled = false;
+    for (let step = leap.next(); !step.done;) {
+      const dt = yield;
+      step = leap.next(dt);
+      if (!body.airborne) continue;
+      air += dt;
+      body.lookAt(fly.at);
+      const reach = Math.sin(Math.PI * clamp((air - 0.08) / 0.5, 0, 1));
+      extraPaws.frontL = [-0.03 * reach, 0.24 * reach, 0.08 * reach];
+      extraPaws.frontR = [0.03 * reach, 0.24 * reach, 0.08 * reach];
+      if (!fled && air > 0.2) {
+        fled = true;
+        fly.visit(escape, 3.4);
+      }
+    }
+  }
+
+  // The butterfly sits down on its nose, until it has to sneeze.
+  function* noseLanding(fly) {
+    yield* faceViewer(0.3);
+    body.setPose("sit", { tailWave: 0.2 });
+    body.lookAt(fly.at);
+    const front = (far, up) => point(pos.x + Math.sin(body.heading) * far, pos.y + up, pos.z + Math.cos(body.heading) * far);
+    fly.visit(front(0.95, 1.35), 1.5);
+    yield* body.hold(1.6);
+    body.lookAt(null);
+    body.setPose("sit", { headPitch: 0.05, eyes: 1.1, tailWave: 0 });
+    yield* body.hold(0.4);
+    fly.land(head, NOSE);
+    yield* body.hold(3.2);
+    // Aah...
+    for (let t = 0; t < 0.9;) {
+      t += yield;
+      const more = clamp(t / 0.9, 0, 1) ** 2;
+      extra.headPitch -= more * 0.3;
+      extra.mouth += more * 0.4;
+      extra.eyes -= more * 0.8;
+    }
+    // ...choo!
+    fly.leave();
+    for (let t = 0; t < 0.5;) {
+      t += yield;
+      const jolt = Math.exp(-t * 7);
+      extra.headPitch += jolt * 0.45;
+      extra.headAhead += jolt * 0.05;
+      extra.eyes -= jolt * 1.1;
+      extra.earBack += jolt * 0.8;
+    }
+    body.lookAt(fly.at);
+    body.setPose("sit", { tailWave: 0.5 });
+    yield* body.hold(2);
+  }
+
   return {
     speak: meow,
     idle: groom,
@@ -214,7 +274,7 @@ function manners(pet) {
     // What it does when it watches something.
     acts: { aquarium: { chance: 0.7, close: true, run: tapGlass } },
     // What it does when somebody taps these.
-    toys: { cattree: "swat", dogbed: "cuddle" },
+    toys: { cattree: "swat", dogbed: "cuddle", ivy: "butterfly" },
     plans: {
       stretch: {
         weight: () => 0.6,
@@ -286,6 +346,74 @@ function manners(pet) {
             extraPaws.frontR = [0.02, Math.max(0, Math.sin(t * 9)) * 0.1, 0.06];
           }
           yield* sit(between(2, 4));
+        },
+      },
+      butterfly: {
+        weight: () => (prey() ? 1.5 : 0),
+        * run() {
+          const fly = prey();
+          if (!fly) return;
+          // Straight across the open floor, with room for a run and a leap.
+          const next = (from) => pet.nav.stage.filter((c) => {
+            const d = Math.hypot(c.x - from.x, c.z - from.z);
+            return d > 1.3 && d < 3 && pet.nav.path(from, c)?.length === 1;
+          });
+          const above = ({ x, z }, up) => point(x, floor(x, z) + up, z);
+          const starts = pet.nav.stage.filter((c) => next(c).length);
+          if (!starts.length) return;
+          if (!(yield* walkTo(pick(starts)))) return;
+          let ahead = next(pos);
+          if (!ahead.length || prey() !== fly) return;
+          let spot = pick(ahead);
+          // It comes over from the plant, above everything that stands in between.
+          body.lookAt(fly.at);
+          fly.visit(above(spot, 3.2), 2.4);
+          yield* body.turnTo(towards(spot));
+          body.setPose("sit", { tailWave: 0.7 });
+          for (let t = 0; t < 6 && Math.hypot(fly.at.x - spot.x, fly.at.z - spot.z) > 0.4;) t += yield;
+          fly.visit(above(spot, 1.15));
+          yield* body.hold(1.5);
+          for (let round = 0, rounds = 2 + Math.floor(Math.random() * 3); round < rounds; round++) {
+            // After it, and close enough for a leap.
+            body.lookAt(fly.at);
+            const far = Math.hypot(spot.x - pos.x, spot.z - pos.z);
+            const run = far - between(0.95, 1.15);
+            if (run > 0.2) {
+              const k = run / far;
+              const there = yield* walkTo({ x: pos.x + (spot.x - pos.x) * k, z: pos.z + (spot.z - pos.z) * k }, { speed: 1.7, look: false });
+              if (!there) return;
+            }
+            if (prey() !== fly) return;
+            const land = above(spot, 0);
+            const arc = pet.nav.leap(pos, land, 0.35);
+            ahead = next(spot);
+            const goal = ahead.length ? pick(ahead) : spot;
+            if (arc === null) {
+              // No room to jump here, so it only watches.
+              body.setPose("crouch", { tailWave: 1 });
+              yield* body.hold(1.2);
+              break;
+            }
+            yield* snatch(fly, land, arc, above(goal, 2));
+            body.lookAt(fly.at);
+            body.setPose("stand", { tailWave: 0.8 });
+            yield* body.turnTo(towards(fly.at), 5);
+            yield* body.hold(between(0.3, 0.9));
+            if (!ahead.length) break;
+            spot = goal;
+            fly.visit(above(spot, 1.15));
+          }
+          if (Math.random() < 0.55) {
+            yield* noseLanding(fly);
+            return;
+          }
+          // Gone. It looks after it for a while.
+          fly.leave();
+          body.lookAt(fly.at);
+          body.setPose("sit", { tailWave: 0.8 });
+          yield* body.hold(2.5);
+          yield* meow();
+          yield* sit(between(1, 2.5));
         },
       },
       greet: {

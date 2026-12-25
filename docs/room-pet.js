@@ -132,8 +132,8 @@ const SHADOW_SHAPES = [
 ];
 
 // viewer(): position of the camera. focusOf(id): moving part of an item, or null.
-// shapeOf(id): points on the surface of an item. touch, sag and vehicle: see room-pet-mind.js.
-export function createPet({ kind, parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, vehicle, reducedMotion }) {
+// shapeOf(id): points on the surface of an item. touch, sag, vehicle and prey: see room-pet-mind.js.
+export function createPet({ kind, parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, vehicle, prey, reducedMotion }) {
   const furMaterial = lighting.createMaterial({ companion: true, fur: true });
   const species = SPECIES[kind];
   const rig = createPetRig(species.model, material, furMaterial);
@@ -143,7 +143,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
   const ball = species.playsBall ? createBall(group, material, rig.bones.head) : null;
   const effects = createEffects(parent, rig.bones.head);
   const mind = createPetMind({
-    species, ball, body, effects, viewer, touch, sag, vehicle,
+    species, ball, body, effects, viewer, touch, sag, vehicle, prey, head: rig.bones.head,
     focus(id, target) {
       const part = focusOf(id);
       if (part) part.getWorldPosition(target);

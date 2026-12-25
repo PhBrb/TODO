@@ -244,6 +244,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       sag: (item) => (items.get(item)?.squash?.by || 0) * SEAT_HEIGHT,
       shapeOf,
       vehicle: () => items.get("vacuum")?.animate?.vehicle ?? null,
+      prey: () => (layout.ivy && items.get("ivy")?.animate?.prey) || null,
       focusOf: (item) => items.get(item)?.animate?.focus ?? null,
     });
     return { group, body: group, material, animate: null, wind: material.userData.wind, onWall: false, pet: true };
