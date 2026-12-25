@@ -54,4 +54,4 @@ The GitHub Pages site is also installable as a PWA: open it in Chrome on Android
 
 ## Credits
 
-- Models for the asset viewer in `docs/models/sooahs/` (and the shared day-bake atlases in `docs/models/textures/`) were extracted from [sooahs-room-folio](https://github.com/andrewwoan/sooahs-room-folio) (MIT License).
+- Free models kept as candidates for new room items, shown in the asset viewer (`docs/asset-viewer.html`); the app itself does not use them yet: `docs/models/sooahs/` was extracted from [sooahs-room-folio](https://github.com/andrewwoan/sooahs-room-folio) (MIT License), `docs/models/kenney/` is from [Kenney](https://www.kenney.nl) (CC0).
