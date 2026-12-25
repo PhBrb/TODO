@@ -122,6 +122,16 @@ export const ITEMS = {
   fireflyjar: { kind: "small", size: [0.75, 0.75], spots: [{ x: 6.3, z: 14.7, r: 0, min: 16 }, { on: "nightstand", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }, { x: 5, z: 7, r: 0 }] },
   shipbottle: { kind: "small", size: [1.4, 0.55], spots: [{ on: "recordplayer", x: 0.7, z: 0, r: 0 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }, { x: 6, z: 8, r: 0 }] },
 
+  sofa: {
+    kind: "floor", size: [4.4, 2.1], spots: [{ x: 5, z: 6, r: 0 }],
+    surface: { y: 1.16, size: [2.9, 0.8], center: [0, 0.3] },
+  },
+  pinball: { kind: "floor", size: [1.7, 2.8], spots: [{ x: 5, z: 6, r: 0 }] },
+  clawmachine: { kind: "floor", size: [1.8, 1.9], spots: [{ x: 5, z: 6, r: 0 }] },
+  christmastree: { kind: "floor", size: [2.3, 2.3], spots: [{ x: 5, z: 6, r: 0 }] },
+  cardboardbox: { kind: "small", size: [1.9, 1.7], spots: [{ x: 5, z: 6, r: 0 }] },
+  trophy: { kind: "small", size: [0.85, 0.85], spots: [{ on: "dresser", x: 0, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
+
   cuckooclock: { kind: "wall", size: [1.5, 2.3], spots: [{ wall: "z", u: 7.2, v: 4.2 }, { wall: "z", u: 6.6, v: 4.2 }] },
   ivy: { kind: "wall", size: [1.9, 3.85], spots: [{ wall: "x", u: 14.7, v: 2.25, min: 16 }, { wall: "x", u: 12.8, v: 2.25, min: 14 }, { wall: "x", u: 10, v: 2.25 }] },
   birdfeeder: { kind: "sill", size: [1.5, 1.3], spots: [] },
