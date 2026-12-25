@@ -130,9 +130,10 @@ export function createSpace(things, size) {
     hits,
     fits,
     // The extra height with which the pet gets from one point to another without
-    // touching anything, or null.
-    leap(from, to) {
-      for (const lift of LIFTS) {
+    // touching anything, or null. least: jumps at least that much higher than needed.
+    leap(from, to, least = 0) {
+      for (const extra of LIFTS) {
+        const lift = least + extra;
         const arc = jumpArc(from, to, lift);
         const steps = Math.ceil((arc.flat + arc.height * 2) / 0.12);
         let free = true;

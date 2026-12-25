@@ -115,9 +115,21 @@ function manners(pet) {
       t += yield;
       // A small hop before it goes down.
       extra.lift += 0.07 * Math.sin(Math.PI * clamp(t / 0.2, 0, 1));
-      const env = envelope(t - 0.35, seconds - 0.35);
-      extra.slide += Math.sin(t * 11) * 0.03 * env;
-      extra.twist += Math.sin(t * 11) * 0.05 * env;
+      wag(t - 0.35, seconds - 0.35);
+    }
+  }
+
+  // Its bottom wags along with the tail.
+  function wag(t, seconds) {
+    const env = envelope(t, seconds);
+    extra.slide += Math.sin(t * 11) * 0.03 * env;
+    extra.twist += Math.sin(t * 11) * 0.05 * env;
+  }
+
+  function* wiggle(seconds) {
+    for (let t = 0; t < seconds;) {
+      t += yield;
+      wag(t, seconds);
     }
   }
 
@@ -161,14 +173,22 @@ function manners(pet) {
     yield* body.hold(0.7);
     // Down, with a look at whoever could throw it.
     body.lookAt(viewer());
-    yield* playBow(1.3);
+    yield* playBow(2.2);
     yield* bark(2);
     // Up, a glance at the ball, and down again.
     body.setPose("stand", { tailWave: 1.4 }, 1.6);
     body.lookAt(ball.at);
     yield* body.hold(0.4);
+    // Stays down and looks back and forth between the two: come on, throw it!
     body.lookAt(viewer());
     yield* playBow(2);
+    for (let i = 0; i < 2; i++) {
+      body.lookAt(ball.at);
+      yield* body.hold(0.7);
+      body.lookAt(viewer());
+      yield* wiggle(1.3);
+      if (i === 0) yield* bark(1);
+    }
     yield* fetch(false, true);
   }
 

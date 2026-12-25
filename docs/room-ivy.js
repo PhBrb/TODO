@@ -13,6 +13,9 @@ const BLOOM = 0.74; // from here on it flowers
 const CATCH_UP = 0.14; // of its growth is shown again when the room opens
 const CATCH_UP_SECONDS = 7;
 const SHADOW_SECONDS = 0.4;
+const PATIENCE = 12; // seconds that a butterfly stays away without being asked to
+const STRAY = 1; // the blue one, which stands out against the fur
+const STRAY_SIZE = 1.35; // so that it can be made out in the middle of the room
 
 // Returns { geometry, origin, birth, ripe }: for every point where it sprouts from, at
 // which growth, and at which one it has its full size.
@@ -107,12 +110,109 @@ function butterfly(parent, material, color) {
   return { group, wings };
 }
 
+// Lets a butterfly leave the plant and fly through the room, as far as the pet wants.
+// It comes back when it is told to, or when nobody has asked for it for a while.
+function createStray(body, { group, wings }) {
+  const at = new THREE.Vector3(); // in the room
+  const speed = new THREE.Vector3();
+  const gap = new THREE.Vector3(); // to what it holds on to, closes by itself
+  const home = new THREE.Vector3();
+  const goal = new THREE.Vector3();
+  const way = new THREE.Vector3();
+  const turned = new THREE.Quaternion();
+  const facing = new THREE.Euler(0, 0, 0, "YXZ");
+  let state = "home"; // home, visiting, perched, leaving, settling
+  let fastest = 0;
+  let perch = null; // { object, offset }
+  let patience = 0;
+  let size = 1;
+
+  function set(next) {
+    if (state === "home") speed.set(0, 0, 0);
+    state = next;
+    patience = PATIENCE;
+  }
+
+  return {
+    at,
+    // Flies to a point of the room and flutters there.
+    visit(point, pace = 1.8) {
+      set("visiting");
+      goal.copy(point);
+      fastest = pace;
+    },
+    // Sits down on a part of the pet. offset: in the axes of that part.
+    land(object, offset) {
+      set("perched");
+      perch = { object, offset };
+      gap.copy(at).sub(object.localToWorld(way.copy(offset)));
+    },
+    leave() {
+      if (state === "home" || state === "settling") return;
+      set("leaving");
+      fastest = 2.2;
+    },
+    // The plant has just put it where it would be if it had stayed.
+    update(dt, time) {
+      if (state === "home") {
+        group.getWorldPosition(at);
+        return;
+      }
+      patience -= dt;
+      if (patience < 0) this.leave();
+      home.copy(group.position);
+      body.localToWorld(home);
+      size += ((state === "settling" ? 1 : STRAY_SIZE) - size) * (1 - Math.exp(-3 * dt));
+      const sits = state === "perched";
+      if (sits || state === "settling") {
+        gap.multiplyScalar(Math.exp((sits ? -5 : -2.5) * dt));
+        if (sits) perch.object.localToWorld(at.copy(perch.offset));
+        else at.copy(home);
+        at.add(gap);
+        speed.set(0, 0, 0);
+        if (!sits && gap.length() < 0.01) {
+          state = "home";
+          group.scale.setScalar(size = 1);
+          return;
+        }
+      } else {
+        way.copy(state === "leaving" ? home : goal).sub(at);
+        // Above the furniture on its way back.
+        if (state === "leaving" && Math.hypot(way.x, way.z) > 0.9) way.y = Math.max(home.y, 3) - at.y;
+        else if (state === "leaving" && way.length() < 0.5) {
+          state = "settling";
+          gap.copy(at).sub(home);
+        }
+        const far = way.length();
+        way.multiplyScalar(Math.min(fastest, far * 4) / Math.max(far, 0.001));
+        speed.lerp(way, 1 - Math.exp(-7 * dt));
+        at.addScaledVector(speed, dt);
+        // Never in a straight line.
+        at.y += Math.sin(time * 8.5) * 0.4 * dt;
+        at.x += Math.sin(time * 5.3) * 0.3 * dt;
+        at.z += Math.cos(time * 4.1) * 0.3 * dt;
+      }
+      if (sits) {
+        perch.object.getWorldDirection(way);
+        facing.set(0.6, Math.atan2(way.x, way.z), 0);
+      } else if (Math.hypot(speed.x, speed.z) > 0.15) facing.set(-0.35, Math.atan2(speed.x, speed.z), 0);
+      group.position.copy(at);
+      body.worldToLocal(group.position);
+      body.getWorldQuaternion(turned).invert();
+      group.quaternion.setFromEuler(facing).premultiply(turned);
+      group.scale.setScalar(size);
+      if (sits && gap.length() < 0.08) wings.forEach((wing, k) => { wing.rotation.z = (k ? 1 : -1) * (0.75 + 0.5 * Math.sin(time * 3.2)); });
+    },
+  };
+}
+
 export function ivy({ body, material, world }) {
   const { geometry, origin, birth, ripe } = plant();
   const full = geometry.attributes.position.array.slice();
   geometry.computeBoundingSphere();
   const mesh = world.addSolid(body, geometry, material);
   const butterflies = [0xf2a65a, 0x8fa8ff, 0xf7b9c4].map((color) => butterfly(body, material, color));
+  const stray = createStray(body, butterflies[STRAY]);
   const lap = stopwatch();
   let shown = null;
   let from = 0;
@@ -164,8 +264,11 @@ export function ivy({ body, material, world }) {
       group.position.set(x, y, 0.62 + 0.24 * Math.sin(t * 1.7) + excited * 0.35);
       const flap = 0.25 + 0.85 * Math.abs(Math.sin(time * (8 + i) + i));
       wings.forEach((wing, k) => { wing.rotation.z = (k ? 1 : -1) * flap; });
+      if (i === STRAY) stray.update(dt, time);
     });
   };
   update.tap = () => { excited = 1; };
+  // What a cat may hunt: a butterfly, once the plant is in bloom.
+  Object.defineProperty(update, "prey", { get: () => (butterflies[STRAY].group.visible ? stray : null) });
   return update;
 }
