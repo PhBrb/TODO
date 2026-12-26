@@ -24,6 +24,8 @@ const SEATS = {
   cushions: { y: 1.13, at: [0, 0], soft: true },
   chair: { y: 1.36, back: true, at: [0.02, 0.06], soft: true },
   laptop: { y: 0.085, at: [0, 0.12] },
+  sofa: { y: 1.16, back: true, soft: true },
+  cardboardbox: { y: 0.6, at: [0.12, 0.08], soft: true },
   dogbed: { y: 0.3, at: [0, -0.08], soft: true },
   cattree: { y: 1.14, at: [0.5, 0] },
   cattreetop: { item: "cattree", y: 2.34, at: [-0.42, -0.14], soft: true },
@@ -36,6 +38,7 @@ const ROUND = {
   beanbag: 1.08, pouf: 0.9, floorlamp: 0.5, coatrack: 0.55, fan: 0.48, plant: 0.62, lantern: 0.38, mushroomlamp: 0.42,
   toytrain: 1.12, cushions: 0.82, fern: 0.35, cactus: 0.25, teddy: 0.45, bunny: 0.6, chair: 0.8, boba: 0.35, flowervase: 0.25,
   fountain: 0.95, telescope: 0.7, snowglobe: 0.5, fireflyjar: 0.38,
+  christmastree: 1, trophy: 0.36, flowerbasket: 0.44, fruitbasket: 0.46, pumpkin: 0.52, donuts: 0.46, pancakes: 0.46, ramen: 0.48, snowman: 0.55,
 };
 
 // Things worth watching, and from how far. wall: they hang there.
@@ -49,6 +52,9 @@ export const SIGHTS = {
   fountain: { near: 1.35, far: 2, y: 0.9, allSides: true },
   popcorn: { near: 1.3, far: 2.2, y: 1.7 },
   recordplayer: { near: 1.3, far: 2.1, y: 1.1 },
+  clawmachine: { near: 1.5, far: 2.5, y: 2 },
+  pinball: { near: 1.9, far: 2.8, y: 1.6 },
+  christmastree: { near: 1.5, far: 2.4, y: 1.6, allSides: true },
   birdfeeder: { near: 2.3, far: 4, y: 0.4, wall: true },
 };
 
@@ -57,6 +63,7 @@ const HEIGHT = {
   bookcase: 4.2, readingtent: 3.3, arcade: 3.3, fireplace: 2.8, armchair: 2.3, chair: 2.4, plant: 2.2, dresser: 2.5, retrotv: 2.1, desk: 2,
   bed: 1.5, coatrack: 3.2, floorlamp: 0, fan: 0, hamster: 0.6, toytrain: 0.2, slippers: 0.3,
   vacuum: 0.4, dogbed: 0.5, cattree: 2.5, popcorn: 2.9, telescope: 2.2, recordplayer: 1.3,
+  sofa: 2.2, clawmachine: 3.7, pinball: 2.4, basketball: 2.4, christmastree: 4, snowman: 1.7, nutcracker: 1.9, skateboard: 0.3,
 };
 const OTHER_HEIGHT = 1.2;
 const TOPPED = 0.8; // added by the things that stand on it

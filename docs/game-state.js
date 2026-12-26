@@ -41,6 +41,7 @@ function defaultState() {
     lastWeeklyMilestone: 0,
     ownedItems: [...STARTER_ITEMS],
     placedItems: STARTER_ITEMS.map((id) => normalizePlaced(id, null)),
+    roomSeed: 0, // another number gives another arrangement
     plants: {}, // itemId -> { at, tasks }: when it was bought, and after how many tasks
     achievements: { unlocked: [], stats: defaultAchievementStats() },
     dayStartHour: 0,
@@ -167,9 +168,11 @@ function ownedItemIds(raw) {
   return [...new Set([...STARTER_ITEMS, ...saved])].filter((id) => SHOP_ITEMS.some((it) => it.id === id));
 }
 
-// spot: see room-layout.js; null = the item picks its own place in the room.
-function normalizePlaced(itemId, spot) {
-  return { itemId, spot: sanitizeSpot(itemId, spot), placementVersion: PLACEMENT_VERSION };
+// spot: see room-layout.js; null = the room finds a place for it (room-arrange.js).
+// auto: the room chose this spot, for a room of that size; null = the player did.
+function normalizePlaced(itemId, spot, auto = null) {
+  const clean = sanitizeSpot(itemId, spot);
+  return { itemId, spot: clean, auto: clean && Number.isFinite(auto) ? auto : null, placementVersion: PLACEMENT_VERSION };
 }
 
 // Placements from before version 2 used cells of the old slab grid, which mean
@@ -177,9 +180,9 @@ function normalizePlaced(itemId, spot) {
 function migratePlacedItems(rawPlaced, ownedIds) {
   const saved = new Map();
   for (const p of Array.isArray(rawPlaced) ? rawPlaced : []) {
-    if (isRecord(p) && p.placementVersion === PLACEMENT_VERSION && !saved.has(p.itemId)) saved.set(p.itemId, p.spot);
+    if (isRecord(p) && p.placementVersion === PLACEMENT_VERSION && !saved.has(p.itemId)) saved.set(p.itemId, p);
   }
-  return ownedIds.map((id) => normalizePlaced(id, saved.get(id) ?? null));
+  return ownedIds.map((id) => normalizePlaced(id, saved.get(id)?.spot ?? null, saved.get(id)?.auto));
 }
 
 function migratePlants(raw, ownedIds, tasksDone) {
@@ -278,6 +281,7 @@ function migrateState(raw) {
     dayStartHour: Math.min(23, Math.max(0, Math.floor(num(raw.dayStartHour, 0)))),
     uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
     roomEnabled: raw.roomEnabled !== false,
+    roomSeed: Math.max(0, Math.floor(num(raw.roomSeed, 0))),
     companion: (COMPANIONS.find((c) => c.id === raw.companion) || COMPANIONS[0]).id,
     autoRemoveCompletedDays: Math.max(0, Math.floor(num(raw.autoRemoveCompletedDays, 0))),
     streakFreezes: num(raw.streakFreezes, 0),

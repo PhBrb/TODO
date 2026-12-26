@@ -23,7 +23,7 @@ const INFO_SECTIONS = [
       "Streaks " + ICONS.fire + " count consecutive on-time completions of repeating tasks. A streak freeze from the shop covers a missed one.",
       "Daily/weekly goal bars pay coin bonuses; 1 task before a goal the bar turns golden and sparkles along its length (it stays golden through the goal celebration); " + ICONS.star + " marks bonus tasks with extra rewards; " + ICONS.bolt + " is a random 1-hour x1.5 boost after completions.",
       ICONS.chest + " Chests are earned with the first task of the day (buy the chest pedestal in the shop first) and open after a delay.",
-      "Spend coins/gems in the shop on room items (sorted into categories, or show only what you can buy now); your room grows with your level.",
+      "Spend coins/gems in the shop on room items (sorted into categories, or show only what you can buy now); your room grows with your level. New items find a nice place by themselves; you can still move them, or let the settings rearrange the whole room.",
       "Settings: choose when your day starts (daily reset, streaks, first-task bonus).",
     ],
   },

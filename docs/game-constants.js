@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.111.0";
+const VERSION = "0.114.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -104,8 +104,8 @@ const COMPANIONS = [
   { id: "dog", name: "Dog", emoji: ICONS.dog },
 ];
 
-// Looks, sizes and favourite places of the items are defined in room-layout.js
-// and room-models.js.
+// Looks, sizes and favourite places of the items are defined in room-models.js,
+// room-layout.js and room-arrange.js.
 const SHOP_ITEMS = [
   { id: "plant",       name: "Corner Plant",     emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1, category: "plants" },
   { id: "mug",         name: "Coffee Mug",       emoji: ICONS.coffee, costCoins: 60, costGems: 0, minLevel: 1, category: "cozy" },
@@ -174,6 +174,26 @@ const SHOP_ITEMS = [
   { id: "popcorn",       name: "Popcorn Cart",      emoji: ICONS.popcorn, costCoins: 320, costGems: 0, minLevel: 9, category: "tech" },
   { id: "telescope",     name: "Telescope",         emoji: ICONS.telescope, costCoins: 400, costGems: 0, minLevel: 10, category: "tech" },
   { id: "fountain",      name: "Indoor Fountain",   emoji: ICONS.fountain, costCoins: 450, costGems: 0, minLevel: 11, category: "decor" },
+  { id: "flowerbasket",  name: "Flower Basket",     emoji: ICONS.bouquet, costCoins: 90, costGems: 0, minLevel: 2, category: "plants" },
+  { id: "cardboardbox",  name: "Cardboard Box",     emoji: ICONS.box, costCoins: 60, costGems: 0, minLevel: 2, category: "pets" },
+  { id: "pancakes",      name: "Pancake Stack",     emoji: ICONS.pancakes, costCoins: 80, costGems: 0, minLevel: 2, category: "cozy" },
+  { id: "donuts",        name: "Plate of Donuts",   emoji: ICONS.donut, costCoins: 80, costGems: 0, minLevel: 3, category: "cozy" },
+  { id: "skateboard",    name: "Skateboard",        emoji: ICONS.skateboard, costCoins: 120, costGems: 0, minLevel: 3, category: "tech" },
+  { id: "fruitbasket",   name: "Fruit Basket",      emoji: ICONS.fruit, costCoins: 100, costGems: 0, minLevel: 3, category: "cozy" },
+  { id: "ramen",         name: "Bowl of Ramen",     emoji: ICONS.ramen, costCoins: 90, costGems: 0, minLevel: 4, category: "cozy" },
+  { id: "pumpkin",       name: "Pumpkin Lantern",   emoji: ICONS.pumpkin, costCoins: 130, costGems: 0, minLevel: 4, category: "lights" },
+  { id: "penguin",       name: "Penguin Plushie",   emoji: ICONS.penguin, costCoins: 150, costGems: 0, minLevel: 4, category: "cozy" },
+  { id: "fox",           name: "Fox Plushie",       emoji: ICONS.fox, costCoins: 150, costGems: 0, minLevel: 5, category: "cozy" },
+  { id: "wreath",        name: "Berry Wreath",      emoji: ICONS.wreath, costCoins: 140, costGems: 0, minLevel: 5, category: "decor" },
+  { id: "snowman",       name: "Plush Snowman",     emoji: ICONS.snowman, costCoins: 170, costGems: 0, minLevel: 5, category: "decor" },
+  { id: "coffeemachine", name: "Coffee Machine",    emoji: ICONS.espresso, costCoins: 220, costGems: 0, minLevel: 5, category: "tech" },
+  { id: "nutcracker",    name: "Nutcracker",        emoji: ICONS.soldier, costCoins: 180, costGems: 0, minLevel: 6, category: "decor" },
+  { id: "sofa",          name: "Cozy Sofa",         emoji: ICONS.couch, costCoins: 300, costGems: 0, minLevel: 6, category: "furniture" },
+  { id: "trophy",        name: "Golden Trophy",     emoji: ICONS.trophy, costCoins: 250, costGems: 0, minLevel: 7, category: "decor" },
+  { id: "christmastree", name: "Christmas Tree",    emoji: ICONS.christmasTree, costCoins: 350, costGems: 0, minLevel: 7, category: "lights" },
+  { id: "basketball",    name: "Basketball Game",   emoji: ICONS.basketball, costCoins: 380, costGems: 0, minLevel: 9, category: "tech" },
+  { id: "pinball",       name: "Pinball Machine",   emoji: ICONS.pinball, costCoins: 450, costGems: 0, minLevel: 10, category: "tech" },
+  { id: "clawmachine",   name: "Claw Machine",      emoji: ICONS.claw, costCoins: 480, costGems: 0, minLevel: 10, category: "tech" },
 ];
 
 // How the shop is divided. Every item belongs to one category.

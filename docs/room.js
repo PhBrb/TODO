@@ -1,12 +1,15 @@
 // 3D view of the reward room: renderer, camera and frame loop.
 //   room-layout.js       where items may stand
+//   room-arrange.js      finds a nice place for everything the player has not placed
 //   room-geometry.js     modelling toolkit
 //   room-models.js       furniture and decorations, room-models-cozy.js and room-models-playful.js
-//                        the second and third collection
+//                        the second and third collection, room-models-lounge.js and
+//                        room-models-treats.js the fourth
 //   room-parts.js        colours and building blocks of the models
 //   room-animations.js   items with moving parts
 //   room-animations-playful.js  items that do something when tapped, with room-birds.js,
 //                        room-ivy.js, room-vacuum.js and room-sky.js
+//   room-animations-lounge.js  claw machine, pinball, basketball and Christmas tree
 //   room-wind.js         the fan and its wind
 //   room-pet.js          the cat or dog and everything it does (room-pet-*.js, room-cat*.js, room-dog*.js)
 //   room-shell.js        floor, walls, window
@@ -74,11 +77,10 @@ function createRoom(container, getSceneDesc) {
     room,
     setCameraEnabled: (enabled) => { controls.enabled = enabled; },
     onMove(id, spot) {
-      // Items that had to improvise a spot keep it, instead of jumping to their
-      // favourite one as soon as the move makes it available.
+      // Everything else stays where it is, instead of making way for the moved item.
       const layout = { ...room.layout, [id]: spot };
       if (examplePlacements) examplePlacements = examplePlacements.map((p) => ({ ...p, spot: layout[p.itemId] || p.spot }));
-      else Game.moveRoomItem(id, layout);
+      else Game.moveRoomItem(id, layout, room.size);
       refresh();
     },
     // Returns true if the tap did something else than selecting or turning the
@@ -212,6 +214,7 @@ function createRoom(container, getSceneDesc) {
   function refresh() {
     if (interaction.isDragging()) return;
     const grew = room.apply(getSceneDesc());
+    if (!examplePlacements) Game.keepAutoSpots(room.layout, room.size);
     interaction.sync();
     if (grew) fitView(false);
   }
@@ -327,13 +330,14 @@ function describeRoom() {
   const level = Game.levelFromXp(Game.state.xp);
   if (!examplePlacements) {
     return {
-      size: roomSizeForLevel(level), placements: Game.state.placedItems, companion: Game.state.companion, chest: describeChest(),
+      size: roomSizeForLevel(level), placements: Game.state.placedItems, seed: Game.state.roomSeed, companion: Game.state.companion, chest: describeChest(),
       growth: Object.fromEntries(Object.keys(GROWTH).map((id) => [id, Game.plantGrowth(id)])),
     };
   }
   return {
     size: roomSizeForLevel(Math.max(level, ...SHOP_ITEMS.map((item) => item.minLevel))),
     placements: examplePlacements,
+    seed: 0,
     companion: Game.state.companion,
     chest: { state: "ready", fraction: 0 },
     growth: {}, // everything fully grown

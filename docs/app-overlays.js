@@ -1,6 +1,6 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
-import { closeUndo, renderBalances, showToast } from "./app-ui.js";
+import { closeUndo, renderBalances, showToast, showUndo } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { buildSelect } from "./app-util.js";
 import { exportBackupFile, isNative, notificationPermissionStatus, openNotificationSettings } from "./native-bridge.js";
@@ -554,6 +554,16 @@ function initOverlays() {
   els.roomEnabledCheck.addEventListener("change", () => {
     Game.setRoomEnabled(els.roomEnabledCheck.checked);
     window.location.reload();
+  });
+
+  els.arrangeRoomBtn.addEventListener("click", () => {
+    if (!window.Room?.lastInstance) {
+      showToast(`${ICONS.couch} Turn on "Show room" first`);
+      return;
+    }
+    if (window.Room.isExample()) els.exampleRoomBtn.click();
+    closeSettings();
+    showUndo("Room rearranged", Game.rearrangeRoom());
   });
 
   els.exampleRoomBtn.addEventListener("click", () => {

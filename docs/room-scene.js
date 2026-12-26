@@ -6,7 +6,8 @@ import { surfacePoints } from "./room-pet-space.js";
 import { createSky } from "./room-sky.js";
 import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
-import { ITEMS, resolveLayout, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
+import { resolveLayout } from "./room-arrange.js";
+import { ITEMS, spotTransform, WALL_HEIGHT, WINDOW, windowCenter } from "./room-layout.js";
 import { SHELL_WALL_DEPTH, shellGeometry } from "./room-shell.js";
 import { OCCLUDER_LAYER } from "./room-lighting.js";
 
@@ -87,6 +88,10 @@ function gardenTexture() {
 // Furniture that gives way when the pet lands on it, and how high it sits there.
 const SOFT = new Set(["beanbag", "pouf", "cushions"]);
 const SEAT_HEIGHT = 1.1;
+
+const SPOT_FIELDS = ["on", "wall", "x", "z", "r", "u", "v"];
+const sameLayout = (a, b) =>
+  Object.keys(b).every((id) => id in a && SPOT_FIELDS.every((k) => a[id]?.[k] === b[id]?.[k]));
 
 export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
   const root = new THREE.Group();
@@ -345,12 +350,12 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     get pet() { return pet; },
     invalidate: () => lighting.invalidate(bounds),
 
-    // desc: { size, placements, companion, chest: { state, fraction }, growth: { itemId: 0..1 } }. Returns true if
+    // desc: { size, placements, seed, companion, chest: { state, fraction }, growth: { itemId: 0..1 } }. Returns true if
     // the room changed its size.
     apply(desc) {
       chestInfo = desc.chest;
       growth = desc.growth;
-      const key = JSON.stringify([desc.size, desc.placements, desc.companion]);
+      const key = JSON.stringify([desc.size, desc.placements, desc.seed, desc.companion]);
       if (key === layoutKey) {
         updateChest();
         return false;
@@ -361,7 +366,12 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
         size = desc.size;
         buildShell();
       }
-      layout = resolveLayout(desc.placements, size);
+      const before = layout;
+      layout = resolveLayout(desc.placements, size, desc.seed);
+      if (!resized && items.size === desc.placements.length && petKind === desc.companion && sameLayout(before, layout)) {
+        updateChest();
+        return false;
+      }
       const known = items.size;
       const swapped = pet !== null && petKind !== desc.companion;
       petKind = desc.companion;
