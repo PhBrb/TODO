@@ -7,7 +7,7 @@ const INFO_SECTIONS = [
     heading: ICONS.wave + " How to use",
     items: [
       "Tap the round + button to add a task (in a group's tab it goes into that group), then tap its checkbox to complete it " + ICONS.emDash + " confetti, coins and a short vibration reward you instantly.",
-      "Tap the " + ICONS.pencil + " button at the top of the panel to show edit/delete buttons on every task; tap " + ICONS.pencil + " on a task to change its title, importance, fun flag, difficulty, repeat, deadline or time limit. Deleting can be undone for a few seconds, and deleted tasks stay in the bin in the settings for 30 days. Groups can be renamed or deleted on their tabs. In edit mode, " + ICONS.info + " next to the task pencil explains its Highlight score.",
+      "Tap the " + ICONS.pencil + " button at the top of the panel to show edit/delete buttons on every task; tap " + ICONS.pencil + " on a task to change its title, importance, fun flag, difficulty, repeat, deadline, notification or time limit. Deleting can be undone for a few seconds, and deleted tasks stay in the bin in the settings for 30 days. Groups can be renamed or deleted on their tabs. In edit mode, " + ICONS.info + " next to the task pencil explains its Highlight score.",
       "Hold a task for about a second and drag it onto another task to chain them " + ICONS.brick + ". A chained task only unlocks after the one before it is done; tap the " + ICONS.link + " symbol to remove a link.",
       "Add subtasks below a task to break big tasks into small steps " + ICONS.emDash + " the task completes automatically when all subtasks are done.",
       "Tabs: Highlight shows the most relevant open tasks (importance counts double); Todo holds normal tasks, Fun the fun ones (small fixed reward). Outside Highlight, pinned tasks come first, then tasks sort by importance (highest first): open, then ignored open, then completed repeating, then completed one-off tasks.",
@@ -18,6 +18,7 @@ const INFO_SECTIONS = [
     heading: ICONS.sparkles + " Features",
     items: [
       "Difficulty (too easy " + ICONS.arrowRight + " hard) sets the coin/XP reward; deadlines count down and turn red when overdue.",
+      "Notify " + ICONS.bell + ": open the block in the task form and pick how many days/hours/minutes before the deadline you want a notification (Android app only). It is skipped if the task is done, deleted, ignored or has a new deadline by then; repeating tasks notify again for every new deadline.",
       "Time limit: the label is a toggle (off collapses the wheels and means no limit); set days/hours/minutes - the " + ICONS.play + " Start button on the task is always visible, finish within the limit for a bonus.",
       "Repeat: none, daily, weekly, monthly, custom interval, or a 5-minute test mode " + ICONS.emDash + " optionally at a fixed time of day ('due at 6pm') or an interval after completion.",
       "Streaks " + ICONS.fire + " count consecutive on-time completions of repeating tasks. A streak freeze from the shop covers a missed one.",
