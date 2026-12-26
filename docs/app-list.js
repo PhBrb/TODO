@@ -138,6 +138,7 @@ function taskMetaNode(task) {
     const dl = document.createElement("span");
     const neutral = task.deadlineEnabled === false && task.repeat !== "none";
     dl.className = "badge deadline" + (neutral ? " reset" : (task.deadline < Date.now() ? " overdue" : ""));
+    if (Number.isFinite(task.notifyBeforeMs) && Game.hasActiveDeadline(task)) dl.dataset.bell = ICONS.bell + " ";
     dl.dataset.taskId = task.id;
     dl.textContent = neutral ? formatResetIn(task.deadline) : formatDeadline(task.deadline);
     meta.appendChild(dl);
