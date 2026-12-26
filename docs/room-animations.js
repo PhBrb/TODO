@@ -3,11 +3,13 @@
 // maps of the room can rest while they move.
 import * as THREE from "three";
 import { cloud, createScreen, dot, part, reacting, watchable } from "./room-animation-parts.js";
+import { LOUNGE_ANIMATIONS } from "./room-animations-lounge.js";
 import { PLAYFUL_ANIMATIONS } from "./room-animations-playful.js";
 import {
   ARCADE_SCREEN, CAKE_FLAMES, CANDLE_FLAMES, FAN_BLADES, FAN_HEAD, FIREPLACE_FLAMES, HAMSTER_FLOOR, TANK, TEA_STEAM, TRACK_RADIUS, TRAIN_CARS, TRAIN_CHIMNEY,
   TV_SCREEN_AT, WHEEL, arcadeHeart, arcadeInvaders, buildFish, buildFishTail, buildFlame, buildWaterPlant, fanBlades, fanHead, hamsterBody, hamsterFeet, hamsterWheel, tvScreen,
 } from "./room-models-cozy.js";
+import { COFFEE_STEAM, RAMEN_STEAM } from "./room-models-treats.js";
 
 const TAU = Math.PI * 2;
 const TRAIN_SECONDS_PER_ROUND = 11;
@@ -486,6 +488,9 @@ const ANIMATIONS = {
   retrotv: retroTv,
   teaset: (item) => steam(TEA_STEAM, item),
   toytrain: toyTrain,
+  coffeemachine: (item) => steam(COFFEE_STEAM, item),
+  ramen: (item) => steam(RAMEN_STEAM, item),
+  ...LOUNGE_ANIMATIONS,
   ...PLAYFUL_ANIMATIONS,
 };
 

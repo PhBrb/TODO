@@ -124,7 +124,7 @@ function cardboardBox(b) {
   });
   // A blanket makes it a nest.
   b.add(blanket(w - 0.14, 0.52, d - 0.16, 0.13, { depth: 0.1, phase: 1.2 }), P.blueLight, { at: [0, 0.06, 0], rough: 1, texture: FABRIC, bottom: P.blue });
-  b.add(cushion(0.72, 0.28, 0.6), P.cream, { at: [-0.3, 0.58, -0.18], rot: [0.25, 0.5, 0.12], rough: 0.95, texture: FABRIC });
+  b.add(cushion(0.72, 0.24, 0.6), P.cream, { at: [-0.3, 0.53, -0.18], rot: [0.16, 0.5, 0.06], rough: 0.95, texture: FABRIC });
 }
 
 // ---- Trophy ------------------------------------------------------------------------
@@ -155,6 +155,16 @@ const trophy = (b) => b.group({ scale: 0.82 }, trophyShape);
 
 // ---- Pinball ----------------------------------------------------------------------------
 
+export const PINBALL = {
+  field: { at: [0, 1.53, 0], rot: [Math.atan2(0.45, 2.32), 0, 0] },
+  bumpers: [[-0.3, -0.5, RED], [0.16, -0.46, MUSTARD], [-0.08, -0.12, RED]],
+  flippers: [-1, 1].map((s) => [-0.08 + s * 0.3, 0.02, 0.85, s]),
+};
+
+export const pinballBall = (b) => b.add(ellipsoid(0.065, 0.065, 0.065, 20), 0xeef1fa, { rough: 0.12 });
+
+export const pinballFlipper = (side) => (b) => b.box(0.3, 0.08, 0.085, P.white, { at: [-side * 0.125, 0, 0], r: 0.038, seg: 3, rough: 0.35 });
+
 function pinball(b) {
   for (const [x, z, y] of [[-0.6, 1.0, 1.0], [0.6, 1.0, 1.0], [-0.6, -0.95, 1.1], [0.6, -0.95, 1.1]]) {
     b.add(cylinder(0.055, y, { top: 0.09, segments: 18 }), P.woodDark, wood({ at: [x * 1.06, 0, z], rot: [z > 0 ? 0.05 : -0.05, 0, x > 0 ? 0.05 : -0.05] }));
@@ -171,7 +181,7 @@ function pinball(b) {
     b.add(star(size, 0.03), color, { at: [0.785, y, z], rot: [0, Math.PI / 2, 0], rough: 0.6 });
   }
   // The playfield lies in its own frame: x across, y up from the board, z downhill.
-  b.group({ at: [0, 1.53, 0.0], rot: [Math.atan2(0.45, 2.32), 0, 0] }, () => {
+  b.group(PINBALL.field, () => {
     b.box(1.32, 0.05, 2.26, 0x9fd3f2, { at: [0, -0.03, 0], r: 0.015, rough: 0.35, glow: 0.12 });
     b.add(cylinder(0.42, 0.012, { segments: 40, round: 0.004 }), 0xcfeaf9, { at: [-0.08, 0.02, -0.34], glow: 0.12 });
     b.add(star(0.26, 0.012), 0xffe2a0, { at: [-0.08, 0.025, 0.42], rot: [-Math.PI / 2, 0, 0], glow: 0.15 });
@@ -181,7 +191,7 @@ function pinball(b) {
     b.add(tube(arc, 0.032, { segments: 48, sides: 10 }), STEEL, { rough: 0.25 });
     b.box(0.05, 0.13, 1.45, P.cream, { at: [0.45, 0, 0.32], r: 0.02, seg: 2, rough: 0.4 });
     // Bumpers with glowing caps.
-    for (const [x, z, color] of [[-0.3, -0.5, RED], [0.16, -0.46, MUSTARD], [-0.08, -0.12, RED]]) {
+    for (const [x, z, color] of PINBALL.bumpers) {
       b.add(cylinder(0.1, 0.12, { segments: 24, round: 0.02 }), P.cream, { at: [x, 0, z], rough: 0.4 });
       b.add(torus(0.115, 0.022, { segments: 28, sides: 8 }), STEEL, { at: [x, 0.07, z], rot: flat, rough: 0.25 });
       b.add(lathe([[0, 0], [0.155, 0], [0.14, 0.05], [0, 0.085]], 32, 0.03), color, { at: [x, 0.12, z], rough: 0.3, glow: 0.55 });
@@ -190,11 +200,9 @@ function pinball(b) {
     for (const [x, z] of [[-0.55, -0.1], [-0.55, 0.08], [-0.55, 0.26]]) b.box(0.05, 0.13, 0.12, SAGE, { at: [x, 0, z], r: 0.018, seg: 2, rough: 0.4, glow: 0.2 });
     for (const s of [-1, 1]) {
       b.add(slab([[-0.09, 0], [0.09, 0], [0.09, 0.36]].map(([x, y]) => [x * -s, y]), 0.12, 0.02), ROSE, { at: [-0.08 + s * 0.4, 0.06, 0.72], rot: [-Math.PI / 2, 0, 0], rough: 0.4 });
-      b.box(0.3, 0.08, 0.085, P.white, { at: [-0.08 + s * 0.185, 0.02, 0.9], rot: [0, s * 0.42, 0], r: 0.038, seg: 3, rough: 0.35 });
       b.add(cylinder(0.035, 0.12, { segments: 14, round: 0.01 }), RED, { at: [-0.08 + s * 0.3, 0.02, 0.85], rough: 0.3 });
     }
     b.add(ellipsoid(0.065, 0.065, 0.065, 20), 0xeef1fa, { at: [0.56, 0.07, 0.86], rough: 0.12 });
-    b.add(ellipsoid(0.065, 0.065, 0.065, 20), 0xeef1fa, { at: [0.12, 0.07, 0.24], rough: 0.12 });
   });
   // Start button and plunger.
   b.add(cylinder(0.07, 0.05, { segments: 20, round: 0.02 }), RED, { at: [-0.45, 1.16, 1.22], rot: flat, rough: 0.3, glow: 0.3 });
@@ -251,7 +259,7 @@ function clawMachine(b) {
   });
   // Case: back wall, posts and the heap of prizes.
   b.box(w - 0.1, 1.5, 0.06, 0xa9c4f5, { at: [0, 1.26, -d / 2 + 0.08], r: 0.02 });
-  b.box(0.06, 1.5, d - 0.1, 0xa9c4f5, { at: [-w / 2 + 0.08, 1.26, 0], r: 0.02 });
+  b.box(0.06, 1.5, d - 0.1, 0x7f9be0, { at: [-w / 2 + 0.08, 1.26, 0], r: 0.02 });
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(0.11, 1.56, 0.11, P.cream, { at: [x * (w / 2 - 0.055), 1.24, z * (d / 2 - 0.055)], r: 0.045, seg: 3, ...paint });
   prizes(b, w - 0.26, d - 0.26, 1.27);
   // Roof with a lit sign.
@@ -261,19 +269,25 @@ function clawMachine(b) {
   b.box(1.1, 0.44, 0.04, 0xffd98a, { at: [0, 3.09, 0.535], rot: [-0.06, 0, 0], r: 0.02, glow: 0.7 });
   for (const [x, size] of [[-0.33, 0.12], [0, 0.17], [0.33, 0.12]]) b.add(star(size, 0.05), RED, { at: [x, 3.31, 0.55], rot: [-0.06, 0, 0], glow: 0.25, rough: 0.5 });
   for (let i = 0; i < 6; i++) for (const y of [3.05, 3.57]) b.add(ellipsoid(0.028, 0.028, 0.02, 10), 0xfff4d0, { at: [-0.55 + i * 0.22, y, y > 3.3 ? 0.512 : 0.545], glow: 1.6 });
-  // The claw on its rail.
-  b.box(0.07, 0.07, d - 0.2, STEEL, { at: [0.12, 2.62, 0], r: 0.02, rough: 0.3 });
-  b.box(0.26, 0.14, 0.26, P.navy, { at: [0.12, 2.53, 0.14], r: 0.04, seg: 2 });
-  b.group({ at: [0.12, 2.12, 0.14] }, () => {
-    b.add(cylinder(0.016, 0.46, { segments: 10, round: 0 }), STEEL, { rough: 0.3 });
-    b.add(lathe([[0, 0], [0.1, 0], [0.12, 0.08], [0.05, 0.18], [0, 0.18]], 24, 0.03), 0xeceef6, { at: [0, -0.06, 0], rough: 0.22 });
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU + 0.5;
-      const at = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
-      b.add(tube([at(0.07, -0.02), at(0.2, -0.1), at(0.22, -0.24), at(0.09, -0.36)], 0.024, { segments: 20, sides: 10 }), 0xeceef6, { rough: 0.22 });
-    }
-  });
+  // The rail; the claw itself is built by clawCarriage and claw.
+  for (const x of [-1, 1]) b.box(0.06, 0.07, d - 0.2, STEEL, { at: [x * 0.6, 2.64, 0], r: 0.02, rough: 0.3 });
 }
+
+export const CLAW = { home: [0.12, 2.5, 0.14], drop: 0.62, cable: 0.32 };
+
+export function clawCarriage(b) {
+  b.box(1.26, 0.06, 0.08, STEEL, { at: [-CLAW.home[0], 0.12, 0], r: 0.02, rough: 0.3 });
+  b.box(0.26, 0.14, 0.26, P.navy, { at: [0, 0.03, 0], r: 0.04, seg: 2 });
+}
+
+export const clawCable = (b) => b.add(cylinder(0.016, 1, { segments: 10, round: 0 }), STEEL, { at: [0, -1, 0], rough: 0.3 });
+
+export const clawHub = (b) => b.add(lathe([[0, 0], [0.1, 0], [0.12, 0.08], [0.05, 0.18], [0, 0.18]], 24, 0.03), 0xeceef6, { at: [0, -0.06, 0], rough: 0.22 });
+
+// One finger, hinged at the hub.
+export const clawFinger = (b) => b.add(tube([[0, 0, 0], [0, -0.08, 0.13], [0, -0.22, 0.15], [0, -0.34, 0.02]], 0.024, { segments: 20, sides: 10 }), 0xeceef6, { rough: 0.22 });
+
+export const clawPrize = (b) => b.add(ellipsoid(0.13, 0.13, 0.13, 18), MUSTARD, { texture: TEXTURE.fur, rough: 1 });
 
 // Plush balls, bears and bunnies, heaped up.
 function prizes(b, w, d, y) {
@@ -302,9 +316,68 @@ function prizes(b, w, d, y) {
   face(-0.4, 0.42, 0.12, 0.6, P.blueLight, "round");
 }
 
+// ---- Basketball game ------------------------------------------------------------------------------
+
+export const HOOP = { at: [0, 2.32, -0.62], radius: 0.25, start: [0, 1.0, 1.0], bed: 0.78 };
+
+function basketball(b) {
+  // Frame of wooden posts, and a cloth ramp that rolls the balls back.
+  for (const s of [-1, 1]) {
+    b.box(0.13, 2.95, 0.13, P.wood, wood({ at: [s * 0.74, 0, -1.02], r: 0.045, seg: 3 }));
+    b.box(0.13, 0.92, 0.13, P.wood, wood({ at: [s * 0.74, 0, 1.12], r: 0.045, seg: 3 }));
+    b.add(slab([[-1.06, 0.98], [1.12, 0.6], [1.12, 0.86], [-1.06, 1.36]], 0.09, 0.03), P.blue, { at: [s * 0.74, 0, 0], rot: [0, -Math.PI / 2, 0], rough: 0.5 });
+    b.add(cylinder(0.042, 2.3, { segments: 14 }), P.woodDark, wood({ at: [s * 0.74, 0.1, 1.1], rot: [-Math.PI / 2 + 0.02, 0, 0] }));
+  }
+  b.box(1.4, 0.05, 2.2, P.bluePale, { at: [0, 0.83, 0.03], rot: [0.172, 0, 0], r: 0.02, texture: FABRIC, rough: 1 });
+  b.box(1.52, 0.4, 0.1, P.blue, { at: [0, 0.56, 1.13], r: 0.045, seg: 3, rough: 0.5 });
+  for (const [x, size] of [[-0.42, 0.09], [0, 0.13], [0.42, 0.09]]) b.add(star(size, 0.03), MUSTARD, { at: [x, 0.76, 1.185], rough: 0.5 });
+  // Backboard with the hoop and its net.
+  b.box(1.36, 1.0, 0.09, P.cream, { at: [0, 2.12, -0.98], r: 0.04, seg: 3, rough: 0.5 });
+  for (const [w, h, x, y] of [[0.52, 0.045, 0, 2.38], [0.52, 0.045, 0, 2.76], [0.045, 0.42, -0.24, 2.38], [0.045, 0.42, 0.24, 2.38]]) b.box(w, h, 0.02, RED, { at: [x, y, -0.93], r: 0.008, rough: 0.5 });
+  const [hx, hy, hz] = HOOP.at;
+  b.add(torus(HOOP.radius, 0.032, { segments: 36, sides: 10 }), RED, { at: [hx, hy, hz], rot: flat, rough: 0.35 });
+  b.box(0.16, 0.07, 0.12, RED, { at: [hx, hy - 0.05, -0.89], r: 0.02, rough: 0.35 });
+  for (let i = 0; i < 10; i++) for (const turn of [-1, 1]) {
+    const at = (t) => { const a = (i / 10) * TAU + turn * t * 0.95; const r = HOOP.radius * (1 - t * 0.42); return [hx + Math.sin(a) * r, hy - t * 0.38, hz + Math.cos(a) * r]; };
+    b.add(tube([at(0), at(0.35), at(0.7), at(1)], 0.011, { segments: 8, sides: 5 }), P.white, { rough: 1 });
+  }
+  // Sign with the score.
+  b.box(1.66, 0.42, 0.22, P.blue, { at: [0, 3.12, -0.98], r: 0.1, seg: 4, rough: 0.5 });
+  b.box(0.76, 0.26, 0.03, 0x22263a, { at: [0, 3.2, -0.86], r: 0.012 });
+  const digits = { 2: "111001111100111", 4: "101101111001001" };
+  [2, 4].forEach((n, k) => [...digits[n]].forEach((on, i) => {
+    if (on === "1") b.box(0.04, 0.034, 0.012, 0xffb45a, { at: [-0.17 + k * 0.23 + (i % 3) * 0.046, 3.39 - Math.floor(i / 3) * 0.038, -0.84], r: 0.003, glow: 1.4 });
+  }));
+  for (const s of [-1, 1]) b.add(star(0.12, 0.04), MUSTARD, { at: [s * 0.6, 3.33, -0.855], glow: 0.5 });
+  b.group({ at: [-0.36, 0.98, 0.86] }, () => basketballBall(b));
+  b.group({ at: [0.4, 0.99, 0.8], rot: [0.6, 1.1, 0.3] }, () => basketballBall(b));
+}
+
+export function basketballBall(b) {
+  b.add(ellipsoid(0.17, 0.17, 0.17, 28), 0xee8a42, { rough: 0.7, texture: FABRIC });
+  for (const rot of [[0, 0, 0], [0, Math.PI / 2, 0], [Math.PI / 2, 0, 0]]) b.add(torus(0.1665, 0.009, { segments: 32, sides: 6 }), INK, { rot, rough: 0.8 });
+}
+
 // ---- Christmas tree -----------------------------------------------------------------------------
 
 export const TREE_TOP = 4.14;
+
+const TIERS = { bottom: 1.2, top: 3.86 };
+const boughs = (t) => 1.12 * Math.pow(1 - t, 0.85) + 0.13;
+
+// Position on the outside of the tree, `out` further than the boughs.
+function treeSpot(t, a, out = 0) {
+  const r = boughs(t) * (0.79 - 0.17 * t * t) + out * (1 - t * 0.6);
+  return [Math.sin(a) * r, TIERS.bottom + (TIERS.top - TIERS.bottom) * t - boughs(t) * 0.28, Math.cos(a) * r];
+}
+
+// Every third light, starting with `first`; the others twinkle on their own.
+export const christmasLights = (first) => (b) => {
+  for (let i = first; i < 40; i += 3) {
+    const t = Math.pow((i + 0.5) / 40, 1.2) * 0.93;
+    b.add(ellipsoid(0.036, 0.046, 0.036, 9), 0xffe2a0, { at: treeSpot(t, i * 2.39996 + 2.1, 0.05), glow: 2.2 });
+  }
+};
 
 function christmasTree(b) {
   // Woven basket with a cloth bow, and the trunk.
@@ -315,14 +388,13 @@ function christmasTree(b) {
   // Boughs in tiers: broad and drooping below, short and steep at the top.
   const rnd = seededRandom(12);
   const greens = [0x4d9a55, 0x3f8a4c, 0x5aa85c, 0x45925a];
-  const [bottom, top] = [1.2, 3.86];
-  const reach = (t) => 1.12 * Math.pow(1 - t, 0.85) + 0.13;
+  const { bottom, top } = TIERS;
   b.swaying((x, y) => Math.max(0, y - 0.8) * 0.02, () => {
     b.add(lathe([[0, 0], [0.7, 0.02], [0.36, 1.35], [0.05, 2.85], [0, 2.9]], 32, 0.1), 0x34764a, { at: [0, 1.0, 0], rough: 1 });
     const tiers = 11;
     for (let k = 0; k < tiers; k++) {
       const t = k / (tiers - 1);
-      const r = reach(t);
+      const r = boughs(t);
       const count = Math.round(17 - t * 10);
       for (let i = 0; i < count; i++) {
         const yaw = ((i + (k % 2) * 0.5 + (rnd() - 0.5) * 0.3) / count) * TAU;
@@ -333,36 +405,28 @@ function christmasTree(b) {
       }
     }
   });
-  // Position on the outside of the tree, `out` further than the boughs.
-  const spot = (t, a, out = 0) => {
-    const r = reach(t) * (0.79 - 0.17 * t * t) + out * (1 - t * 0.6);
-    return [Math.sin(a) * r, bottom + (top - bottom) * t - r * 0.34, Math.cos(a) * r];
-  };
   // Beaded garland that winds upwards.
   const beads = 120;
   for (let i = 0; i < beads; i++) {
     const t = 1 - Math.pow(1 - i / beads, 0.72) * 0.9;
-    b.add(ellipsoid(0.034, 0.034, 0.034, 8), P.cream, { at: spot(t, i * 0.205 * 1.0, 0.03 + 0.02 * Math.sin(i * 1.3)), rough: 0.4 });
+    b.add(ellipsoid(0.034, 0.034, 0.034, 8), P.cream, { at: treeSpot(t, i * 0.205 * 1.0, 0.03 + 0.02 * Math.sin(i * 1.3)), rough: 0.4 });
   }
   const balls = [RED, P.blue, MUSTARD, ROSE, P.blueLight];
   for (let i = 0; i < 26; i++) {
     const t = 0.03 + Math.pow((i + 0.5) / 26, 1.25) * 0.84;
-    const [x, y, z] = spot(t, i * 2.39996 + 0.5, -0.02);
+    const [x, y, z] = treeSpot(t, i * 2.39996 + 0.5, -0.02);
     const r = 0.115 - t * 0.04;
     b.add(ellipsoid(r, r, r, 18), balls[i % 5], { at: [x, y - r, z], rough: 0.2 });
     b.add(cylinder(r * 0.32, r * 0.4, { segments: 10, round: 0.006 }), GOLD, { at: [x, y - r * 0.12, z], rough: 0.3 });
   }
-  for (let i = 0; i < 40; i++) {
-    const t = Math.pow((i + 0.5) / 40, 1.2) * 0.93;
-    b.add(ellipsoid(0.036, 0.046, 0.036, 9), 0xffe2a0, { at: spot(t, i * 2.39996 + 2.1, 0.05), glow: 2.2 });
-  }
+  christmasLights(0)(b);
   b.add(star(0.3, 0.13, 0.48), 0xffd873, { at: [0, TREE_TOP, 0], rot: [0, Math.PI / 4, 0], rough: 0.3, glow: 0.75 });
 }
 
 // ---- Registry ------------------------------------------------------------------------------------
 
 export const LOUNGE_BUILDERS = {
-  sofa, cardboardbox: cardboardBox, trophy, pinball, clawmachine: clawMachine, christmastree: christmasTree,
+  sofa, cardboardbox: cardboardBox, trophy, pinball, basketball, clawmachine: clawMachine, christmastree: christmasTree,
 };
 
 // Same form as ITEM_LIGHTS in room-models.js.

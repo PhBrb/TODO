@@ -2,6 +2,7 @@
 // tiles; items stand on y = 0, centred on their footprint, facing +z. Wall items
 // are centred on their middle with their back at z = 0.
 import { LOUNGE_BUILDERS, LOUNGE_LIGHTS } from "./room-models-lounge.js";
+import { TREATS_BUILDERS, TREATS_LIGHTS } from "./room-models-treats.js";
 import {
   blanket, TEXTURE, ModelBuilder, cushion, cylinder, ellipsoid, lathe, leaf, seededRandom, torus, tube,
 } from "./room-geometry.js";
@@ -468,6 +469,7 @@ const BUILDERS = {
   ...COZY_BUILDERS,
   ...PLAYFUL_BUILDERS,
   ...LOUNGE_BUILDERS,
+  ...TREATS_BUILDERS,
 };
 
 // Light sources that belong to an item: position in item space, and strength.
@@ -477,6 +479,7 @@ export const ITEM_LIGHTS = {
   desklamp: { at: [0.42, 0.95, 0.3], color: 0xffb060, power: 3.5, reach: 4, halo: [0.33, 1.12, 0.24, 0.9] },
   ...COZY_LIGHTS,
   ...LOUNGE_LIGHTS,
+  ...TREATS_LIGHTS,
 };
 
 const cache = new Map();

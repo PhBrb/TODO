@@ -122,19 +122,33 @@ export const ITEMS = {
   fireflyjar: { kind: "small", size: [0.75, 0.75], spots: [{ x: 6.3, z: 14.7, r: 0, min: 16 }, { on: "nightstand", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }, { x: 5, z: 7, r: 0 }] },
   shipbottle: { kind: "small", size: [1.4, 0.55], spots: [{ on: "recordplayer", x: 0.7, z: 0, r: 0 }, { on: "bookcase", x: 0, z: 0, r: 0 }, { on: "table", x: 0, z: 0, r: 0 }, { x: 6, z: 8, r: 0 }] },
 
-  sofa: {
-    kind: "floor", size: [4.4, 2.1], spots: [{ x: 5, z: 6, r: 0 }],
-    surface: { y: 1.16, size: [2.9, 0.8], center: [0, 0.3] },
-  },
-  pinball: { kind: "floor", size: [1.7, 2.8], spots: [{ x: 5, z: 6, r: 0 }] },
-  clawmachine: { kind: "floor", size: [1.8, 1.9], spots: [{ x: 5, z: 6, r: 0 }] },
-  christmastree: { kind: "floor", size: [2.3, 2.3], spots: [{ x: 5, z: 6, r: 0 }] },
-  cardboardbox: { kind: "small", size: [1.9, 1.7], spots: [{ x: 5, z: 6, r: 0 }] },
-  trophy: { kind: "small", size: [0.85, 0.85], spots: [{ on: "dresser", x: 0, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
-
   cuckooclock: { kind: "wall", size: [1.5, 2.3], spots: [{ wall: "z", u: 7.2, v: 4.2 }, { wall: "z", u: 6.6, v: 4.2 }] },
   ivy: { kind: "wall", size: [1.9, 3.85], spots: [{ wall: "x", u: 14.7, v: 2.25, min: 16 }, { wall: "x", u: 12.8, v: 2.25, min: 14 }, { wall: "x", u: 10, v: 2.25 }] },
   birdfeeder: { kind: "sill", size: [1.5, 1.3], spots: [] },
+
+  sofa: {
+    kind: "floor", size: [4.4, 2.1], spots: [{ x: 9.9, z: 9.2, r: 0, min: 16 }, { x: 4, z: 7.6, r: 0 }],
+    surface: { y: 1.16, size: [2.9, 0.8], center: [0, 0.3] },
+  },
+  pinball: { kind: "floor", size: [1.7, 2.8], spots: [{ x: 14.2, z: 12, r: 0, min: 16 }, { x: 8.6, z: 5, r: 0 }] },
+  clawmachine: { kind: "floor", size: [1.8, 1.9], spots: [{ x: 1, z: 15, r: 1, min: 16 }, { x: 1, z: 9.8, r: 1 }] },
+  basketball: { kind: "floor", size: [1.7, 2.5], spots: [{ x: 12.2, z: 8.8, r: 0, min: 16 }, { x: 8.6, z: 8, r: 0 }] },
+  christmastree: { kind: "floor", size: [2.3, 2.3], spots: [{ x: 6, z: 9.8, r: 0, min: 16 }, { x: 8, z: 1.3, r: 0 }] },
+  cardboardbox: { kind: "small", size: [1.9, 1.7], spots: [{ x: 3.4, z: 14.8, r: 0, min: 16 }, { x: 5, z: 8.2, r: 0 }] },
+  trophy: { kind: "small", size: [0.85, 0.7], spots: [{ on: "bookcase", x: 0, z: 0, r: 0 }, { on: "dresser", x: 0, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  coffeemachine: { kind: "small", size: [1, 1], spots: [{ on: "dresser", x: 0, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  donuts: { kind: "small", size: [0.95, 0.95], spots: [{ on: "table", x: 1, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  pancakes: { kind: "small", size: [0.95, 0.95], spots: [{ on: "table", x: 0, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  ramen: { kind: "small", size: [1, 0.95], spots: [{ on: "desk", x: 0, z: 0.3, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  fruitbasket: { kind: "small", size: [1, 1], spots: [{ on: "table", x: -1, z: 0, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  flowerbasket: { kind: "small", size: [1, 1], spots: [{ x: 5, z: 15.2, r: 0, min: 16 }, { x: 1, z: 7, r: 0 }] },
+  pumpkin: { kind: "small", size: [1.05, 1.05], spots: [{ x: 7.6, z: 15.2, r: 0, min: 16 }, { x: 5.4, z: 9, r: 0 }] },
+  skateboard: { kind: "small", size: [1.9, 0.65], spots: [{ x: 12.4, z: 10.4, r: 0, min: 16 }, { x: 4, z: 9.4, r: 0 }] },
+  snowman: { kind: "small", size: [1.6, 1.1], spots: [{ x: 1, z: 11, r: 1, min: 16 }, { x: 7, z: 6, r: 0 }] },
+  nutcracker: { kind: "small", size: [0.8, 0.65], spots: [{ on: "fireplace", x: 0, z: 0, r: 0 }, { x: 7, z: 3, r: 0 }] },
+  penguin: { kind: "small", size: [1.15, 1], spots: [{ on: "bed", x: -0.7, z: 1.3, r: 0 }, { x: 6, z: 6, r: 0 }] },
+  fox: { kind: "small", size: [1.35, 1.05], spots: [{ on: "sofa", x: 0.9, z: 0.2, r: 0 }, { x: 5, z: 6, r: 0 }] },
+  wreath: { kind: "wall", size: [1.5, 1.6], spots: [{ wall: "z", u: 5, v: 4 }] },
 };
 
 // The room gets bigger with the player's level.

@@ -2,11 +2,13 @@
 //   room-layout.js       where items may stand
 //   room-geometry.js     modelling toolkit
 //   room-models.js       furniture and decorations, room-models-cozy.js and room-models-playful.js
-//                        the second and third collection
+//                        the second and third collection, room-models-lounge.js and
+//                        room-models-treats.js the fourth
 //   room-parts.js        colours and building blocks of the models
 //   room-animations.js   items with moving parts
 //   room-animations-playful.js  items that do something when tapped, with room-birds.js,
 //                        room-ivy.js, room-vacuum.js and room-sky.js
+//   room-animations-lounge.js  claw machine, pinball, basketball and Christmas tree
 //   room-wind.js         the fan and its wind
 //   room-pet.js          the cat or dog and everything it does (room-pet-*.js, room-cat*.js, room-dog*.js)
 //   room-shell.js        floor, walls, window
