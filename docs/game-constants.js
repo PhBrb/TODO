@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.113.0";
+const VERSION = "0.114.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -104,8 +104,8 @@ const COMPANIONS = [
   { id: "dog", name: "Dog", emoji: ICONS.dog },
 ];
 
-// Looks, sizes and favourite places of the items are defined in room-layout.js
-// and room-models.js.
+// Looks, sizes and favourite places of the items are defined in room-models.js,
+// room-layout.js and room-arrange.js.
 const SHOP_ITEMS = [
   { id: "plant",       name: "Corner Plant",     emoji: ICONS.plant, costCoins: 50, costGems: 0, minLevel: 1, category: "plants" },
   { id: "mug",         name: "Coffee Mug",       emoji: ICONS.coffee, costCoins: 60, costGems: 0, minLevel: 1, category: "cozy" },
