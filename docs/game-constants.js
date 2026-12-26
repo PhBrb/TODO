@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.96.1";
+const VERSION = "0.109.0";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -94,6 +94,13 @@ const BOOST_CHANCE_PER_COMPLETION = 0.1;
 
 const BOOST_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 
+// The pets to choose from; the shop item is the same for all of them.
+const COMPANION_ITEM_ID = "cat";
+const COMPANIONS = [
+  { id: "cat", name: "Cat", emoji: ICONS.cat },
+  { id: "dog", name: "Dog", emoji: ICONS.dog },
+];
+
 // Looks, sizes and favourite places of the items are defined in room-layout.js
 // and room-models.js.
 const SHOP_ITEMS = [
@@ -113,7 +120,7 @@ const SHOP_ITEMS = [
   { id: "boba",        name: "Boba Plushie",     emoji: ICONS.boba, costCoins: 120, costGems: 0, minLevel: 2 },
   { id: "dresser",     name: "Drawer Cabinet",   emoji: ICONS.drawer, costCoins: 130, costGems: 0, minLevel: 2 },
   { id: "clock",       name: "Wall Clock",       emoji: ICONS.clock, costCoins: 140, costGems: 0, minLevel: 2 },
-  { id: "bed",         name: "Cozy Bed",         emoji: ICONS.bed, costCoins: 300, costGems: 0, minLevel: 2 },
+  { id: "bed",         name: "Cozy Bed",         emoji: ICONS.bed, costCoins: 0, costGems: 0, minLevel: 1 },
   { id: "desklamp",    name: "Desk Lamp",        emoji: ICONS.flashlight, costCoins: 110, costGems: 0, minLevel: 3 },
   { id: "pinboard",    name: "Pinboard",         emoji: ICONS.pin, costCoins: 120, costGems: 0, minLevel: 3 },
   { id: "rug",         name: "Checkered Rug",    emoji: ICONS.rug, costCoins: 160, costGems: 0, minLevel: 3 },
@@ -121,7 +128,7 @@ const SHOP_ITEMS = [
   { id: "headphones",  name: "Headphones",       emoji: ICONS.headphones, costCoins: 200, costGems: 0, minLevel: 3 },
   { id: "shelves",     name: "Wall Shelves",     emoji: ICONS.shelf, costCoins: 220, costGems: 0, minLevel: 3 },
   { id: "laptop",      name: "Laptop",           emoji: ICONS.laptop, costCoins: 280, costGems: 0, minLevel: 3 },
-  { id: "cat",         name: "Sleepy Cat",       emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
+  { id: "cat",         name: "Companion",       emoji: ICONS.cat, costCoins: 400, costGems: 5, minLevel: 3 },
   { id: "bookcrate",   name: "Crate of Books",   emoji: ICONS.crate, costCoins: 120, costGems: 0, minLevel: 4 },
   { id: "lantern",     name: "Lantern",          emoji: ICONS.lantern, costCoins: 150, costGems: 0, minLevel: 4 },
   { id: "roundrug",    name: "Round Rug",        emoji: ICONS.roundrug, costCoins: 180, costGems: 0, minLevel: 4 },
@@ -151,9 +158,29 @@ const SHOP_ITEMS = [
   { id: "fan",          name: "Fan",             emoji: ICONS.fan, costCoins: 200, costGems: 0, minLevel: 6 },
   { id: "hamster",      name: "Pet Hamster",     emoji: ICONS.hamster, costCoins: 420, costGems: 5, minLevel: 8 },
   { id: "fireplace",   name: "Fireplace",       emoji: ICONS.fire, costCoins: 500, costGems: 0, minLevel: 10 },
+  { id: "ivy",           name: "Climbing Ivy",      emoji: ICONS.ivy, costCoins: 120, costGems: 0, minLevel: 2 },
+  { id: "snowglobe",     name: "Snow Globe",        emoji: ICONS.snowglobe, costCoins: 150, costGems: 0, minLevel: 3 },
+  { id: "dogbed",        name: "Pet Bed",           emoji: ICONS.bone, costCoins: 140, costGems: 0, minLevel: 3 },
+  { id: "birdfeeder",    name: "Bird Feeder",       emoji: ICONS.bird, costCoins: 180, costGems: 0, minLevel: 4 },
+  { id: "fireflyjar",    name: "Firefly Jar",       emoji: ICONS.firefly, costCoins: 170, costGems: 0, minLevel: 4 },
+  { id: "shipbottle",    name: "Ship in a Bottle",  emoji: ICONS.ship, costCoins: 200, costGems: 0, minLevel: 5 },
+  { id: "cattree",       name: "Cat Tree",          emoji: ICONS.cattree, costCoins: 260, costGems: 0, minLevel: 7 },
+  { id: "recordplayer",  name: "Record Player",     emoji: ICONS.record, costCoins: 260, costGems: 0, minLevel: 7 },
+  { id: "cuckooclock",   name: "Cuckoo Clock",      emoji: ICONS.cuckoo, costCoins: 280, costGems: 0, minLevel: 7 },
+  { id: "vacuum",        name: "Robot Vacuum",      emoji: ICONS.vacuum, costCoins: 380, costGems: 3, minLevel: 8 },
+  { id: "popcorn",       name: "Popcorn Cart",      emoji: ICONS.popcorn, costCoins: 320, costGems: 0, minLevel: 9 },
+  { id: "telescope",     name: "Telescope",         emoji: ICONS.telescope, costCoins: 400, costGems: 0, minLevel: 10 },
+  { id: "fountain",      name: "Indoor Fountain",   emoji: ICONS.fountain, costCoins: 450, costGems: 0, minLevel: 11 },
 ];
 
 const CHEST_ITEM_ID = "pedestal";
+// Everyone has these from the start.
+const STARTER_ITEMS = ["bed"];
+
+// Plants that grow over time, faster with every completed task: fully grown after
+// this many days alone, or this many tasks alone.
+const GROWTH = { ivy: { days: 45, tasks: 90 } };
+const SEEDLING = 0.16;
 
 // 2: free spots on the floor, on furniture and on the walls (1: slab cells)
 const PLACEMENT_VERSION = 2;
@@ -200,4 +227,4 @@ const MORNING_END_HOUR = 12;
 
 const NIGHT_START_HOUR = 20;
 
-export { ACHIEVEMENTS, BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BONUS_TASK_COINS, BONUS_TASK_GEMS, BONUS_TASK_RATE, BOOST_CHANCE_PER_COMPLETION, BOOST_COOLDOWN_MS, BOOST_DURATION_MS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_ITEM_ID, CHEST_OPEN_MS, CHEST_PURCHASE_OPEN_MS, CHEST_XP, COIN_REWARD, CONFETTI_COUNT, CUSTOM_REPEAT_DEFAULT_MS, DAILY_GOALS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FIRST_TASK_COINS_MULT, FIRST_TASK_GEM_CHANCE, FUN_TASK_COINS, FUN_TASK_XP, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, HIGHLIGHT_COUNT, ICE_AGE_OPTIONS, IMPORTANCE_COLORS, MORNING_END_HOUR, MULTIPLIER_MAX, MULTIPLIER_MIN, NIGHT_START_HOUR, PLACEMENT_VERSION, RATE_PROMPT_TIMEOUT, RATING_BONUS_RATE, REMINDER_HOUR, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STORAGE_KEY, STREAK_BONUS_MAX, STREAK_BONUS_PER_DAY, STREAK_BONUS_START_DAY, STREAK_FREEZE_GEM_COST, TIME_BONUS_COINS, VERSION, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_BASE_LEVEL, XP_REWARD, importanceColor };
+export { ACHIEVEMENTS, BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BONUS_TASK_COINS, BONUS_TASK_GEMS, BONUS_TASK_RATE, BOOST_CHANCE_PER_COMPLETION, BOOST_COOLDOWN_MS, BOOST_DURATION_MS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_ITEM_ID, CHEST_OPEN_MS, CHEST_PURCHASE_OPEN_MS, CHEST_XP, COIN_REWARD, COMPANIONS, COMPANION_ITEM_ID, CONFETTI_COUNT, CUSTOM_REPEAT_DEFAULT_MS, DAILY_GOALS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FIRST_TASK_COINS_MULT, FIRST_TASK_GEM_CHANCE, FUN_TASK_COINS, FUN_TASK_XP, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, GROWTH, HIGHLIGHT_COUNT, ICE_AGE_OPTIONS, IMPORTANCE_COLORS, MORNING_END_HOUR, MULTIPLIER_MAX, MULTIPLIER_MIN, NIGHT_START_HOUR, PLACEMENT_VERSION, RATE_PROMPT_TIMEOUT, RATING_BONUS_RATE, REMINDER_HOUR, REPEAT_VALUES, SCHEMA_VERSION, SEEDLING, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY, STREAK_BONUS_MAX, STREAK_BONUS_PER_DAY, STREAK_BONUS_START_DAY, STREAK_FREEZE_GEM_COST, TIME_BONUS_COINS, VERSION, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_BASE_LEVEL, XP_REWARD, importanceColor };

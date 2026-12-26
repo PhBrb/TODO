@@ -1,10 +1,14 @@
 // 3D view of the reward room: renderer, camera and frame loop.
 //   room-layout.js       where items may stand
 //   room-geometry.js     modelling toolkit
-//   room-models.js       furniture and decorations, room-models-cozy.js the second collection
+//   room-models.js       furniture and decorations, room-models-cozy.js and room-models-playful.js
+//                        the second and third collection
 //   room-parts.js        colours and building blocks of the models
 //   room-animations.js   items with moving parts
+//   room-animations-playful.js  items that do something when tapped, with room-birds.js,
+//                        room-ivy.js, room-vacuum.js and room-sky.js
 //   room-wind.js         the fan and its wind
+//   room-pet.js          the cat or dog and everything it does (room-pet-*.js, room-cat*.js, room-dog*.js)
 //   room-shell.js        floor, walls, window
 //   room-lighting.js     soft light and shadows
 //   room-textures.js     wood, fabric, stone and other surfaces
@@ -19,14 +23,16 @@ import { roomSizeForLevel, WALL_HEIGHT } from "./room-layout.js";
 import { createLighting } from "./room-lighting.js";
 import { reloadFresh } from "./room-recovery.js";
 import { createRoomScene } from "./room-scene.js";
-import { SHOP_ITEMS } from "./game-constants.js";
+import { GROWTH, SHOP_ITEMS } from "./game-constants.js";
+import { ICONS } from "./game-icons.js";
 import { Game } from "./game.js";
 
 const CAMERA_FOV = 20;
 const CAMERA_AZIMUTH = Math.PI / 4;
 const CAMERA_POLAR = THREE.MathUtils.degToRad(57);
-// A resting room only breathes; the full frame rate is kept for touches.
-const IDLE_FRAME_MS = 1000 / 24;
+// A resting room only breathes; the full frame rate is kept for touches and for a
+// pet on its way.
+const IDLE_FRAME_MS = 1000 / 30;
 const ACTIVE_MS = 400;
 const SLOW_FRAME_MS = 55;
 const SLOW_FRAMES_LIMIT = 8;
@@ -48,7 +54,7 @@ function createRoom(container, getSceneDesc) {
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 1, 200);
   const lighting = createLighting(renderer, scene);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const room = createRoomScene({ scene, lighting, reducedMotion });
+  const room = createRoomScene({ scene, camera, lighting, reducedMotion });
   let shaderFailed = false;
   renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
     console.error("Room shader failed", gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertexShader), gl.getShaderInfoLog(fragmentShader));
@@ -77,9 +83,17 @@ function createRoom(container, getSceneDesc) {
     },
     // Returns true if the tap did something else than selecting or turning the
     // item, "select" if it did something and the item should be selected as well.
-    onItemTap(id) {
+    onItemTap(id, part) {
       if (id === "fan") {
         room.toggleFan();
+        return "select";
+      }
+      if (id === "cat") {
+        room.pet.tap(part);
+        return true;
+      }
+      if (room.tap(id)) {
+        if (GROWTH[id] && !examplePlacements) tellGrowth(id);
         return "select";
       }
       if (id !== "pedestal" || examplePlacements) return false;
@@ -211,6 +225,7 @@ function createRoom(container, getSceneDesc) {
     if (pixelRatio <= 1 && !economical) {
       economical = true;
       lighting.economize();
+      room.pet?.economize();
       return;
     }
     const lowest = pixelRatio > 1 ? 1 : MIN_PIXEL_RATIO;
@@ -242,7 +257,7 @@ function createRoom(container, getSceneDesc) {
   function animate(now) {
     if (!animating) return;
     requestAnimationFrame(animate);
-    const active = interaction.isDragging() || now - lastActive < ACTIVE_MS;
+    const active = interaction.isDragging() || room.pet?.moving || now - lastActive < ACTIVE_MS;
     if (!active && now - lastFrame < IDLE_FRAME_MS - 4) return;
     const elapsed = now - lastFrame;
     lastFrame = now;
@@ -268,12 +283,15 @@ function createRoom(container, getSceneDesc) {
   return {
     refresh,
     renderFrame,
+    camera,
+    get pet() { return room.pet; },
     reduceQuality,
     setVisibleHeightRatio(ratio) {
       container.style.height = Math.min(100, Math.max(0, ratio * 100)) + "%";
       resize();
     },
     stop() { animating = false; },
+    room,
     // Page coordinates of an item, for tests.
     screenPosition(id) {
       const item = room.items.get(id);
@@ -308,13 +326,25 @@ function setExample(shown) {
 function describeRoom() {
   const level = Game.levelFromXp(Game.state.xp);
   if (!examplePlacements) {
-    return { size: roomSizeForLevel(level), placements: Game.state.placedItems, chest: describeChest() };
+    return {
+      size: roomSizeForLevel(level), placements: Game.state.placedItems, companion: Game.state.companion, chest: describeChest(),
+      growth: Object.fromEntries(Object.keys(GROWTH).map((id) => [id, Game.plantGrowth(id)])),
+    };
   }
   return {
     size: roomSizeForLevel(Math.max(level, ...SHOP_ITEMS.map((item) => item.minLevel))),
     placements: examplePlacements,
+    companion: Game.state.companion,
     chest: { state: "ready", fraction: 0 },
+    growth: {}, // everything fully grown
   };
+}
+
+function tellGrowth(id) {
+  const percent = Math.floor(Game.plantGrowth(id) * 100);
+  Game.emitToast(percent < 100
+    ? `${ICONS.herb} ${percent}% grown ${ICONS.emDash} every completed task helps it grow`
+    : `${ICONS.herb} Fully grown and in bloom`);
 }
 
 window.Room = { create: createRoom, setExample, isExample: () => examplePlacements !== null };

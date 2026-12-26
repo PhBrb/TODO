@@ -1345,6 +1345,29 @@ body.actions-hidden .subtask-add { display: none; }
   cursor: not-allowed;
 }
 
+/* Cat or dog */
+.companion-picker {
+  display: flex;
+  width: 100%;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 10px;
+  background: #e6e2ff;
+}
+
+.shop-item .companion-picker button {
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+}
+
+.shop-item .companion-picker button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
 .shop-item.locked { opacity: 0.55; }
 .shop-item .item-lock { font-size: 0.75rem; color: var(--muted); }
 .shop-item .ice-age-duration {

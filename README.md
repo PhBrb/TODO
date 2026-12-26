@@ -10,9 +10,13 @@ The app is a static site in `docs/`, deployed to GitHub Pages by `.github/workfl
 
 The 3D room is built entirely in code, without model or texture downloads. Each item is merged into one vertex-coloured mesh, and `docs/room-lighting.js` lights the scene with a dome of 25 small shadow maps that are only redrawn when something moves.
 
-To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js` or `docs/room-models-cozy.js`. Moving parts go into `docs/room-animations.js`.
+To add an item: list it in `SHOP_ITEMS` (`docs/game-constants.js`), describe its size and favourite places in `docs/room-layout.js`, and model it in `docs/room-models.js`, `docs/room-models-cozy.js` or `docs/room-models-playful.js`. Moving parts go into `docs/room-animations.js` or `docs/room-animations-playful.js`, with shared helpers in `docs/room-animation-parts.js`. The largest ones have files of their own: `room-vacuum.js`, `room-birds.js`, `room-ivy.js` and `room-sky.js` (the shooting stars of the telescope).
 
-Tap an item to select it, tap it again to turn it, drag it to move it. Drag anywhere else to pan, pinch to zoom, double-tap the background to reset the view.
+An animation with a `tap` function plays when the item is tapped. Items in `GROWTH` (`docs/game-constants.js`) grow with the days since they were bought and the tasks completed since then.
+
+The companion is a cat or a dog, chosen on its card in the shop. Both share the `docs/room-pet*.js` files: `room-pet-rig.js` and `room-pet-poses.js` move the bones, `room-pet-body.js` walks and jumps, `room-pet-nav.js` knows where it can walk and sit, `room-pet-space.js` checks its jumps against the real shapes of the furniture, `room-pet-mind.js` decides what it does next, and `room-pet-ball.js` is the ball the dog fetches. What makes a cat a cat and a dog a dog is in `room-cat.js` and `room-dog.js` (behaviour) and `room-cat-model.js` and `room-dog-model.js` (looks). To let it sit on a new item, add the item to `SEATS` in `room-pet-nav.js`; dogs only use soft seats. To let an item react to it, see `reacting` in `docs/room-animation-parts.js`. Tap the companion to pet it, tap the ball to throw it, and tap the ivy in bloom to send the cat after a butterfly.
+
+Tap an item to select it, tap it again to turn it, drag it to move it. Items that do something when they are tapped turn with a double tap instead. Drag anywhere else to pan, pinch to zoom, double-tap the background to reset the view.
 
 ## Android app (Capacitor)
 
