@@ -1,7 +1,6 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
-import { renderBalances } from "./app-ui.js";
-import { showToast } from "./app-ui.js";
+import { closeUndo, renderBalances, showToast } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { buildSelect } from "./app-util.js";
 import { exportBackupFile, isNative, notificationPermissionStatus, openNotificationSettings } from "./native-bridge.js";
@@ -197,22 +196,63 @@ function iceAgeNode(ctx) {
   return card;
 }
 
+function canBuyNow(item) {
+  return !Game.itemIsOwned(item.id) && Game.itemIsUnlockable(item)
+    && Game.state.coins >= item.costCoins && Game.state.gems >= item.costGems;
+}
+
+const ALL_FILTER = { id: "all", label: "All", test: () => true };
+const SHOP_FILTERS = [
+  ALL_FILTER,
+  { id: "affordable", label: `${ICONS.coin} Can buy now`, test: canBuyNow },
+  ...Game.SHOP_CATEGORIES.map((c) => ({ id: c.id, label: `${c.emoji} ${c.name}`, test: (item) => item.category === c.id })),
+];
+
+// The filter chips that lead to something on this tab, with the number of items.
+function renderShopFilters(ctx, items) {
+  const { shopFilters } = AppUI.els;
+  const left = shopFilters.scrollLeft;
+  shopFilters.innerHTML = "";
+  for (const filter of SHOP_FILTERS) {
+    if (ctx.shopTab === "owned" && filter.id === "affordable") continue;
+    const count = items.filter(filter.test).length;
+    if (count === 0 && filter.id !== ctx.shopFilter && filter.id !== "affordable") continue;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.dataset.filter = filter.id;
+    chip.textContent = `${filter.label} ${count}`;
+    chip.setAttribute("aria-pressed", String(filter.id === ctx.shopFilter));
+    chip.addEventListener("click", () => {
+      ctx.shopFilter = filter.id;
+      renderShop(ctx);
+      AppUI.els.shopContent.scrollTop = 0;
+    });
+    shopFilters.appendChild(chip);
+  }
+  shopFilters.scrollLeft = left;
+}
+
 function renderShop(ctx) {
   const { shopContent } = AppUI.els;
   shopContent.innerHTML = "";
-  if (ctx.shopTab === "shop") {
+  if (ctx.shopTab === "shop" && ctx.shopFilter === "all") {
     shopContent.appendChild(streakFreezeNode(ctx));
     shopContent.appendChild(iceAgeNode(ctx));
   }
-  const items = ctx.shopTab === "shop"
+  const onTab = ctx.shopTab === "shop"
     ? Game.SHOP_ITEMS
     : Game.SHOP_ITEMS.filter((it) => Game.itemIsOwned(it.id));
-  if (ctx.shopTab === "owned" && items.length === 0) {
+  renderShopFilters(ctx, onTab);
+  const items = onTab.filter(SHOP_FILTERS.find((f) => f.id === ctx.shopFilter).test);
+  // What is already owned goes last; the rest stays in order of level.
+  if (ctx.shopTab === "shop") {
+    items.sort((a, b) => Game.itemIsOwned(a.id) - Game.itemIsOwned(b.id) || a.minLevel - b.minLevel);
+  }
+  if (items.length === 0) {
     const empty = document.createElement("p");
     empty.className = "shop-empty";
-    empty.textContent = "Nothing owned yet " + ICONS.emDash + " complete tasks to earn rewards!";
+    empty.textContent = "Nothing you can buy right now " + ICONS.emDash + " complete tasks to earn coins!";
     shopContent.appendChild(empty);
-    return;
   }
   for (const item of items) {
     shopContent.appendChild(shopItemNode(item, ctx.onBuy));
@@ -269,6 +309,7 @@ function renderAchievements() {
 
 function setShopTab(ctx, tab) {
   ctx.shopTab = tab;
+  ctx.shopFilter = ALL_FILTER.id;
   AppUI.els.tabShop.classList.toggle("active", tab === "shop");
   AppUI.els.tabOwned.classList.toggle("active", tab === "owned");
   renderShop(ctx);
@@ -415,6 +456,7 @@ function initOverlays() {
   const els = AppUI.els;
   const ctx = {
     shopTab: "shop",
+    shopFilter: ALL_FILTER.id,
     onBuy(item) {
       const result = Game.purchaseItem(item.id);
       if (result.ok) {
@@ -563,6 +605,7 @@ function initOverlays() {
     try {
       const data = JSON.parse(await file.text());
       if (!Game.importState(data)) throw new Error("invalid backup");
+      closeUndo();
       render();
       showToast(ICONS.folder + " Backup imported");
     } catch {

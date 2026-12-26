@@ -1,5 +1,7 @@
 import * as Game from "./game.js";
 import { AppUI } from "./app-state.js";
+import { closeAddPanel, openGroup } from "./app-add.js";
+import { showToast } from "./app-ui.js";
 import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, WEEKDAY_CHECKBOXES, createDueAtWheels, createFieldToggle, createWheel, deadlineInputValue, isRepeatingRepeat, labeledField, readScheduleValues } from "./app-util.js";
 import { ICONS } from "./game-icons.js";
 
@@ -528,9 +530,12 @@ function initForm() {
         }
       }
     }
+    const group = openGroup();
+    if (group) Game.moveTaskIntoGroup(taskId, group.id);
+    showToast(`${ICONS.check} Added to ${group ? group.title : isNonTask ? "Fun" : "Todo"}`);
     AppUI.els.taskInput.value = "";
     updateCreateFormMode();
-    AppUI.els.taskInput.focus();
+    closeAddPanel();
   });
 }
 

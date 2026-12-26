@@ -27,6 +27,7 @@ function defaultState() {
     dailyCompleted: 0,
     tasks: [],
     groups: [],
+    bin: [], // { task, deletedAt }: tasks the user deleted, newest last
     nextId: 1,
     firstTaskStreak: 0,
     lastFirstTaskDayKey: null,
@@ -237,13 +238,17 @@ function migrateState(raw) {
   for (const t of tasks) {
     if (t.groupId !== null && !seenGroupIds.has(t.groupId)) t.groupId = null;
   }
-  const allIds = [...tasks.map((t) => t.id), ...groups.map((g) => g.id)];
+  const bin = (Array.isArray(raw.bin) ? raw.bin : [])
+    .filter((e) => isRecord(e) && isRecord(e.task))
+    .map((e, i) => ({ task: migrateTask(e.task, i), deletedAt: num(e.deletedAt, Date.now()) }));
+  const allIds = [...tasks.map((t) => t.id), ...bin.map((e) => e.task.id), ...groups.map((g) => g.id)];
   return {
     coins: num(raw.coins, 0),
     gems: num(raw.gems, 0),
     dailyCompleted: num(raw.dailyCompleted, 0),
     tasks,
     groups,
+    bin,
     nextId: num(raw.nextId, allIds.length ? Math.max(...allIds) + 1 : 1),
     firstTaskStreak: num(raw.firstTaskStreak, 0),
     lastFirstTaskDayKey: str(raw.lastFirstTaskDayKey, null),

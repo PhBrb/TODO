@@ -81,6 +81,7 @@ export const ICONS = {
   paw: "🐾",
   pencil: "✎",
   pencils: "✏️",
+  picture: "🖼️",
   pin: "📌",
   plant: "🪴",
   play: "▶",

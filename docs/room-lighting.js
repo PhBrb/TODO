@@ -355,7 +355,7 @@ vGrain = grain;`);
 vec3 roomNormal = normalize(vRoomNormal);
 int kind = int(vSurface.z + 0.5);
 float relief = 0.0;
-if (kind >= ${TEXTURE.floor}) roomNormal = tileSurface(vRoomPosition, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb);
+if (kind >= ${TEXTURE.floor}) roomNormal = blockSurface(vRoomPosition, vGrain, roomNormal, kind == ${TEXTURE.wall}, diffuseColor.rgb);
 else relief = partSurface(kind, vGrain, diffuseColor.rgb);
 roomNormal = bendNormal(vRoomPosition, roomNormal, relief);`)
           .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(roomNormal, 0.0)).xyz);")

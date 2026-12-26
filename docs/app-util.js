@@ -113,20 +113,21 @@ function readScheduleValues(read) {
   return out;
 }
 
-// Ask for a group name when creating a group (via the "+" tab or a drag).
+// Ask for a group name when creating a group (via the "+" tab or a drag) or
+// renaming one.
 // Uses the in-app dialog - window.prompt() is not implemented in the Android
 // WebView and silently returns null there. Falls back to window.prompt where
 // no dialog is available. Returns null when the user cancels.
-async function promptGroupName() {
+async function promptGroupName(message = "Name for the new group:", current = "New group") {
   const dlg = typeof window !== "undefined" ? window.ConfirmDialog : null;
   let name = null;
   if (dlg && typeof dlg.prompt === "function") {
-    name = await dlg.prompt("Name for the new group:", "New group");
+    name = await dlg.prompt(message, current);
   } else if (typeof prompt === "function") {
-    name = prompt("Name for the new group:", "New group");
+    name = prompt(message, current);
   }
   if (name === null || name === undefined) return null;
-  return String(name).trim() || "New group";
+  return String(name).trim() || current;
 }
 
 function buildSelect(options, selected) {
