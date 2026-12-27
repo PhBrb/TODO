@@ -17,7 +17,7 @@ import { checkRecurringTasks } from "./game-schedule.js";
 import { createGroup, renameGroup, ensureBackupReminder, maybeAutoWeekReview, purgeBin, purgeOldCompletedTasks } from "./game-tasks.js";
 import { loadState, resetState, saveState, state, ui } from "./game-state.js";
 import { hydrateIcons } from "./game-icons.js";
-import { ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
+import { adoptAssistantState, ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
 
 ui.render = () => render();
 ui.showToast = (message) => showToast(message);
@@ -25,6 +25,7 @@ ui.promptDifficultyRating = (task) => promptDifficultyRating(task);
 
 AppUI.els.versionEl.textContent = "v" + VERSION;
 
+adoptAssistantState();
 const saved = loadState();
 if (saved) Object.assign(state, saved);
 rolloverCheckpoints();

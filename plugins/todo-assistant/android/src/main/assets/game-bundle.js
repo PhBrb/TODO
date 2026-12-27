@@ -273,6 +273,7 @@ var GameBundle = (function () {
         restoreFromBin: function () { return restoreFromBin; },
         rewardRate: function () { return rewardRate; },
         rolloverCheckpoints: function () { return rolloverCheckpoints; },
+        runAssistantFunction: function () { return runAssistantFunction; },
         saveState: function () { return saveState; },
         setAutoRemoveCompletedDays: function () { return setAutoRemoveCompletedDays; },
         setCompanion: function () { return setCompanion; },
@@ -515,7 +516,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.117.1";
+    var VERSION = "0.118.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -3827,8 +3828,137 @@ var GameBundle = (function () {
             return "no-deadline";
         return task.deadline - task.notifyBeforeMs <= now ? "past" : null;
     }
+    // docs/game-assistant.js
+    var game_assistant_exports = {};
+    __export(game_assistant_exports, {
+        runAssistantFunction: function () { return runAssistantFunction; }
+    });
+    var TITLE_MAX = 80;
+    var ASSISTANT_REPEATS = ["none", "daily", "weekly", "monthly"];
+    function fail(error, message) {
+        return { error: error, message: message };
+    }
+    function describeTask(task) {
+        var _a, _b;
+        var group = state.groups.find(function (g) { return g.id === task.groupId; });
+        var blockedBy = chainSatisfiesDependency(task) ? null : chainPredecessor(task);
+        return {
+            id: task.id,
+            title: task.title,
+            group: group ? group.title : null,
+            difficulty: (_a = task.difficulty) !== null && _a !== void 0 ? _a : null,
+            importance: (_b = task.importance) !== null && _b !== void 0 ? _b : 0,
+            fun: task.fun === true,
+            repeat: task.repeat,
+            deadline: hasActiveDeadline(task) ? task.deadline : null,
+            blockedBy: blockedBy ? blockedBy.title : null,
+            subtasks: task.subtasks.filter(function (st) { return !st.done; }).map(function (st) { return ({ id: st.id, title: st.title }); })
+        };
+    }
+    function listOpenTasks() {
+        return { tasks: sortHighlights(state.tasks.filter(function (t) { return !t.done; })).map(describeTask) };
+    }
+    function suggestTasks() {
+        var now = Date.now();
+        var tasks = sortHighlights(highlightTasks(), now).filter(chainSatisfiesDependency);
+        return {
+            tasks: tasks.map(function (task) {
+                var reasons = highlightRatingBreakdown(task, now).steps.filter(function (step) { return step.points > 0 && step.id !== "importance"; }).map(function (step) { return step.label; });
+                if (task.pinned)
+                    reasons.unshift("Pinned by the user");
+                return { task: describeTask(task), reasons: reasons };
+            })
+        };
+    }
+    function complete(item, action) {
+        var coins = state.coins, gems = state.gems, xp = state.xp;
+        action();
+        return { title: item.title, coins: state.coins - coins, gems: state.gems - gems, xp: state.xp - xp };
+    }
+    function completeSubtask(parent, subtask) {
+        if (subtask.done || parent.done)
+            return fail("already_done", "\"".concat(subtask.title, "\" is already completed."));
+        if (!chainSatisfiesDependency(parent)) {
+            return fail("blocked", "\"".concat(parent.title, "\" can only be worked on after \"").concat(chainPredecessor(parent).title, "\" is completed."));
+        }
+        if (!subtaskChainSatisfies(parent, subtask)) {
+            return fail("blocked", "\"".concat(subtask.title, "\" can only be completed after \"").concat(subtaskPredecessor(parent, subtask).title, "\"."));
+        }
+        var completed = complete(subtask, function () { return toggleSubtask(parent, subtask); });
+        return __assign(__assign({}, completed), { parentCompleted: parent.done });
+    }
+    function completeById(_a) {
+        var id = _a.id;
+        var task = state.tasks.find(function (t) { return t.id === id; });
+        if (!task) {
+            var parent = state.tasks.find(function (t) { return t.subtasks.some(function (st) { return st.id === id; }); });
+            if (parent)
+                return completeSubtask(parent, parent.subtasks.find(function (st) { return st.id === id; }));
+            return fail("not_found", "There is no task with id ".concat(id, ". List the open tasks to get valid ids."));
+        }
+        if (task.done)
+            return fail("already_done", "\"".concat(task.title, "\" is already completed."));
+        if (!chainSatisfiesDependency(task)) {
+            return fail("blocked", "\"".concat(task.title, "\" can only be completed after \"").concat(chainPredecessor(task).title, "\"."));
+        }
+        return __assign(__assign({}, complete(task, function () { return completeTask(task); })), { parentCompleted: false });
+    }
+    function repeatSchedule(repeat, deadline) {
+        if (deadline === null)
+            return { deadlineEnabled: false };
+        var at = new Date(deadline);
+        var two = function (n) { return String(n).padStart(2, "0"); };
+        var schedule = { deadlineEnabled: true, repeatTime: at.getHours() * 60 + at.getMinutes() };
+        if (repeat === "weekly") {
+            schedule.repeatWeekdays = [at.getDay()];
+            schedule.deadlineRule = { kind: "fixed", slots: [{ weekday: at.getDay(), time: "".concat(two(at.getHours()), ":").concat(two(at.getMinutes())) }] };
+        }
+        return schedule;
+    }
+    function createTask(args) {
+        var _a, _b, _c, _d, _e, _f;
+        var title = String((_a = args.title) !== null && _a !== void 0 ? _a : "").trim();
+        var difficulty = (_b = args.difficulty) !== null && _b !== void 0 ? _b : "easy";
+        var repeat = (_c = args.repeat) !== null && _c !== void 0 ? _c : "none";
+        var importance = (_d = args.importance) !== null && _d !== void 0 ? _d : 3;
+        var deadline = (_e = args.deadline) !== null && _e !== void 0 ? _e : null;
+        var groupName = String((_f = args.group) !== null && _f !== void 0 ? _f : "").trim();
+        var fun = args.fun === true;
+        if (!title)
+            return fail("invalid", "The title is empty.");
+        if (title.length > TITLE_MAX)
+            return fail("invalid", "The title is longer than ".concat(TITLE_MAX, " characters. Shorten it."));
+        if (!Object.prototype.hasOwnProperty.call(COIN_REWARD, difficulty))
+            return fail("invalid", "Unknown difficulty \"".concat(difficulty, "\". Use one of: ").concat(Object.keys(COIN_REWARD).join(", "), "."));
+        if (!ASSISTANT_REPEATS.includes(repeat))
+            return fail("invalid", "Unknown repeat \"".concat(repeat, "\". Use one of: ").concat(ASSISTANT_REPEATS.join(", "), "."));
+        if (!(importance >= 0 && importance <= 10))
+            return fail("invalid", "The importance must be between 0 and 10.");
+        if (deadline !== null && deadline <= Date.now())
+            return fail("invalid", "The deadline is in the past.");
+        if (fun && (deadline !== null || repeat !== "none"))
+            return fail("invalid", "Fun tasks can not have a deadline or repeat.");
+        var group = groupName ? state.groups.find(function (g) { return g.title.trim().toLowerCase() === groupName.toLowerCase(); }) : null;
+        if (groupName && !group) {
+            var names = state.groups.map(function (g) { return "\"".concat(g.title, "\""); }).join(", ");
+            return fail("invalid", "There is no group \"".concat(groupName, "\". ").concat(names ? "Existing groups: ".concat(names, ".") : "The user has no groups."));
+        }
+        var id = addTask(title, difficulty, repeat, deadline, importance, fun, 0);
+        if (repeat !== "none")
+            editTask(id, repeatSchedule(repeat, deadline));
+        if (group)
+            moveTaskIntoGroup(id, group.id);
+        return describeTask(state.tasks.find(function (t) { return t.id === id; }));
+    }
+    var ASSISTANT_FUNCTIONS = { listOpenTasks: listOpenTasks, suggestTasks: suggestTasks, completeTask: completeById, createTask: createTask };
+    function runAssistantFunction(name, args) {
+        if (args === void 0) { args = {}; }
+        rolloverCheckpoints();
+        checkRecurringTasks();
+        return ASSISTANT_FUNCTIONS[name](args);
+    }
     // docs/game.js
-    var Game = __assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign({}, game_constants_exports), game_state_exports), game_schedule_exports), game_progression_exports), game_pace_exports), game_rewards_exports), game_tasks_exports), game_shop_exports), game_rules_exports), game_notifications_exports);
+    var Game = __assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign({}, game_constants_exports), game_state_exports), game_schedule_exports), game_progression_exports), game_pace_exports), game_rewards_exports), game_tasks_exports), game_shop_exports), game_rules_exports), game_notifications_exports), game_assistant_exports);
     window.Game = Game;
     return __toCommonJS(game_exports);
 })();
