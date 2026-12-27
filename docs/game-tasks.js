@@ -355,7 +355,7 @@ function toggleSubtask(parent, subtask) {
       emitRender();
       return;
     }
-    awardSubtask(subtask);
+    awardSubtask(subtask, parent);
     if (parent.subtasks.every((st) => st.done) && !parent.done) {
       completeTask(parent);
       parent.completedViaSubtasks = true;
@@ -541,7 +541,7 @@ function completeTask(task) {
     for (const st of task.subtasks) {
       if (st.done) continue;
       st.done = true;
-      awardSubtask(st);
+      awardSubtask(st, task);
     }
   }
 

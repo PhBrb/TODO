@@ -16,6 +16,13 @@ function streakBonus(streak) {
   );
 }
 
+// Past its deadline. A repeating task whose deadline is switched off only shows
+// when it resets.
+function isOverdue(task, now = Date.now()) {
+  if (!task.deadline || (task.deadlineEnabled === false && task.repeat !== "none")) return false;
+  return task.deadline < now;
+}
+
 function shiftedDate(ts) {
   const d = new Date(ts);
   d.setHours(d.getHours() - (state.dayStartHour ?? 0));
@@ -325,4 +332,4 @@ function isoWeekKey(ts) {
   return `${isoWeekYear(d)}-${isoWeek(d)}`;
 }
 
-export { checkRecurringTasks, dayKey, daysInMonth, enabledAtMs, ignoreWindow, isIgnored, isoWeek, isoWeekKey, nextDeadlineFor, nextOccurrence, nextTimeOfDay, nthWeekdayOfMonth, prevRepeatKey, randomMultiplier, repeatKey, streakBonus, streakEndsAt, streakHasFailed, timeOfDayMs };
+export { checkRecurringTasks, dayKey, daysInMonth, enabledAtMs, ignoreWindow, isIgnored, isOverdue, isoWeek, isoWeekKey, nextDeadlineFor, nextOccurrence, nextTimeOfDay, nthWeekdayOfMonth, prevRepeatKey, randomMultiplier, repeatKey, streakBonus, streakEndsAt, streakHasFailed, timeOfDayMs };

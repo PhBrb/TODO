@@ -124,6 +124,7 @@ var GameBundle = (function () {
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
         NIGHT_START_HOUR: function () { return NIGHT_START_HOUR; },
         NOTIFY_GRACE_MS: function () { return NOTIFY_GRACE_MS; },
+        OVERDUE_RATE: function () { return OVERDUE_RATE; },
         PLACEMENT_VERSION: function () { return PLACEMENT_VERSION; },
         RATE_PROMPT_TIMEOUT: function () { return RATE_PROMPT_TIMEOUT; },
         RATING_BONUS_RATE: function () { return RATING_BONUS_RATE; },
@@ -217,6 +218,7 @@ var GameBundle = (function () {
         isBoostActive: function () { return isBoostActive; },
         isIgnored: function () { return isIgnored; },
         isNotificationRelevant: function () { return isNotificationRelevant; },
+        isOverdue: function () { return isOverdue; },
         isRecord: function () { return isRecord; },
         isoWeek: function () { return isoWeek; },
         isoWeekKey: function () { return isoWeekKey; },
@@ -352,6 +354,7 @@ var GameBundle = (function () {
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
         NIGHT_START_HOUR: function () { return NIGHT_START_HOUR; },
+        OVERDUE_RATE: function () { return OVERDUE_RATE; },
         PLACEMENT_VERSION: function () { return PLACEMENT_VERSION; },
         RATE_PROMPT_TIMEOUT: function () { return RATE_PROMPT_TIMEOUT; },
         RATING_BONUS_RATE: function () { return RATING_BONUS_RATE; },
@@ -517,7 +520,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.119.0";
+    var VERSION = "0.120.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -541,6 +544,7 @@ var GameBundle = (function () {
     var BIN_DAYS = 30;
     var BACKUP_TASK_TITLE = "create a backup";
     var SCHEMA_VERSION = 5;
+    var OVERDUE_RATE = 0.75;
     var TIME_BONUS_COINS = { too_easy: 0, easy: 5, medium: 10, hard: 20 };
     var COIN_REWARD = { too_easy: 0, easy: 10, medium: 25, hard: 50 };
     var DAILY_GOALS = [5, 10, 15, 25];
@@ -1621,6 +1625,7 @@ var GameBundle = (function () {
         enabledAtMs: function () { return enabledAtMs; },
         ignoreWindow: function () { return ignoreWindow; },
         isIgnored: function () { return isIgnored; },
+        isOverdue: function () { return isOverdue; },
         isoWeek: function () { return isoWeek; },
         isoWeekKey: function () { return isoWeekKey; },
         nextDeadlineFor: function () { return nextDeadlineFor; },
@@ -1643,6 +1648,12 @@ var GameBundle = (function () {
             return 1;
         var extraDays = streak - STREAK_BONUS_START_DAY + 1;
         return Math.min(STREAK_BONUS_MAX, 1 + extraDays * STREAK_BONUS_PER_DAY);
+    }
+    function isOverdue(task, now) {
+        if (now === void 0) { now = Date.now(); }
+        if (!task.deadline || task.deadlineEnabled === false && task.repeat !== "none")
+            return false;
+        return task.deadline < now;
     }
     function shiftedDate(ts) {
         var _a;
@@ -2107,9 +2118,12 @@ var GameBundle = (function () {
     function announceLevelUp() {
         emitToast("".concat(ICONS.party, " Level up! You are now level ").concat(levelFromXp(state.xp)));
     }
-    function awardSubtask(subtask) {
+    function taskRewardRate(task) {
+        return rewardRate() * (isOverdue(task) ? OVERDUE_RATE : 1);
+    }
+    function awardSubtask(subtask, parent) {
         var base = baseReward(subtask.difficulty);
-        var rate = rewardRate();
+        var rate = taskRewardRate(parent);
         var _a = payOut(base.coins * rate, base.xp * rate), coins = _a.coins, xp = _a.xp;
         var leveledUp = grantXpAndCoins(coins, 0, xp);
         subtask.reward = __assign({ coins: coins, gems: 0, xp: xp }, addEffort(base.xp));
@@ -2231,7 +2245,7 @@ var GameBundle = (function () {
     }
     function computeReward(task) {
         var streakMult = task.streak > 0 ? streakBonus(task.streak) : 1;
-        var rate = rewardRate();
+        var rate = taskRewardRate(task);
         var reward = baseReward(task.difficulty, streakMult);
         reward.gems = 0;
         if (GEM_CHANCE[task.difficulty] !== void 0 && Math.random() < GEM_CHANCE[task.difficulty] * rate) {
@@ -2304,6 +2318,8 @@ var GameBundle = (function () {
             msg += " ".concat(ICONS.fire, " ").concat(task.streak);
         if (reward.timeBonus > 0)
             msg += " ".concat(ICONS.timeLimit, " +").concat(reward.timeBonus, " on time");
+        if (isOverdue(task, task.completedAt))
+            msg += " ".concat(ICONS.alarm, " overdue -").concat(Math.round((1 - OVERDUE_RATE) * 100), "%");
         if (firstBonus && firstBonus.streak >= 3) {
             msg += " ".concat(ICONS.sunrise, " first task x").concat(state.firstTaskStreak);
         }
@@ -2918,7 +2934,7 @@ var GameBundle = (function () {
                 emitRender();
                 return;
             }
-            awardSubtask(subtask);
+            awardSubtask(subtask, parent);
             if (parent.subtasks.every(function (st) { return st.done; }) && !parent.done) {
                 completeTask(parent);
                 parent.completedViaSubtasks = true;
@@ -3128,7 +3144,7 @@ var GameBundle = (function () {
                     if (st.done)
                         continue;
                     st.done = true;
-                    awardSubtask(st);
+                    awardSubtask(st, task);
                 }
             }
             catch (e_34_1) { e_34 = { error: e_34_1 }; }
