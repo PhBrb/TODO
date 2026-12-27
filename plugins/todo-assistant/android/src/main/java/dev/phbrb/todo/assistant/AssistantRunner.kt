@@ -30,6 +30,7 @@ object AssistantRunner {
     private const val TAG = "AssistantRunner"
     private const val PAGE_TIMEOUT_MS = 10_000L
     private const val PAGE_RETRY_MS = 200L
+    private val READ_ONLY = setOf("listOpenTasks", "listCompletedTasks", "getTaskDetails", "suggestTasks")
 
     /** Held while Rhino works on the mirror, so the page can not start in between. */
     private val mutex = Mutex()
@@ -88,8 +89,7 @@ object AssistantRunner {
             ?.let { JSONObject(it) }
             ?: throw UnavailableException("The tasks could not be read. The user has to open the TODO app once.")
         val result = output.getJSONObject("result")
-        val changesTasks = name == "completeTask" || name == "createTask"
-        if (changesTasks && !result.has("error")) {
+        if (name !in READ_ONLY && !result.has("error")) {
             // Stored or not at all, even if the assistant cancels the call now.
             withContext(NonCancellable) { store(context, output) }
         }

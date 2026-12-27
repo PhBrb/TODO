@@ -54,9 +54,13 @@ The Android app exposes functions to on-device AI assistants (Android 16+, e.g. 
 | Function | Purpose |
 | --- | --- |
 | `listOpenTasks` | All open tasks, for the assistant to find the one the user talks about |
+| `listCompletedTasks` | The last 50 completed tasks, and when repeating ones open again |
+| `getTaskDetails` | One task: deadline, streak and when it ends, open and completed subtasks |
 | `suggestTasks` | What to do next: the Highlight tab with the reasons for each task |
 | `completeTask` | Completes a task or subtask by id and pays out the reward |
 | `createTask` | Title, and optionally deadline, difficulty, importance, repeat, group, fun |
+| `updateTask` | Changes title, deadline, difficulty, importance, repeat or group |
+| `undoLastAction` | Takes back the last of up to 10 actions by an assistant (`state.assistantActions`) |
 
 The assistant matches what the user said to a task itself; the app only accepts ids. `res/xml/app_metadata.xml` and the KDoc in `TodoAppFunctionService.kt` tell it to ask back when more than one task could be meant.
 

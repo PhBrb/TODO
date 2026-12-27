@@ -247,6 +247,25 @@ function streakHasFailed(task, now) {
   return true;
 }
 
+// When the streak is lost if the task is not completed again before that, or
+// null without a streak. Ignores that a streak freeze may save it.
+function streakEndsAt(task, now = Date.now()) {
+  if (task.streak === 0 || task.streakDayKeys.length === 0) return null;
+  const from = Math.max(now, state.iceAgeUntil);
+  if (task.repeat === "custom") return Math.max(from, customStreakEnd(task));
+  if (streakHasFailed(task, from)) return from;
+  const d = shiftedDate(from);
+  const [y, m, day, h] = [d.getFullYear(), d.getMonth(), d.getDate(), state.dayStartHour ?? 0];
+  const monday = day - ((d.getDay() + 6) % 7);
+  for (let i = 1; i <= 4; i++) {
+    const start = task.repeat === "monthly" ? new Date(y, m + i, 1, h)
+      : task.repeat === "weekly" ? new Date(y, m, monday + 7 * i, h)
+      : new Date(y, m, day + i, h);
+    if (streakHasFailed(task, start.getTime())) return start.getTime();
+  }
+  return null;
+}
+
 function checkRecurringTasks() {
   const now = Date.now();
   let changed = false;
@@ -306,4 +325,4 @@ function isoWeekKey(ts) {
   return `${isoWeekYear(d)}-${isoWeek(d)}`;
 }
 
-export { checkRecurringTasks, dayKey, daysInMonth, enabledAtMs, ignoreWindow, isIgnored, isoWeek, isoWeekKey, nextDeadlineFor, nextOccurrence, nextTimeOfDay, nthWeekdayOfMonth, prevRepeatKey, randomMultiplier, repeatKey, streakBonus, streakHasFailed, timeOfDayMs };
+export { checkRecurringTasks, dayKey, daysInMonth, enabledAtMs, ignoreWindow, isIgnored, isoWeek, isoWeekKey, nextDeadlineFor, nextOccurrence, nextTimeOfDay, nthWeekdayOfMonth, prevRepeatKey, randomMultiplier, repeatKey, streakBonus, streakEndsAt, streakHasFailed, timeOfDayMs };
