@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FUN_TASK_COINS, FUN_TASK_XP, GOAL_REWARD, HIGHLIGHT_COUNT, RATING_BONUS_RATE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
+import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FUN_TASK_COINS, FUN_TASK_EFFORT, FUN_TASK_XP, GOAL_REWARD, HIGHLIGHT_COUNT, RATING_BONUS_RATE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
 import { normalizeRule } from "./game-rules.js";
 import { addEffort, payOut, removeEffort, rewardRate } from "./game-pace.js";
 import { applyFirstTaskBonus, maybeStartBoost } from "./game-progression.js";
@@ -507,7 +507,7 @@ function completeFunTask(task) {
   task.completedAt = Date.now();
   const rate = rewardRate();
   const { coins, xp } = payOut(FUN_TASK_COINS * rate, FUN_TASK_XP * rate);
-  task.reward = { coins, gems: 0, xp, ...addEffort(FUN_TASK_XP) };
+  task.reward = { coins, gems: 0, xp, ...addEffort(FUN_TASK_EFFORT) };
   const leveledUp = grantXpAndCoins(coins, 0, xp);
   logCompletion(task, task.reward);
   emitToast(`${ICONS.party} +${coins} ${ICONS.coin}`);

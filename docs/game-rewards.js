@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_OPEN_MS, CHEST_XP, COIN_REWARD, DAILY_GOALS, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, MORNING_END_HOUR, NIGHT_START_HOUR, OVERDUE_RATE, TIME_BONUS_COINS, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_REWARD } from "./game-constants.js";
+import { ACHIEVEMENTS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_OPEN_MS, CHEST_XP, COIN_REWARD, DAILY_GOALS, EFFORT, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, MORNING_END_HOUR, NIGHT_START_HOUR, OVERDUE_RATE, TIME_BONUS_COINS, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_REWARD } from "./game-constants.js";
 import { addEffort, payOut, rewardRate } from "./game-pace.js";
 import { chestReady, isBoostActive, levelFromXp } from "./game-progression.js";
 import { isOverdue, randomMultiplier, repeatKey, streakBonus, streakHasFailed } from "./game-schedule.js";
@@ -45,7 +45,7 @@ function awardSubtask(subtask, parent) {
   const rate = taskRewardRate(parent);
   const { coins, xp } = payOut(base.coins * rate, base.xp * rate);
   const leveledUp = grantXpAndCoins(coins, 0, xp);
-  subtask.reward = { coins, gems: 0, xp, ...addEffort(base.xp) };
+  subtask.reward = { coins, gems: 0, xp, ...addEffort(EFFORT[subtask.difficulty]) };
   if (leveledUp) {
     announceLevelUp();
   } else if (coins > 0) {
@@ -143,7 +143,7 @@ function computeReward(task) {
     if (Math.random() < rate) reward.gems += BONUS_TASK_GEMS;
   }
   reward.timeBonus = Math.round(applyTimeBonus(task, reward) * rate);
-  const effort = addEffort(reward.xp);
+  const effort = addEffort(EFFORT[task.difficulty] || 0);
   return { ...reward, ...payOut(reward.coins * rate, reward.xp * rate), ...effort };
 }
 
