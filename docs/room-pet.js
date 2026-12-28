@@ -27,10 +27,12 @@ const HEART_SIZE = 0.2;
 const SNORE_SECONDS = 3;
 const PURR_SECONDS = 0.7;
 
-function symbol(draw) {
+// sharpness: more pixels, for fine lines.
+function symbol(draw, sharpness = 1) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 96;
+  canvas.width = canvas.height = 96 * sharpness;
   const ctx = canvas.getContext("2d");
+  ctx.scale(sharpness, sharpness);
   ctx.translate(48, 48);
   draw(ctx);
   const texture = new THREE.CanvasTexture(canvas);
@@ -65,21 +67,21 @@ function drawZ(ctx) {
   }
 }
 
-// Small arcs on both sides, like the lines around something that hums.
+// Short wavy lines on both sides, for something that purrs.
 function drawHum(ctx) {
-  ctx.lineCap = "round";
-  ctx.lineWidth = 2.6;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.lineWidth = 1.9;
   ctx.strokeStyle = "#8a5a48";
-  for (const side of [0, Math.PI]) for (const [radius, spread] of [[35, 0.3], [42, 0.42]]) {
+  for (const side of [-1, 1]) for (const [y, from, to] of [[-3, 31, 47], [6, 30, 44]]) {
     ctx.beginPath();
-    ctx.arc(0, 0, radius, side - spread, side + spread);
+    for (let x = from; x <= to; x += 0.5) ctx.lineTo(side * x, y + Math.sin((x - from) * 0.72) * 2.1);
     ctx.stroke();
   }
 }
 
 // Hearts and Zs that rise from its head, and the hum of a purring cat.
 function createEffects(parent, head) {
-  const maps = { heart: symbol(drawHeart), snore: symbol(drawZ), purr: symbol(drawHum) };
+  const maps = { heart: symbol(drawHeart), snore: symbol(drawZ), purr: symbol(drawHum, 4) };
   const flying = [];
   const at = new THREE.Vector3();
 
@@ -114,8 +116,10 @@ function createEffects(parent, head) {
         if (f.kind === "purr") {
           const u = f.t / PURR_SECONDS;
           f.sprite.position.copy(f.from);
-          f.sprite.scale.setScalar(1.05 + u * 0.22);
-          f.sprite.material.opacity = 0.6 * Math.sin(Math.PI * Math.min(1, u));
+          // Trembles instead of spreading out like sound.
+          f.sprite.position.y += Math.sin(f.t * 45) * 0.008;
+          f.sprite.scale.setScalar(1.15);
+          f.sprite.material.opacity = 0.7 * Math.sin(Math.PI * Math.min(1, u));
           if (u >= 1) remove(f);
           continue;
         }
