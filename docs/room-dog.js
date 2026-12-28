@@ -490,7 +490,7 @@ function manners(pet) {
   function* affection() {
     yield* approach();
     body.setPose("beg", { happy: 1, headPitch: -0.15, headAhead: 0.12, tailWave: 1.6 }, 1.5);
-    effects.hearts(6);
+    effects.hearts(3, 0.6); // once it is up
     for (let t = 0, total = 2.8; t < total;) {
       t += yield;
       const env = envelope(t, total, 0.4);
@@ -509,7 +509,7 @@ function manners(pet) {
     body.setPose("stand", { happy: 1, tailWave: 1.6 });
     yield* wiggle(1.2);
     if (!pet.seat && Math.random() < 0.5) {
-      effects.hearts(3);
+      effects.hearts(2);
       yield* rollOver();
     }
     yield* pant(between(1.5, 2.5));

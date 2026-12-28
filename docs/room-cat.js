@@ -350,7 +350,7 @@ function manners(pet) {
     }
     yield* walkTo(dish, { speed: 0.6 });
     treats.shrink(1, 0.35);
-    effects.hearts(3);
+    effects.hearts(2);
     yield* faceViewer(0.35);
     yield* rollOver();
     treats.clear();
@@ -377,12 +377,12 @@ function manners(pet) {
     yield* approach();
     body.setPose("sit", { tailWave: 0.4 });
     yield* body.hold(0.4);
-    effects.hearts(2);
+    effects.hearts(1);
     yield* slowBlink();
     // Purrs with its whole body, leaning to one side and the other.
     body.lookAt(null);
     body.setPose("stand", { happy: 1, headPitch: -0.12, headAhead: 0.05, tail: 1.5, tailCurl: 0.5, tailWave: 0.7 });
-    effects.hearts(6);
+    effects.hearts(3);
     for (let t = 0, total = 3.8; t < total;) {
       t += yield;
       const env = envelope(t, total, 0.4);

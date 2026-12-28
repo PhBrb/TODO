@@ -422,7 +422,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     if (asleep) {
       // Smiles without waking up.
       body.setPose("curl", { happy: 1, headUp: -0.23 });
-      effects.hearts(3);
+      effects.hearts(2);
       yield* body.hold(2.4);
       body.setPose("curl");
       for (let t = 0, puff = 1; t < 14;) {
@@ -446,7 +446,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     const pose = lying ? "loaf" : "sit";
     body.lookAt(viewer());
     yield* body.hold(0.35);
-    effects.hearts(4);
+    effects.hearts(2);
     body.setPose(pose, { happy: 1, headRoll: 0.28, tailWave: 0.7 });
     for (let t = 0; t < 2.6;) {
       t += yield;
@@ -461,7 +461,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     if (petted > 2 && !seat && Math.random() < 0.6) {
       petted = 0;
       yield* faceViewer(0.35);
-      effects.hearts(3);
+      effects.hearts(2);
       yield* rollOver();
     }
     yield* lookAround(1.5);
@@ -480,7 +480,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     yield* sniff(thing);
     yield* faceViewer(0.8);
     body.setPose("sit", { happy: 1, tailWave: 0.6 });
-    effects.hearts(2);
+    effects.hearts(1);
     yield* body.hold(1.4);
     yield* sit(2);
   }
@@ -530,7 +530,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
     yield* body.turnTo(vehicle()?.place.heading ?? body.heading, 3);
     const relaxed = Math.random() < 0.3;
     body.setPose(relaxed ? "loaf" : "sit", relaxed ? { tailWave: 0.3 } : manners.sitting());
-    effects.hearts(2);
+    effects.hearts(1);
     while (seat?.rides && vehicle() && !vehicle().docked) yield* lookAround(1.5);
     yield* body.hold(0.6);
   }
@@ -666,7 +666,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
         yield* body.jump(point(inside.x, floor(inside.x, inside.z), inside.z), floor);
         yield* faceViewer(0.3);
         body.setPose("sit", { happy: 1, tailWave: 0.7 });
-        effects.hearts(4);
+        effects.hearts(2);
         yield* body.hold(1.8);
         body.setPose("sit");
         yield* manners.speak();
@@ -705,7 +705,7 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
       if (pets && treat) {
         // Nothing gets between a pet and its treat.
         pets = 0;
-        effects.hearts(2);
+        effects.hearts(1);
       }
       if (called && !body.airborne && !restless) {
         called = false;

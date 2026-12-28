@@ -22,7 +22,8 @@ import { createTreats } from "./room-pet-treats.js";
 
 const SPECIES = { cat: CAT, dog: DOG };
 
-const HEART_SECONDS = 1.7;
+const HEART_SECONDS = 2.4;
+const HEART_SIZE = 0.2;
 const SNORE_SECONDS = 3;
 
 function symbol(draw) {
@@ -36,23 +37,16 @@ function symbol(draw) {
   return texture;
 }
 
+// A plain, slightly uneven heart, as if cut out of felt.
 function drawHeart(ctx) {
-  const shape = (k) => {
-    ctx.beginPath();
-    ctx.moveTo(0, 30 * k);
-    ctx.bezierCurveTo(-52 * k, -4 * k, -28 * k, -42 * k, 0, -17 * k);
-    ctx.bezierCurveTo(28 * k, -42 * k, 52 * k, -4 * k, 0, 30 * k);
-    ctx.closePath();
-  };
-  shape(1.28);
-  ctx.fillStyle = "#fff6f2";
-  ctx.fill();
-  shape(1);
-  ctx.fillStyle = "#ff6f86";
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.beginPath();
-  ctx.ellipse(-15, -13, 7, 4.5, -0.7, 0, Math.PI * 2);
+  ctx.moveTo(-2, 33);
+  ctx.bezierCurveTo(-46, 2, -38, -31, -17, -31);
+  ctx.bezierCurveTo(-7, -31, -1, -24, 1, -16);
+  ctx.bezierCurveTo(5, -26, 13, -32, 21, -30);
+  ctx.bezierCurveTo(40, -26, 40, 4, -2, 33);
+  ctx.closePath();
+  ctx.fillStyle = "#cf5f62";
   ctx.fill();
 }
 
@@ -84,8 +78,8 @@ function createEffects(parent, head) {
   }
 
   return {
-    hearts(count) {
-      for (let i = 0; i < count; i++) rise("heart", i * 0.3, (i % 2 ? 1 : -1) * (0.5 + 0.5 * Math.random()));
+    hearts(count, delay = 0) {
+      for (let i = 0; i < count; i++) rise("heart", delay + i * 0.75, (i % 2 ? 1 : -1) * (0.5 + 0.5 * Math.random()));
     },
     snore() { rise("snore"); },
     update(dt) {
@@ -105,12 +99,13 @@ function createEffects(parent, head) {
           flying.splice(flying.indexOf(f), 1);
           continue;
         }
-        const sway = heart ? f.side * (0.12 + u * 0.3) + Math.sin(f.drift + f.t * 3) * 0.06 : 0.1 + u * 0.4 + Math.sin(f.t * 2.4) * 0.06;
+        const sway = heart ? f.side * (0.14 + u * 0.16) + Math.sin(f.drift + f.t * 1.8) * 0.04 : 0.1 + u * 0.4 + Math.sin(f.t * 2.4) * 0.06;
         // Along the screen: x and -z together point to the right.
-        f.sprite.position.set(f.from.x + sway * 0.7, f.from.y + u * (heart ? 0.95 : 0.9), f.from.z - sway * 0.7);
-        const pop = heart ? Math.min(1, f.t * 6) * (1 + 0.25 * Math.exp(-f.t * 7) * Math.sin(f.t * 22)) : 0.45 + u * 0.7;
-        f.sprite.scale.setScalar((heart ? 0.34 : 0.3) * pop);
-        f.sprite.material.opacity = Math.min(1, u * 8) * Math.min(1, (1 - u) * 3);
+        f.sprite.position.set(f.from.x + sway * 0.7, f.from.y + u * (heart ? 0.6 : 0.9), f.from.z - sway * 0.7);
+        const pop = heart ? 0.6 + 0.4 * Math.min(1, f.t * 2.5) : 0.45 + u * 0.7;
+        f.sprite.scale.setScalar((heart ? HEART_SIZE : 0.3) * pop);
+        if (heart) f.sprite.material.rotation = f.side * -0.22;
+        f.sprite.material.opacity = Math.min(1, u * 8) * Math.min(1, (1 - u) * (heart ? 2 : 3)) * (heart ? 0.9 : 1);
       }
     },
     dispose() {
