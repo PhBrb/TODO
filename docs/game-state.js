@@ -60,6 +60,7 @@ function defaultState() {
     backupReminderSnoozedAt: 0,
     completionLog: [],
     lastWeekReviewKey: null,
+    assistantActions: [], // what an AI assistant did last and can undo, see game-assistant.js
   };
 }
 
@@ -330,6 +331,7 @@ function migrateState(raw) {
     backupReminderSnoozedAt: num(raw.backupReminderSnoozedAt, 0),
     completionLog,
     lastWeekReviewKey: str(raw.lastWeekReviewKey, null),
+    assistantActions: Array.isArray(raw.assistantActions) ? raw.assistantActions.filter(isRecord) : [],
   };
 }
 

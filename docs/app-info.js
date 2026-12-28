@@ -18,7 +18,7 @@ const INFO_SECTIONS = [
   {
     heading: ICONS.sparkles + " Features",
     items: [
-      "Difficulty (too easy " + ICONS.arrowRight + " hard) sets the coin/XP reward; deadlines count down and turn red when overdue.",
+      "Difficulty (too easy " + ICONS.arrowRight + " hard) sets the coin/XP reward; deadlines count down and turn red when overdue. An overdue task and its subtasks pay 25% less, however late it is.",
       () => "Coins, XP and gem chances adapt to your usual day, the average of your last 7 days: the more you usually complete, the less a single task pays, and the other way round. Harder tasks and subtasks count too. Your rewards right now: x" + rewardRate().toFixed(2) + ".",
       "Notify " + ICONS.bell + ": open the block in the task form and pick how many days/hours/minutes before the deadline you want a notification (Android app only). It is skipped if the task is done, deleted, ignored or has a new deadline by then; repeating tasks notify again for every new deadline.",
       "Time limit: the label is a toggle (off collapses the wheels and means no limit); set days/hours/minutes - the " + ICONS.play + " Start button on the task is always visible, finish within the limit for a bonus.",
