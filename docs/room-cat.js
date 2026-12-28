@@ -28,7 +28,7 @@ const CAT_PAWS = {
 // What the cat does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
   const { body, extra, extraPaws, pos, focus, viewer, touch, prey, head, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink, yawn, sniff, rollOver, strollGoal, effects, treats } = pet;
-  const { hand, table, come, munch, thanks, dine, sitAndCatch } = treatActs(pet, { hurry: RUN });
+  const { hand, table, come, munch, savor, approach, dine, sitAndCatch } = treatActs(pet, { hurry: RUN });
 
   function* meow() {
     for (let t = 0; t < 0.65;) {
@@ -300,7 +300,7 @@ function manners(pet) {
     }
     yield* faceViewer(0.4);
     yield* munch(1.5);
-    yield* thanks();
+    yield* savor();
   }
 
   function* lapCream() {
@@ -314,9 +314,9 @@ function manners(pet) {
     });
     if (!done) {
       yield* sitAndCatch("snack");
-      return;
+      return null;
     }
-    yield* groom();
+    return groom;
   }
 
   // Sniffs at it, rubs its cheeks on it, rolls in it, and then it goes wild.
@@ -369,10 +369,41 @@ function manners(pet) {
       extra.headRoll += Math.sin(t * 5) * 0.18 * (1 - t / 2.2);
       extra.roll += Math.sin(t * 5 + 0.8) * 0.06 * (1 - t / 2.2);
     }
-    yield* thanks();
+    yield* savor();
+  }
+
+  // Blinks slowly, which is how cats say it, and then rubs its cheeks on somebody's legs.
+  function* affection() {
+    yield* approach();
+    body.setPose("sit", { tailWave: 0.4 });
+    yield* body.hold(0.4);
+    effects.hearts(2);
+    yield* slowBlink();
+    // Purrs with its whole body, leaning to one side and the other.
+    body.lookAt(null);
+    body.setPose("stand", { happy: 1, headPitch: -0.12, headAhead: 0.05, tail: 1.5, tailCurl: 0.5, tailWave: 0.7 });
+    effects.hearts(6);
+    for (let t = 0, total = 3.8; t < total;) {
+      t += yield;
+      const env = envelope(t, total, 0.4);
+      const rub = Math.sin(t * 3.3);
+      extra.headRoll += rub * 0.5 * env;
+      extra.headYaw -= rub * 0.35 * env;
+      extra.headAhead += Math.abs(rub) * 0.05 * env;
+      extra.slide += rub * 0.06 * env;
+      extra.roll += rub * 0.1 * env;
+      extra.bend += Math.sin(t * 3.3 - 0.7) * 0.35 * env;
+      extra.puff += Math.sin(t * 40) * 0.006 * env;
+    }
+    body.setPose("sit", { happy: 1, headRoll: 0.25, tailWave: 0.6 });
+    body.lookAt(viewer());
+    yield* body.hold(0.7);
+    yield* meow();
+    yield* body.hold(0.8);
   }
 
   return {
+    affection,
     treats: { snack: catchCracker, bowl: lapCream, special: goWild },
     speak: meow,
     idle: groom,

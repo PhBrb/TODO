@@ -55,7 +55,7 @@ const DOG_PAWS = {
 // What the dog does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
   const { body, effects, extra, extraPaws, pos, focus, viewer, touch, towards, point, walkTo, climbUp, faceViewer, lookAround, sit, ball, rollOver, treats } = pet;
-  const { hand, come, munch, thanks, snap, dine, sitAndCatch } = treatActs(pet, { hurry: RUN });
+  const { hand, come, munch, savor, approach, snap, dine, sitAndCatch } = treatActs(pet, { hurry: RUN });
 
   function* bark(times = 2, onBark = () => {}) {
     for (let i = 0; i < times; i++) {
@@ -425,7 +425,7 @@ function manners(pet) {
       extra.mouth += smoothstep(t, 0.25, 0.6) * 0.9;
     }
     yield* munch(1.4);
-    yield* thanks();
+    yield* savor();
   }
 
   // Wolfs it down so fast that the bowl slides over the floor, and it has to follow.
@@ -441,7 +441,6 @@ function manners(pet) {
       treats.slide(Math.sin(body.heading) * push, Math.cos(body.heading) * push);
     });
     if (!done) yield* sitAndCatch("snack");
-    else yield* pant(between(2, 3));
   }
 
   function* whirl() {
@@ -484,11 +483,40 @@ function manners(pet) {
     yield* snap(0.9);
     yield* body.hold(0.25);
     yield* munch(2);
-    yield* thanks();
-    yield* wiggle(1);
+    yield* savor();
+  }
+
+  // Jumps up at somebody, licks their hands, and wants its belly rubbed.
+  function* affection() {
+    yield* approach();
+    body.setPose("beg", { happy: 1, headPitch: -0.15, headAhead: 0.12, tailWave: 1.6 }, 1.5);
+    effects.hearts(6);
+    for (let t = 0, total = 2.8; t < total;) {
+      t += yield;
+      const env = envelope(t, total, 0.4);
+      const lick = Math.max(0, Math.sin(t * 11));
+      extra.mouth += (0.2 + lick * 0.25) * env;
+      extra.tongue += lick * env;
+      extra.headPitch -= lick * 0.16 * env;
+      extra.headRoll += Math.sin(t * 2.4) * 0.22 * env;
+      extra.roll += Math.sin(t * 2.4) * 0.05 * env;
+      // Its paws reach for them.
+      const paddle = Math.sin(t * 8) * 0.05;
+      extraPaws.frontL = [0, (0.12 + paddle) * env, 0.16 * env];
+      extraPaws.frontR = [0, (0.12 - paddle) * env, 0.16 * env];
+      wag(t, total);
+    }
+    body.setPose("stand", { happy: 1, tailWave: 1.6 });
+    yield* wiggle(1.2);
+    if (!pet.seat && Math.random() < 0.5) {
+      effects.hearts(3);
+      yield* rollOver();
+    }
+    yield* pant(between(1.5, 2.5));
   }
 
   return {
+    affection,
     treats: { snack: balanceBiscuit, bowl: wolfDown, special: showTricks },
     speak: () => bark(2),
     * idle() { yield* pick([givePaw, () => pant(5), tilt])(); },

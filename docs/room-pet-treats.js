@@ -322,15 +322,22 @@ export function treatActs(pet, { hurry }) {
     treats.clear();
   }
 
-  function* thanks() {
+  // Licks its lips. How it says thank you comes afterwards, see `affection` in
+  // room-cat.js and room-dog.js.
+  function* savor() {
     yield* faceViewer(0.45);
     body.setPose("sit", { tailWave: 1 });
     body.lookAt(viewer());
     yield* lickLips();
-    effects.hearts(5);
-    body.setPose("sit", { happy: 1, headRoll: 0.25, tailWave: 1.1 });
-    yield* body.hold(2);
-    body.lookAt(null);
+  }
+
+  // Comes closer to whoever gave it the treat.
+  function* approach() {
+    const cost = (c) => Math.hypot(c.x - pos.x, c.z - pos.z) * 0.35 - (c.x + c.z) * 0.5;
+    const goal = pet.nav.stage.reduce((best, c) => (cost(c) < cost(best) ? c : best));
+    yield* walkTo(goal, { speed: hurry });
+    yield* faceViewer(0.15);
+    body.lookAt(viewer());
   }
 
   // Opens its mouth for something that flies towards it. Returns when it has it.
@@ -367,7 +374,7 @@ export function treatActs(pet, { hurry }) {
     treats.settled();
     body.setPose("stand", { tailWave: 1 });
     yield* body.hold(0.3);
-    yield* thanks();
+    yield* savor();
     return true;
   }
 
@@ -379,8 +386,8 @@ export function treatActs(pet, { hurry }) {
     treats.toss(id, hand(), { seconds: 1 });
     yield* snap(1);
     yield* munch(1.6);
-    yield* thanks();
+    yield* savor();
   }
 
-  return { hand, table, come, lickLips, munch, thanks, snap, dine, sitAndCatch };
+  return { hand, table, come, lickLips, munch, savor, approach, snap, dine, sitAndCatch };
 }

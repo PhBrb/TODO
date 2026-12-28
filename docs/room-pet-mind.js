@@ -563,9 +563,11 @@ export function createPetMind({ species, body, effects, focus, viewer, touch, sa
       body.setPose("loaf", { eyes: 1.1 });
       yield* body.hold(0.6);
     }
-    yield* manners.treats[treat]();
+    const afterwards = yield* manners.treats[treat]();
     treat = null;
     treats.clear();
+    yield* manners.affection();
+    if (afterwards) yield* afterwards();
     yield* sit(between(1.5, 3));
   }
 
