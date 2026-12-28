@@ -90,6 +90,7 @@ export const ICONS = {
   noEntry: "🚫",
   okHand: "👌",
   pancakes: "🥞",
+  palette: "🎨",
   party: "🎉",
   paw: "🐾",
   pencil: "✎",

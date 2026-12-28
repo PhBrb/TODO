@@ -122,6 +122,10 @@ var GameBundle = (function () {
         HIGHLIGHT_COUNT: function () { return HIGHLIGHT_COUNT; },
         ICE_AGE_OPTIONS: function () { return ICE_AGE_OPTIONS; },
         IMPORTANCE_COLORS: function () { return IMPORTANCE_COLORS; },
+        LOOKS: function () { return LOOKS; },
+        LOOK_FREE_ITEM_PRICE: function () { return LOOK_FREE_ITEM_PRICE; },
+        LOOK_PRICES: function () { return LOOK_PRICES; },
+        LOOK_SOFT_ITEMS: function () { return LOOK_SOFT_ITEMS; },
         MORNING_END_HOUR: function () { return MORNING_END_HOUR; },
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
@@ -166,6 +170,7 @@ var GameBundle = (function () {
         baseReward: function () { return baseReward; },
         buildRewardMessage: function () { return buildRewardMessage; },
         buyIceAge: function () { return buyIceAge; },
+        buyLook: function () { return buyLook; },
         buyStreakFreeze: function () { return buyStreakFreeze; },
         buyTreat: function () { return buyTreat; },
         chainHead: function () { return chainHead; },
@@ -187,6 +192,7 @@ var GameBundle = (function () {
         completeTask: function () { return completeTask; },
         computeReward: function () { return computeReward; },
         createGroup: function () { return createGroup; },
+        currentLook: function () { return currentLook; },
         dayKey: function () { return dayKey; },
         dayNumber: function () { return dayNumber; },
         daysInMonth: function () { return daysInMonth; },
@@ -234,6 +240,10 @@ var GameBundle = (function () {
         levelFromXp: function () { return levelFromXp; },
         levelStartXp: function () { return levelStartXp; },
         loadState: function () { return loadState; },
+        lookFits: function () { return lookFits; },
+        lookIsOwned: function () { return lookIsOwned; },
+        lookPrice: function () { return lookPrice; },
+        looksFor: function () { return looksFor; },
         maybeAutoWeekReview: function () { return maybeAutoWeekReview; },
         maybeStartBoost: function () { return maybeStartBoost; },
         maybeSuggestDifficultyReduction: function () { return maybeSuggestDifficultyReduction; },
@@ -314,6 +324,7 @@ var GameBundle = (function () {
         uncompleteTask: function () { return uncompleteTask; },
         upcomingNotifications: function () { return upcomingNotifications; },
         updateStreak: function () { return updateStreak; },
+        wearLook: function () { return wearLook; },
         weekCompletions: function () { return weekCompletions; },
         xpForLevel: function () { return xpForLevel; }
     });
@@ -359,6 +370,10 @@ var GameBundle = (function () {
         HIGHLIGHT_COUNT: function () { return HIGHLIGHT_COUNT; },
         ICE_AGE_OPTIONS: function () { return ICE_AGE_OPTIONS; },
         IMPORTANCE_COLORS: function () { return IMPORTANCE_COLORS; },
+        LOOKS: function () { return LOOKS; },
+        LOOK_FREE_ITEM_PRICE: function () { return LOOK_FREE_ITEM_PRICE; },
+        LOOK_PRICES: function () { return LOOK_PRICES; },
+        LOOK_SOFT_ITEMS: function () { return LOOK_SOFT_ITEMS; },
         MORNING_END_HOUR: function () { return MORNING_END_HOUR; },
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
@@ -478,6 +493,7 @@ var GameBundle = (function () {
         noEntry: "\uD83D\uDEAB",
         okHand: "\uD83D\uDC4C",
         pancakes: "\uD83E\uDD5E",
+        palette: "\uD83C\uDFA8",
         party: "\uD83C\uDF89",
         paw: "\uD83D\uDC3E",
         pencil: "\u270E",
@@ -534,7 +550,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.124.0";
+    var VERSION = "0.125.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -708,6 +724,53 @@ var GameBundle = (function () {
         { id: "pinball", name: "Pinball Machine", emoji: ICONS.pinball, costCoins: 900, costGems: 0, minLevel: 10, category: "tech" },
         { id: "clawmachine", name: "Claw Machine", emoji: ICONS.claw, costCoins: 960, costGems: 0, minLevel: 10, category: "tech" }
     ];
+    var LOOKS = [
+        { id: "rose", name: "Rose", kind: "color", color: 15239071 },
+        { id: "red", name: "Cherry", kind: "color", color: 13191760 },
+        { id: "orange", name: "Apricot", kind: "color", color: 15769698 },
+        { id: "yellow", name: "Honey", kind: "color", color: 15779920 },
+        { id: "mint", name: "Mint", kind: "color", color: 8376238 },
+        { id: "green", name: "Forest", kind: "color", color: 5212763 },
+        { id: "blue", name: "Sky", kind: "color", color: 5938418 },
+        { id: "lavender", name: "Lavender", kind: "color", color: 11046880 },
+        { id: "white", name: "Snow", kind: "color", color: 15657960 },
+        { id: "black", name: "Charcoal", kind: "color", color: 4868952 },
+        { id: "walnut", name: "Walnut", kind: "material", hard: true, color: 8014384, texture: "wood", rough: 0.5 },
+        { id: "porcelain", name: "Porcelain", kind: "material", hard: true, color: 14937589, texture: "none", rough: 0.12 },
+        { id: "knit", name: "Knitted", kind: "material", soft: true, color: 15126446, texture: "knit", rough: 1 },
+        { id: "silk", name: "Silk", kind: "material", soft: true, color: 14262452, texture: "none", rough: 0.28 },
+        { id: "rainbow", name: "Rainbow", kind: "rainbow", color: 15913573, rainbow: true },
+        { id: "gold", name: "Gold", kind: "gold", color: 15906874, texture: "none", rough: 0.2, glow: 0.12, glitter: true }
+    ];
+    var LOOK_PRICES = { color: 0.3, material: 0.6, rainbow: 1, gold: 1.5 };
+    var LOOK_FREE_ITEM_PRICE = 360;
+    var LOOK_SOFT_ITEMS = [
+        "chair",
+        "doormat",
+        "lamp",
+        "boba",
+        "bed",
+        "rug",
+        "beanbag",
+        "roundrug",
+        "cushions",
+        "slippers",
+        "teddy",
+        "pouf",
+        "coatrack",
+        "floorlamp",
+        "armchair",
+        "bunny",
+        "readingtent",
+        "dogbed",
+        "cattree",
+        "penguin",
+        "fox",
+        "wreath",
+        "snowman",
+        "sofa",
+        "christmastree"
+    ];
     var SHOP_CATEGORIES = [
         { id: "furniture", name: "Furniture", emoji: ICONS.couch },
         { id: "lights", name: "Lights", emoji: ICONS.bulb },
@@ -769,6 +832,7 @@ var GameBundle = (function () {
         isRecord: function () { return isRecord; },
         itemIsOwned: function () { return itemIsOwned; },
         loadState: function () { return loadState; },
+        lookFits: function () { return lookFits; },
         migrateAchievements: function () { return migrateAchievements; },
         migratePlacedItems: function () { return migratePlacedItems; },
         migrateState: function () { return migrateState; },
@@ -1244,6 +1308,8 @@ var GameBundle = (function () {
             // another number gives another arrangement
             plants: {},
             // itemId -> { at, tasks }: when it was bought, and after how many tasks
+            looks: {},
+            // itemId -> { used, owned }: ids of LOOKS; used is null for the original look
             achievements: { unlocked: [], stats: defaultAchievementStats() },
             dayStartHour: 0,
             uiSheetHeightVh: 0,
@@ -1418,8 +1484,37 @@ var GameBundle = (function () {
         }
         return plants;
     }
-    function migrateAchievements(raw) {
+    function lookFits(itemId, look) {
+        if (itemId === COMPANION_ITEM_ID)
+            return false;
+        return LOOK_SOFT_ITEMS.includes(itemId) ? !look.hard : !look.soft;
+    }
+    function migrateLooks(raw, ownedIds) {
         var e_9, _a;
+        var looks = {};
+        var _loop_2 = function (id) {
+            var saved = isRecord(raw) && isRecord(raw[id]) ? raw[id] : {};
+            var owned = LOOKS.filter(function (look) { return lookFits(id, look) && Array.isArray(saved.owned) && saved.owned.includes(look.id); }).map(function (look) { return look.id; });
+            if (owned.length)
+                looks[id] = { used: owned.includes(saved.used) ? saved.used : null, owned: owned };
+        };
+        try {
+            for (var ownedIds_2 = __values(ownedIds), ownedIds_2_1 = ownedIds_2.next(); !ownedIds_2_1.done; ownedIds_2_1 = ownedIds_2.next()) {
+                var id = ownedIds_2_1.value;
+                _loop_2(id);
+            }
+        }
+        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        finally {
+            try {
+                if (ownedIds_2_1 && !ownedIds_2_1.done && (_a = ownedIds_2.return)) _a.call(ownedIds_2);
+            }
+            finally { if (e_9) throw e_9.error; }
+        }
+        return looks;
+    }
+    function migrateAchievements(raw) {
+        var e_10, _a;
         var stats = defaultAchievementStats();
         var rawStats = isRecord(raw) && isRecord(raw.stats) ? raw.stats : {};
         try {
@@ -1428,12 +1523,12 @@ var GameBundle = (function () {
                 stats[key] = num(rawStats[key], 0);
             }
         }
-        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        catch (e_10_1) { e_10 = { error: e_10_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_9) throw e_9.error; }
+            finally { if (e_10) throw e_10.error; }
         }
         var validIds = new Set(ACHIEVEMENTS.map(function (a) { return a.id; }));
         var unlocked = Array.isArray(raw && raw.unlocked) ? raw.unlocked.filter(function (id) { return validIds.has(id); }) : [];
@@ -1456,7 +1551,7 @@ var GameBundle = (function () {
         }).slice(-500);
     }
     function migrateState(raw) {
-        var e_10, _a, e_11, _b;
+        var e_11, _a, e_12, _b;
         var _c, _d;
         if (!isRecord(raw))
             return null;
@@ -1485,12 +1580,12 @@ var GameBundle = (function () {
                 groups.push({ id: id, title: str(g.title, "Group"), createdAt: num(g.createdAt, Date.now()) });
             }
         }
-        catch (e_10_1) { e_10 = { error: e_10_1 }; }
+        catch (e_11_1) { e_11 = { error: e_11_1 }; }
         finally {
             try {
                 if (_f && !_f.done && (_a = _e.return)) _a.call(_e);
             }
-            finally { if (e_10) throw e_10.error; }
+            finally { if (e_11) throw e_11.error; }
         }
         try {
             for (var tasks_1 = __values(tasks), tasks_1_1 = tasks_1.next(); !tasks_1_1.done; tasks_1_1 = tasks_1.next()) {
@@ -1499,12 +1594,12 @@ var GameBundle = (function () {
                     t.groupId = null;
             }
         }
-        catch (e_11_1) { e_11 = { error: e_11_1 }; }
+        catch (e_12_1) { e_12 = { error: e_12_1 }; }
         finally {
             try {
                 if (tasks_1_1 && !tasks_1_1.done && (_b = tasks_1.return)) _b.call(tasks_1);
             }
-            finally { if (e_11) throw e_11.error; }
+            finally { if (e_12) throw e_12.error; }
         }
         var bin = (Array.isArray(raw.bin) ? raw.bin : []).filter(function (e) { return isRecord(e) && isRecord(e.task); }).map(function (e, i) { return ({ task: migrateTask(e.task, i), deletedAt: num(e.deletedAt, Date.now()) }); });
         var allIds = __spreadArray(__spreadArray(__spreadArray([], __read(tasks.map(function (t) { return t.id; })), false), __read(bin.map(function (e) { return e.task.id; })), false), __read(groups.map(function (g) { return g.id; })), false);
@@ -1541,6 +1636,7 @@ var GameBundle = (function () {
             ownedItems: ownedIds,
             placedItems: migratePlacedItems(raw.placedItems, ownedIds),
             plants: migratePlants(raw.plants, ownedIds, achievements.stats.totalCompleted),
+            looks: migrateLooks(raw.looks, ownedIds),
             achievements: achievements,
             dayStartHour: dayStartHour,
             uiSheetHeightVh: Math.min(95, Math.max(0, num(raw.uiSheetHeightVh, 0))),
@@ -1823,7 +1919,7 @@ var GameBundle = (function () {
         return nextOccurrence(task, fromMs);
     }
     function ignoreWindow(task, now) {
-        var e_12, _a;
+        var e_13, _a;
         if (now === void 0) { now = Date.now(); }
         var rule = task.ignoreRule;
         if (!rule || rule.kind !== "fixed" || !rule.slots.length)
@@ -1841,12 +1937,12 @@ var GameBundle = (function () {
                     start = cand;
             }
         }
-        catch (e_12_1) { e_12 = { error: e_12_1 }; }
+        catch (e_13_1) { e_13 = { error: e_13_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_12) throw e_12.error; }
+            finally { if (e_13) throw e_13.error; }
         }
         if (start === null || now < start)
             return null;
@@ -1939,7 +2035,7 @@ var GameBundle = (function () {
         return null;
     }
     function checkRecurringTasks() {
-        var e_13, _a, e_14, _b;
+        var e_14, _a, e_15, _b;
         var now = Date.now();
         var changed = false;
         try {
@@ -1953,18 +2049,18 @@ var GameBundle = (function () {
                         task.done = false;
                         task.completedAt = null;
                         try {
-                            for (var _e = (e_14 = void 0, __values(task.subtasks)), _f = _e.next(); !_f.done; _f = _e.next()) {
+                            for (var _e = (e_15 = void 0, __values(task.subtasks)), _f = _e.next(); !_f.done; _f = _e.next()) {
                                 var st = _f.value;
                                 st.done = false;
                                 st.reward = null;
                             }
                         }
-                        catch (e_14_1) { e_14 = { error: e_14_1 }; }
+                        catch (e_15_1) { e_15 = { error: e_15_1 }; }
                         finally {
                             try {
                                 if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
                             }
-                            finally { if (e_14) throw e_14.error; }
+                            finally { if (e_15) throw e_15.error; }
                         }
                         var next = nextDeadlineFor(task, now);
                         task.deadline = next === null || next === Infinity ? task.deadline : next;
@@ -2001,12 +2097,12 @@ var GameBundle = (function () {
                 }
             }
         }
-        catch (e_13_1) { e_13 = { error: e_13_1 }; }
+        catch (e_14_1) { e_14 = { error: e_14_1 }; }
         finally {
             try {
                 if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
             }
-            finally { if (e_13) throw e_13.error; }
+            finally { if (e_14) throw e_14.error; }
         }
         if (changed) {
             saveState();
@@ -2177,8 +2273,8 @@ var GameBundle = (function () {
             item.reward = __assign(__assign({}, item.reward), { coins: 0, gems: 0, xp: 0, chestEarned: false, chestId: null });
     }
     function resetRewards() {
-        var e_15, _a, e_16, _b;
-        var coins = state.coins, gems = state.gems, xp = state.xp, chests = state.chests, boostUntil = state.boostUntil, boostCooldownUntil = state.boostCooldownUntil, streakFreezes = state.streakFreezes, ownedItems = state.ownedItems, placedItems = state.placedItems, plants = state.plants, roomSeed = state.roomSeed;
+        var e_16, _a, e_17, _b;
+        var coins = state.coins, gems = state.gems, xp = state.xp, chests = state.chests, boostUntil = state.boostUntil, boostCooldownUntil = state.boostCooldownUntil, streakFreezes = state.streakFreezes, ownedItems = state.ownedItems, placedItems = state.placedItems, plants = state.plants, looks = state.looks, roomSeed = state.roomSeed;
         var tasks = __spreadArray(__spreadArray([], __read(state.tasks), false), __read(state.bin.map(function (entry) { return entry.task; })), false);
         var items = tasks.flatMap(function (task) { return __spreadArray([task], __read(task.subtasks), false); });
         var rewards = items.map(function (item) { return ({ item: item, before: item.reward }); });
@@ -2189,48 +2285,49 @@ var GameBundle = (function () {
                 entry.after = entry.item.reward;
             }
         }
-        catch (e_15_1) { e_15 = { error: e_15_1 }; }
+        catch (e_16_1) { e_16 = { error: e_16_1 }; }
         finally {
             try {
                 if (rewards_1_1 && !rewards_1_1.done && (_a = rewards_1.return)) _a.call(rewards_1);
             }
-            finally { if (e_15) throw e_15.error; }
+            finally { if (e_16) throw e_16.error; }
         }
         var fresh = defaultState();
         try {
-            for (var _c = __values(["coins", "gems", "xp", "chests", "boostUntil", "boostCooldownUntil", "streakFreezes", "ownedItems", "placedItems", "plants", "roomSeed", "rewardCarry"]), _d = _c.next(); !_d.done; _d = _c.next()) {
+            for (var _c = __values(["coins", "gems", "xp", "chests", "boostUntil", "boostCooldownUntil", "streakFreezes", "ownedItems", "placedItems", "plants", "looks", "roomSeed", "rewardCarry"]), _d = _c.next(); !_d.done; _d = _c.next()) {
                 var key = _d.value;
                 state[key] = fresh[key];
             }
         }
-        catch (e_16_1) { e_16 = { error: e_16_1 }; }
+        catch (e_17_1) { e_17 = { error: e_17_1 }; }
         finally {
             try {
                 if (_d && !_d.done && (_b = _c.return)) _b.call(_c);
             }
-            finally { if (e_16) throw e_16.error; }
+            finally { if (e_17) throw e_17.error; }
         }
         saveState();
         emitRender();
         var used = false;
         return function () {
-            var e_17, _a;
+            var e_18, _a, e_19, _b;
+            var _c, _d;
             if (used)
                 return;
             used = true;
             try {
                 for (var rewards_2 = __values(rewards), rewards_2_1 = rewards_2.next(); !rewards_2_1.done; rewards_2_1 = rewards_2.next()) {
-                    var _b = rewards_2_1.value, item = _b.item, before = _b.before, after = _b.after;
+                    var _e = rewards_2_1.value, item = _e.item, before = _e.before, after = _e.after;
                     if (item.reward === after)
                         item.reward = before;
                 }
             }
-            catch (e_17_1) { e_17 = { error: e_17_1 }; }
+            catch (e_18_1) { e_18 = { error: e_18_1 }; }
             finally {
                 try {
                     if (rewards_2_1 && !rewards_2_1.done && (_a = rewards_2.return)) _a.call(rewards_2);
                 }
-                finally { if (e_17) throw e_17.error; }
+                finally { if (e_18) throw e_18.error; }
             }
             state.coins += coins;
             state.gems += gems;
@@ -2243,6 +2340,20 @@ var GameBundle = (function () {
             state.placedItems = __spreadArray(__spreadArray([], __read(placedItems), false), __read(state.placedItems.filter(function (p) { return bought.includes(p.itemId); })), false);
             state.ownedItems = __spreadArray(__spreadArray([], __read(ownedItems), false), __read(bought), false);
             state.plants = __assign(__assign({}, state.plants), plants);
+            try {
+                for (var _f = __values(Object.entries(looks)), _g = _f.next(); !_g.done; _g = _f.next()) {
+                    var _h = __read(_g.value, 2), id = _h[0], _j = _h[1], used2 = _j.used, owned = _j.owned;
+                    var since = state.looks[id];
+                    state.looks[id] = { used: (_c = since === null || since === void 0 ? void 0 : since.used) !== null && _c !== void 0 ? _c : used2, owned: __spreadArray([], __read(/* @__PURE__ */ new Set(__spreadArray(__spreadArray([], __read(owned), false), __read((_d = since === null || since === void 0 ? void 0 : since.owned) !== null && _d !== void 0 ? _d : []), false))), false) };
+                }
+            }
+            catch (e_19_1) { e_19 = { error: e_19_1 }; }
+            finally {
+                try {
+                    if (_g && !_g.done && (_b = _f.return)) _b.call(_f);
+                }
+                finally { if (e_19) throw e_19.error; }
+            }
             state.roomSeed = roomSeed;
             saveState();
             emitRender();
@@ -2370,7 +2481,7 @@ var GameBundle = (function () {
         return state.achievements.unlocked.includes(id);
     }
     function trackAchievement(progress) {
-        var e_18, _a, e_19, _b;
+        var e_20, _a, e_21, _b;
         var stats = state.achievements.stats;
         try {
             for (var _c = __values(Object.entries(progress)), _d = _c.next(); !_d.done; _d = _c.next()) {
@@ -2379,12 +2490,12 @@ var GameBundle = (function () {
                     stats[key] = Math.max(stats[key], value);
             }
         }
-        catch (e_18_1) { e_18 = { error: e_18_1 }; }
+        catch (e_20_1) { e_20 = { error: e_20_1 }; }
         finally {
             try {
                 if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
             }
-            finally { if (e_18) throw e_18.error; }
+            finally { if (e_20) throw e_20.error; }
         }
         var collectorGoal = ACHIEVEMENTS.find(function (a) { return a.id === "collector"; }).goal;
         var checks = [
@@ -2415,17 +2526,17 @@ var GameBundle = (function () {
                 }
             }
         }
-        catch (e_19_1) { e_19 = { error: e_19_1 }; }
+        catch (e_21_1) { e_21 = { error: e_21_1 }; }
         finally {
             try {
                 if (checks_1_1 && !checks_1_1.done && (_b = checks_1.return)) _b.call(checks_1);
             }
-            finally { if (e_19) throw e_19.error; }
+            finally { if (e_21) throw e_21.error; }
         }
         return newly;
     }
     function announceAchievements(ids) {
-        var e_20, _a;
+        var e_22, _a;
         try {
             for (var ids_1 = __values(ids), ids_1_1 = ids_1.next(); !ids_1_1.done; ids_1_1 = ids_1.next()) {
                 var id = ids_1_1.value;
@@ -2434,12 +2545,12 @@ var GameBundle = (function () {
                     emitToast("".concat(ICONS.trophy, " Achievement unlocked: ").concat(a.name, "!"));
             }
         }
-        catch (e_20_1) { e_20 = { error: e_20_1 }; }
+        catch (e_22_1) { e_22 = { error: e_22_1 }; }
         finally {
             try {
                 if (ids_1_1 && !ids_1_1.done && (_a = ids_1.return)) _a.call(ids_1);
             }
-            finally { if (e_20) throw e_20.error; }
+            finally { if (e_22) throw e_22.error; }
         }
     }
     function achievementProgressFromCompletion(task, completedAt) {
@@ -2574,11 +2685,11 @@ var GameBundle = (function () {
         return highlightRatingBreakdown(task, now).score;
     }
     function highlightTasks() {
-        var e_21, _a;
+        var e_23, _a;
         var now = Date.now();
         var candidates = state.tasks.filter(function (t) { return !t.done; }).map(function (t) { return ({ task: t, score: highlightRating(t, now), ignored: isIgnored(t, now) }); }).sort(function (a, b) { return b.score - a.score; });
         var pick = function (list) {
-            var e_22, _a, e_23, _b;
+            var e_24, _a, e_25, _b;
             var result2 = [];
             var countedChains = /* @__PURE__ */ new Set();
             try {
@@ -2593,29 +2704,29 @@ var GameBundle = (function () {
                         chainTasks.unshift(cur);
                     }
                     try {
-                        for (var chainTasks_1 = (e_23 = void 0, __values(chainTasks)), chainTasks_1_1 = chainTasks_1.next(); !chainTasks_1_1.done; chainTasks_1_1 = chainTasks_1.next()) {
+                        for (var chainTasks_1 = (e_25 = void 0, __values(chainTasks)), chainTasks_1_1 = chainTasks_1.next(); !chainTasks_1_1.done; chainTasks_1_1 = chainTasks_1.next()) {
                             var t = chainTasks_1_1.value;
                             if (!result2.includes(t))
                                 result2.push(t);
                         }
                     }
-                    catch (e_23_1) { e_23 = { error: e_23_1 }; }
+                    catch (e_25_1) { e_25 = { error: e_25_1 }; }
                     finally {
                         try {
                             if (chainTasks_1_1 && !chainTasks_1_1.done && (_b = chainTasks_1.return)) _b.call(chainTasks_1);
                         }
-                        finally { if (e_23) throw e_23.error; }
+                        finally { if (e_25) throw e_25.error; }
                     }
                     if (countedChains.size >= HIGHLIGHT_COUNT)
                         break;
                 }
             }
-            catch (e_22_1) { e_22 = { error: e_22_1 }; }
+            catch (e_24_1) { e_24 = { error: e_24_1 }; }
             finally {
                 try {
                     if (list_1_1 && !list_1_1.done && (_a = list_1.return)) _a.call(list_1);
                 }
-                finally { if (e_22) throw e_22.error; }
+                finally { if (e_24) throw e_24.error; }
             }
             return result2;
         };
@@ -2629,12 +2740,12 @@ var GameBundle = (function () {
                     result.push(p);
             }
         }
-        catch (e_21_1) { e_21 = { error: e_21_1 }; }
+        catch (e_23_1) { e_23 = { error: e_23_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_21) throw e_21.error; }
+            finally { if (e_23) throw e_23.error; }
         }
         return result;
     }
@@ -2716,7 +2827,7 @@ var GameBundle = (function () {
         return task.id;
     }
     function deriveDifficulty(task) {
-        var e_24, _a;
+        var e_26, _a;
         if (task.subtasks.length === 0)
             return task.difficulty;
         var best = "too_easy";
@@ -2728,12 +2839,12 @@ var GameBundle = (function () {
                 }
             }
         }
-        catch (e_24_1) { e_24 = { error: e_24_1 }; }
+        catch (e_26_1) { e_26 = { error: e_26_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_24) throw e_24.error; }
+            finally { if (e_26) throw e_26.error; }
         }
         return best;
     }
@@ -2831,7 +2942,7 @@ var GameBundle = (function () {
         return unchainIn(parent.subtasks, subtask);
     }
     function withoutItems(list, ids) {
-        var e_25, _a;
+        var e_27, _a;
         var removed = list.map(function (item, index) { return ({ item: item, index: index, chainedAfter: item.chainedAfter }); }).filter(function (_a) {
             var item = _a.item;
             return ids.has(item.id);
@@ -2843,15 +2954,15 @@ var GameBundle = (function () {
                 item.chainedAfter = 0;
             }
         }
-        catch (e_25_1) { e_25 = { error: e_25_1 }; }
+        catch (e_27_1) { e_27 = { error: e_27_1 }; }
         finally {
             try {
                 if (unlinked_1_1 && !unlinked_1_1.done && (_a = unlinked_1.return)) _a.call(unlinked_1);
             }
-            finally { if (e_25) throw e_25.error; }
+            finally { if (e_27) throw e_27.error; }
         }
         var restore = function (current) {
-            var e_26, _a, e_27, _b, e_28, _c;
+            var e_28, _a, e_29, _b, e_30, _c;
             var result = __spreadArray([], __read(current), false);
             try {
                 for (var removed_1 = __values(removed), removed_1_1 = removed_1.next(); !removed_1_1.done; removed_1_1 = removed_1.next()) {
@@ -2859,12 +2970,12 @@ var GameBundle = (function () {
                     result.splice(Math.min(index, result.length), 0, item);
                 }
             }
-            catch (e_26_1) { e_26 = { error: e_26_1 }; }
+            catch (e_28_1) { e_28 = { error: e_28_1 }; }
             finally {
                 try {
                     if (removed_1_1 && !removed_1_1.done && (_a = removed_1.return)) _a.call(removed_1);
                 }
-                finally { if (e_26) throw e_26.error; }
+                finally { if (e_28) throw e_28.error; }
             }
             var known = new Set(result.map(function (item) { return item.id; }));
             try {
@@ -2873,14 +2984,14 @@ var GameBundle = (function () {
                     item.chainedAfter = known.has(chainedAfter) ? chainedAfter : 0;
                 }
             }
-            catch (e_27_1) { e_27 = { error: e_27_1 }; }
+            catch (e_29_1) { e_29 = { error: e_29_1 }; }
             finally {
                 try {
                     if (removed_2_1 && !removed_2_1.done && (_b = removed_2.return)) _b.call(removed_2);
                 }
-                finally { if (e_27) throw e_27.error; }
+                finally { if (e_29) throw e_29.error; }
             }
-            var _loop_2 = function (item, chainedAfter) {
+            var _loop_3 = function (item, chainedAfter) {
                 var target = result.find(function (other) { return other.id === chainedAfter; });
                 if (item.chainedAfter === 0 && known.has(item.id) && !chainWouldCycleIn(result, item, target) && (item.groupId || 0) === (target.groupId || 0))
                     item.chainedAfter = chainedAfter;
@@ -2888,15 +2999,15 @@ var GameBundle = (function () {
             try {
                 for (var unlinked_2 = __values(unlinked), unlinked_2_1 = unlinked_2.next(); !unlinked_2_1.done; unlinked_2_1 = unlinked_2.next()) {
                     var _f = unlinked_2_1.value, item = _f.item, chainedAfter = _f.chainedAfter;
-                    _loop_2(item, chainedAfter);
+                    _loop_3(item, chainedAfter);
                 }
             }
-            catch (e_28_1) { e_28 = { error: e_28_1 }; }
+            catch (e_30_1) { e_30 = { error: e_30_1 }; }
             finally {
                 try {
                     if (unlinked_2_1 && !unlinked_2_1.done && (_c = unlinked_2.return)) _c.call(unlinked_2);
                 }
-                finally { if (e_28) throw e_28.error; }
+                finally { if (e_30) throw e_30.error; }
             }
             return result;
         };
@@ -2925,14 +3036,14 @@ var GameBundle = (function () {
         });
     }
     function uncompleteSubtaskCascade(parent, subtask) {
-        var e_29, _a, e_30, _b;
+        var e_31, _a, e_32, _b;
         var affected = [subtask];
         var queue = [subtask];
         var seen = /* @__PURE__ */ new Set([subtask.id]);
         while (queue.length) {
             var cur = queue.shift();
             try {
-                for (var _c = (e_29 = void 0, __values(parent.subtasks)), _d = _c.next(); !_d.done; _d = _c.next()) {
+                for (var _c = (e_31 = void 0, __values(parent.subtasks)), _d = _c.next(); !_d.done; _d = _c.next()) {
                     var other = _d.value;
                     if (other.chainedAfter === cur.id && other.done && !seen.has(other.id)) {
                         seen.add(other.id);
@@ -2941,12 +3052,12 @@ var GameBundle = (function () {
                     }
                 }
             }
-            catch (e_29_1) { e_29 = { error: e_29_1 }; }
+            catch (e_31_1) { e_31 = { error: e_31_1 }; }
             finally {
                 try {
                     if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
                 }
-                finally { if (e_29) throw e_29.error; }
+                finally { if (e_31) throw e_31.error; }
             }
         }
         try {
@@ -2957,12 +3068,12 @@ var GameBundle = (function () {
                 st.done = false;
             }
         }
-        catch (e_30_1) { e_30 = { error: e_30_1 }; }
+        catch (e_32_1) { e_32 = { error: e_32_1 }; }
         finally {
             try {
                 if (affected_1_1 && !affected_1_1.done && (_b = affected_1.return)) _b.call(affected_1);
             }
-            finally { if (e_30) throw e_30.error; }
+            finally { if (e_32) throw e_32.error; }
         }
         return affected;
     }
@@ -3049,7 +3160,7 @@ var GameBundle = (function () {
         emitRender();
     }
     function unlinkTaskChains(task) {
-        var e_31, _a;
+        var e_33, _a;
         task.chainedAfter = 0;
         try {
             for (var _b = __values(state.tasks), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -3058,12 +3169,12 @@ var GameBundle = (function () {
                     other.chainedAfter = 0;
             }
         }
-        catch (e_31_1) { e_31 = { error: e_31_1 }; }
+        catch (e_33_1) { e_33 = { error: e_33_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_31) throw e_31.error; }
+            finally { if (e_33) throw e_33.error; }
         }
     }
     function moveTaskIntoGroup(taskId, groupId) {
@@ -3086,7 +3197,7 @@ var GameBundle = (function () {
         emitRender();
     }
     function deleteGroup(groupId, deleteMembers) {
-        var e_32, _a;
+        var e_34, _a;
         if (deleteMembers === void 0) { deleteMembers = false; }
         var group = state.groups.find(function (g) { return g.id === groupId; });
         if (!group)
@@ -3112,12 +3223,12 @@ var GameBundle = (function () {
                     t.groupId = null;
                 }
             }
-            catch (e_32_1) { e_32 = { error: e_32_1 }; }
+            catch (e_34_1) { e_34 = { error: e_34_1 }; }
             finally {
                 try {
                     if (members_1_1 && !members_1_1.done && (_a = members_1.return)) _a.call(members_1);
                 }
-                finally { if (e_32) throw e_32.error; }
+                finally { if (e_34) throw e_34.error; }
             }
             restoreMembers = function () { return members.forEach(function (t, i) {
                 if (t.groupId !== null || t.chainedAfter !== 0 || state.tasks.some(function (o) { return o.chainedAfter === t.id && !members.includes(o); }))
@@ -3135,7 +3246,7 @@ var GameBundle = (function () {
         });
     }
     function dropBrokenLinks() {
-        var e_33, _a;
+        var e_35, _a;
         try {
             for (var _b = __values(state.tasks), _c = _b.next(); !_c.done; _c = _b.next()) {
                 var t = _c.value;
@@ -3144,12 +3255,12 @@ var GameBundle = (function () {
                     t.chainedAfter = 0;
             }
         }
-        catch (e_33_1) { e_33 = { error: e_33_1 }; }
+        catch (e_35_1) { e_35 = { error: e_35_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_33) throw e_33.error; }
+            finally { if (e_35) throw e_35.error; }
         }
     }
     function completeFunTask(task) {
@@ -3172,7 +3283,7 @@ var GameBundle = (function () {
         emitRender();
     }
     function completeTask(task) {
-        var e_34, _a;
+        var e_36, _a;
         if (task.fun)
             return completeFunTask(task);
         if (!chainSatisfiesDependency(task)) {
@@ -3197,12 +3308,12 @@ var GameBundle = (function () {
                     awardSubtask(st, task);
                 }
             }
-            catch (e_34_1) { e_34 = { error: e_34_1 }; }
+            catch (e_36_1) { e_36 = { error: e_36_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_34) throw e_34.error; }
+                finally { if (e_36) throw e_36.error; }
             }
         }
         var firstBonus = applyFirstTaskBonus();
@@ -3359,14 +3470,14 @@ var GameBundle = (function () {
         task.reward = null;
     }
     function chainedSuccessorsOf(task) {
-        var e_35, _a;
+        var e_37, _a;
         var out = [];
         var queue = [task];
         var seen = /* @__PURE__ */ new Set([task.id]);
         while (queue.length) {
             var cur = queue.shift();
             try {
-                for (var _b = (e_35 = void 0, __values(state.tasks)), _c = _b.next(); !_c.done; _c = _b.next()) {
+                for (var _b = (e_37 = void 0, __values(state.tasks)), _c = _b.next(); !_c.done; _c = _b.next()) {
                     var other = _c.value;
                     if (other.chainedAfter === cur.id && other.done && !seen.has(other.id)) {
                         seen.add(other.id);
@@ -3375,18 +3486,18 @@ var GameBundle = (function () {
                     }
                 }
             }
-            catch (e_35_1) { e_35 = { error: e_35_1 }; }
+            catch (e_37_1) { e_37 = { error: e_37_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_35) throw e_35.error; }
+                finally { if (e_37) throw e_37.error; }
             }
         }
         return out;
     }
     function uncompleteTask(task, cascadeSubtasks) {
-        var e_36, _a, e_37, _b;
+        var e_38, _a, e_39, _b;
         if (cascadeSubtasks === void 0) { cascadeSubtasks = true; }
         if (task.fun)
             return uncompleteFunTask(task);
@@ -3401,12 +3512,12 @@ var GameBundle = (function () {
                     st.done = false;
                 }
             }
-            catch (e_36_1) { e_36 = { error: e_36_1 }; }
+            catch (e_38_1) { e_38 = { error: e_38_1 }; }
             finally {
                 try {
                     if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
                 }
-                finally { if (e_36) throw e_36.error; }
+                finally { if (e_38) throw e_38.error; }
             }
             task.completedViaSubtasks = false;
         }
@@ -3416,12 +3527,12 @@ var GameBundle = (function () {
                 uncompleteOneTask(t);
             }
         }
-        catch (e_37_1) { e_37 = { error: e_37_1 }; }
+        catch (e_39_1) { e_39 = { error: e_39_1 }; }
         finally {
             try {
                 if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
             }
-            finally { if (e_37) throw e_37.error; }
+            finally { if (e_39) throw e_39.error; }
         }
         var lostGoals = clawBackMilestone(reachedGoalCount(state.dailyCompleted), "lastDailyMilestone", GOAL_REWARD);
         var stats = state.achievements.stats;
@@ -3541,7 +3652,7 @@ var GameBundle = (function () {
         return true;
     }
     function purgeOldCompletedTasks() {
-        var e_38, _a;
+        var e_40, _a;
         var days = state.autoRemoveCompletedDays | 0;
         if (days <= 0)
             return;
@@ -3559,12 +3670,12 @@ var GameBundle = (function () {
                     other.groupId = null;
             }
         }
-        catch (e_38_1) { e_38 = { error: e_38_1 }; }
+        catch (e_40_1) { e_40 = { error: e_40_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_38) throw e_38.error; }
+            finally { if (e_40) throw e_40.error; }
         }
         state.tasks = state.tasks.filter(function (t) { return !removedIds.has(t.id); });
         emitToast("".concat(ICONS.trash, " Removed ").concat(removed.length, " completed task").concat(removed.length === 1 ? "" : "s", " older than ").concat(days, " days"));
@@ -3663,7 +3774,7 @@ var GameBundle = (function () {
         }
     };
     function editTask(id, updates) {
-        var e_39, _a;
+        var e_41, _a;
         var task = state.tasks.find(function (t) { return t.id === id; });
         if (!task)
             return;
@@ -3674,12 +3785,12 @@ var GameBundle = (function () {
                     EDIT_UPDATERS[key](task, updates[key]);
             }
         }
-        catch (e_39_1) { e_39 = { error: e_39_1 }; }
+        catch (e_41_1) { e_41 = { error: e_41_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_39) throw e_39.error; }
+            finally { if (e_41) throw e_41.error; }
         }
         task.startedAt = 0;
         if (task.repeat !== "none" && !task.done) {
@@ -3694,19 +3805,25 @@ var GameBundle = (function () {
     var game_shop_exports = {};
     __export(game_shop_exports, {
         buyIceAge: function () { return buyIceAge; },
+        buyLook: function () { return buyLook; },
         buyStreakFreeze: function () { return buyStreakFreeze; },
         buyTreat: function () { return buyTreat; },
+        currentLook: function () { return currentLook; },
         defaultPlaceItem: function () { return defaultPlaceItem; },
         itemIsUnlockable: function () { return itemIsUnlockable; },
         itemPlacement: function () { return itemPlacement; },
         keepAutoSpots: function () { return keepAutoSpots; },
+        lookIsOwned: function () { return lookIsOwned; },
+        lookPrice: function () { return lookPrice; },
+        looksFor: function () { return looksFor; },
         moveRoomItem: function () { return moveRoomItem; },
         plantGrowth: function () { return plantGrowth; },
         purchaseItem: function () { return purchaseItem; },
         rearrangeRoom: function () { return rearrangeRoom; },
         setCompanion: function () { return setCompanion; },
         shopItemById: function () { return shopItemById; },
-        treatFor: function () { return treatFor; }
+        treatFor: function () { return treatFor; },
+        wearLook: function () { return wearLook; }
     });
     function shopItemById(id) {
         return SHOP_ITEMS.find(function (it) { return it.id === id; }) || null;
@@ -3772,6 +3889,44 @@ var GameBundle = (function () {
         var days = Math.max(0, Date.now() - plant.at) / 864e5;
         var tasks = Math.max(0, state.achievements.stats.totalCompleted - plant.tasks);
         return Math.min(1, SEEDLING + (1 - SEEDLING) * (days / GROWTH[id].days + tasks / GROWTH[id].tasks));
+    }
+    function looksFor(itemId) {
+        return LOOKS.filter(function (look) { return lookFits(itemId, look); });
+    }
+    function lookPrice(itemId, lookId) {
+        var base = shopItemById(itemId).costCoins || LOOK_FREE_ITEM_PRICE;
+        return Math.round(base * LOOK_PRICES[LOOKS.find(function (look) { return look.id === lookId; }).kind] / 10) * 10;
+    }
+    function currentLook(itemId) {
+        var _a, _b;
+        return (_b = (_a = state.looks[itemId]) === null || _a === void 0 ? void 0 : _a.used) !== null && _b !== void 0 ? _b : null;
+    }
+    function lookIsOwned(itemId, lookId) {
+        var _a;
+        return lookId === null || Boolean((_a = state.looks[itemId]) === null || _a === void 0 ? void 0 : _a.owned.includes(lookId));
+    }
+    function buyLook(itemId, lookId) {
+        var _a, _b;
+        if (!itemIsOwned(itemId) || !looksFor(itemId).some(function (look) { return look.id === lookId; }))
+            return { ok: false, reason: "unknown" };
+        if (lookIsOwned(itemId, lookId))
+            return { ok: false, reason: "owned" };
+        var price = lookPrice(itemId, lookId);
+        if (state.coins < price)
+            return { ok: false, reason: "coins" };
+        state.coins -= price;
+        state.achievements.stats.coinsSpent += price;
+        state.looks[itemId] = { used: lookId, owned: __spreadArray(__spreadArray([], __read((_b = (_a = state.looks[itemId]) === null || _a === void 0 ? void 0 : _a.owned) !== null && _b !== void 0 ? _b : []), false), [lookId], false) };
+        announceAchievements(trackAchievement({}));
+        saveState();
+        return { ok: true };
+    }
+    function wearLook(itemId, lookId) {
+        if (!state.looks[itemId] || !lookIsOwned(itemId, lookId))
+            return { ok: false, reason: "not owned" };
+        state.looks[itemId].used = lookId;
+        saveState();
+        return { ok: true };
     }
     function setCompanion(id) {
         if (!COMPANIONS.some(function (c) { return c.id === id; }) || state.companion === id)
@@ -4139,7 +4294,7 @@ var GameBundle = (function () {
         return repeatSchedule(task.repeat, deadline);
     }
     function updateTask(args) {
-        var e_40, _a;
+        var e_42, _a;
         var _b, _c;
         var task = state.tasks.find(function (t) { return t.id === args.id; });
         if (!task) {
@@ -4189,12 +4344,12 @@ var GameBundle = (function () {
                     task[field] = changes[field];
             }
         }
-        catch (e_40_1) { e_40 = { error: e_40_1 }; }
+        catch (e_42_1) { e_42 = { error: e_42_1 }; }
         finally {
             try {
                 if (_e && !_e.done && (_a = _d.return)) _a.call(_d);
             }
-            finally { if (e_40) throw e_40.error; }
+            finally { if (e_42) throw e_42.error; }
         }
         if (scheduleChanged && task.repeat !== "none" && !task.done) {
             var next = nextDeadlineFor(task);
@@ -4214,7 +4369,7 @@ var GameBundle = (function () {
     }
     var UNDO = {
         complete: function (action) {
-            var e_41, _a;
+            var e_43, _a;
             var task = state.tasks.find(function (t) { return t.id === action.id; });
             if (!task || !task.done || task.completedAt !== action.completedAt)
                 return null;
@@ -4228,12 +4383,12 @@ var GameBundle = (function () {
                     st.done = false;
                 }
             }
-            catch (e_41_1) { e_41 = { error: e_41_1 }; }
+            catch (e_43_1) { e_43 = { error: e_43_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_41) throw e_41.error; }
+                finally { if (e_43) throw e_43.error; }
             }
             uncompleteTask(task, false);
             return { action: "completed", title: task.title };
@@ -4257,7 +4412,7 @@ var GameBundle = (function () {
             return { action: "created", title: task.title };
         },
         update: function (action) {
-            var e_42, _a;
+            var e_44, _a;
             var task = state.tasks.find(function (t) { return t.id === action.id; });
             if (!task || action.fields.some(function (f) { var _a; return JSON.stringify((_a = task[f.field]) !== null && _a !== void 0 ? _a : null) !== f.after; }))
                 return null;
@@ -4268,12 +4423,12 @@ var GameBundle = (function () {
                     task[f.field] = f.field === "repeatTime" && value === null ? NaN : value;
                 }
             }
-            catch (e_42_1) { e_42 = { error: e_42_1 }; }
+            catch (e_44_1) { e_44 = { error: e_44_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_42) throw e_42.error; }
+                finally { if (e_44) throw e_44.error; }
             }
             if (task.groupId && !state.groups.some(function (g) { return g.id === task.groupId; }))
                 task.groupId = null;

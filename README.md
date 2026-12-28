@@ -20,6 +20,8 @@ The companion is a cat or a dog, chosen on its card in the shop. Both share the 
 
 Tap the companion to pet it, tap the ball to throw it, and tap the ivy in bloom to send the cat after a butterfly.
 
+Every item except the companion can get another look for coins. The looks and their prices are in `LOOKS` and `LOOK_PRICES` (`docs/game-constants.js`), the panel is `docs/app-looks.js`, and `docs/room-looks.js` repaints the main part of the model. A new item needs an entry in `MAIN_PARTS` there, and in `LOOK_SOFT_ITEMS` if it is soft.
+
 Tap an item to select it, tap it again to turn it, drag it to move it. Items that do something when they are tapped turn with a double tap instead. Drag anywhere else to pan, pinch to zoom, double-tap the background to reset the view.
 
 ## Android app (Capacitor)

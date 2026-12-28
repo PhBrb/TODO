@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { createAnimation } from "./room-animations.js";
 import { createPet } from "./room-pet.js";
 import { surfacePoints } from "./room-pet-space.js";
+import { applyLook } from "./room-looks.js";
 import { createSky } from "./room-sky.js";
 import { createWind } from "./room-wind.js";
 import { buildChestBody, buildChestLid, buildClockHand, CHEST_HINGE, ITEM_LIGHTS, itemGeometry } from "./room-models.js";
@@ -274,6 +275,16 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     return { group, lid, glow, ring, shownState: null, shownFraction: -1 };
   }
 
+  // looks: { itemId: id of the look it wears }
+  function applyLooks(looks) {
+    for (const [id, item] of items) {
+      const look = looks[id] ?? null;
+      if (item.look === look) continue;
+      item.look = look;
+      applyLook(id, item, look, reducedMotion ? null : halo);
+    }
+  }
+
   function createClockHands(parent, material) {
     const hour = addMesh(parent, buildClockHand(0.3, 0.055), material);
     const minute = addMesh(parent, buildClockHand(0.44, 0.04), material);
@@ -352,9 +363,15 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
     get pet() { return pet; },
     invalidate: () => lighting.invalidate(bounds),
 
-    // desc: { size, placements, seed, companion, chest: { state, fraction }, growth: { itemId: 0..1 } }. Returns true if
-    // the room changed its size.
+    // desc: { size, placements, seed, companion, chest: { state, fraction }, growth: { itemId: 0..1 },
+    // looks: { itemId: lookId } }. Returns true if the room changed its size.
     apply(desc) {
+      const resized = this.arrange(desc);
+      applyLooks(desc.looks);
+      return resized;
+    },
+
+    arrange(desc) {
       chestInfo = desc.chest;
       growth = desc.growth;
       const key = JSON.stringify([desc.size, desc.placements, desc.seed, desc.companion]);
@@ -462,6 +479,7 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       lastTime = time;
       wind.update(time, items, size, pet?.moving ? pet.body.pos : null);
       lighting.setWindTime(time);
+      for (const item of items.values()) item.glitter?.update(time);
       for (const item of items.values()) item.animate?.(time, { wind: item.wind, fan: wind.state, turned: item.group.rotation.y });
       if (mayDrop) pet?.enter(size);
       pet?.update(time);

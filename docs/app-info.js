@@ -28,6 +28,7 @@ const INFO_SECTIONS = [
       ICONS.chest + " Chests are earned with the first task of the day (buy the chest pedestal in the shop first) and open after a delay.",
       "Spend coins/gems in the shop on room items (sorted into categories, or show only what you can buy now); your room grows with your level. New items find a nice place by themselves; you can still move them, or let the settings rearrange the whole room.",
       ICONS.paw + " Tap your cat or dog to pet it and to give it a treat for a few coins. Each treat comes with a trick of its own. The shop has them too.",
+      "Give your room items another color or material: tap an item in the room and then " + ICONS.palette + " Customize, or use the button on its card under Owned in the shop. You can try every look before you pay for it, and switch between the looks you own for free.",
       "Settings: choose when your day starts (daily reset, streaks, first-task bonus), or reset your rewards and room items while keeping your tasks.",
     ],
   },
