@@ -286,6 +286,8 @@ const UNDO = {
   create(action) {
     const task = state.tasks.find((t) => t.id === action.id);
     if (!task || task.done) return null;
+    state.coins += task.funPaid || 0;
+    if (task.fun) task.funPaid = 0;
     deleteTask(task.id);
     return { action: "created", title: task.title };
   },

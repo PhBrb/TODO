@@ -111,6 +111,7 @@ var GameBundle = (function () {
         FIRST_TASK_COINS_MULT: function () { return FIRST_TASK_COINS_MULT; },
         FIRST_TASK_GEM_CHANCE: function () { return FIRST_TASK_GEM_CHANCE; },
         FUN_TASK_COINS: function () { return FUN_TASK_COINS; },
+        FUN_TASK_COST: function () { return FUN_TASK_COST; },
         FUN_TASK_EFFORT: function () { return FUN_TASK_EFFORT; },
         FUN_TASK_XP: function () { return FUN_TASK_XP; },
         GEM_BONUS_AMOUNT: function () { return GEM_BONUS_AMOUNT; },
@@ -345,6 +346,7 @@ var GameBundle = (function () {
         FIRST_TASK_COINS_MULT: function () { return FIRST_TASK_COINS_MULT; },
         FIRST_TASK_GEM_CHANCE: function () { return FIRST_TASK_GEM_CHANCE; },
         FUN_TASK_COINS: function () { return FUN_TASK_COINS; },
+        FUN_TASK_COST: function () { return FUN_TASK_COST; },
         FUN_TASK_EFFORT: function () { return FUN_TASK_EFFORT; },
         FUN_TASK_XP: function () { return FUN_TASK_XP; },
         GEM_BONUS_AMOUNT: function () { return GEM_BONUS_AMOUNT; },
@@ -524,7 +526,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.122.0";
+    var VERSION = "0.123.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -695,6 +697,7 @@ var GameBundle = (function () {
     var DIFFICULTY_ORDER = ["too_easy", "easy", "medium", "hard"];
     var REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"];
     var CUSTOM_REPEAT_DEFAULT_MS = 864e5;
+    var FUN_TASK_COST = 10;
     var FUN_TASK_COINS = 5;
     var FUN_TASK_XP = 3;
     var HIGHLIGHT_COUNT = 6;
@@ -1283,6 +1286,7 @@ var GameBundle = (function () {
             return raw.list === "backlog" ? 2 : raw.list === "fun" ? 3 : 5;
         },
         fun: function (raw) { return raw.fun === true || raw.list === "fun"; },
+        funPaid: function (raw) { return typeof raw.funPaid === "number" ? raw.funPaid : raw.fun === true || raw.list === "fun" ? 0 : null; },
         difficulty: function (raw) { return raw.difficulty in COIN_REWARD ? raw.difficulty : "easy"; },
         repeat: function (raw) { return REPEAT_VALUES.includes(raw.repeat) ? raw.repeat : "none"; },
         done: function (raw) { return raw.done === true; },
@@ -2619,6 +2623,14 @@ var GameBundle = (function () {
             return a.id - b.id;
         });
     }
+    function payForFun(task) {
+        if (task.funPaid !== null)
+            return;
+        task.funPaid = Math.min(FUN_TASK_COST, Math.max(0, state.coins));
+        state.coins -= task.funPaid;
+        if (task.funPaid > 0)
+            emitToast("".concat(ICONS.party, " Fun task: -").concat(task.funPaid, " ").concat(ICONS.coin));
+    }
     function addTask(title, difficulty, repeat, deadlineInput, importance, fun, timeLimit) {
         if (importance === void 0) { importance = 3; }
         if (fun === void 0) { fun = false; }
@@ -2631,6 +2643,8 @@ var GameBundle = (function () {
             title: title,
             importance: Math.min(10, Math.max(0, Math.round(Number(importance) || 0))),
             fun: isFun,
+            funPaid: null,
+            // coins paid for making it a fun task
             difficulty: difficulty || null,
             // fun tasks may carry a difficulty (fixed reward stays)
             repeat: isNonTask ? "none" : repeat,
@@ -2666,6 +2680,8 @@ var GameBundle = (function () {
         };
         if (isBonus)
             emitToast(ICONS.star + " New bonus task! Extra rewards");
+        if (isFun)
+            payForFun(task);
         state.tasks.push(task);
         saveState();
         emitRender();
@@ -3553,6 +3569,8 @@ var GameBundle = (function () {
         },
         fun: function (task, v) {
             task.fun = v === true;
+            if (task.fun)
+                payForFun(task);
         },
         difficulty: function (task, v) {
             if (v in COIN_REWARD && task.subtasks.length === 0)
@@ -4185,6 +4203,9 @@ var GameBundle = (function () {
             var task = state.tasks.find(function (t) { return t.id === action.id; });
             if (!task || task.done)
                 return null;
+            state.coins += task.funPaid || 0;
+            if (task.fun)
+                task.funPaid = 0;
             deleteTask(task.id);
             return { action: "created", title: task.title };
         },

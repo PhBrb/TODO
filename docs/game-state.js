@@ -129,6 +129,7 @@ const TASK_FIELD_MIGRATORS = {
     return raw.list === "backlog" ? 2 : raw.list === "fun" ? 3 : 5;
   },
   fun: (raw) => raw.fun === true || raw.list === "fun",
+  funPaid: (raw) => (typeof raw.funPaid === "number" ? raw.funPaid : raw.fun === true || raw.list === "fun" ? 0 : null),
   difficulty: (raw) => (raw.difficulty in COIN_REWARD ? raw.difficulty : "easy"),
   repeat: (raw) => (REPEAT_VALUES.includes(raw.repeat) ? raw.repeat : "none"),
   done: (raw) => raw.done === true,
