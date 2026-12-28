@@ -25,6 +25,7 @@ const SPECIES = { cat: CAT, dog: DOG };
 const HEART_SECONDS = 2.4;
 const HEART_SIZE = 0.2;
 const SNORE_SECONDS = 3;
+const PURR_SECONDS = 0.7;
 
 function symbol(draw) {
   const canvas = document.createElement("canvas");
@@ -64,9 +65,21 @@ function drawZ(ctx) {
   }
 }
 
-// Hearts and Zs that rise from its head.
+// Small arcs on both sides, like the lines around something that hums.
+function drawHum(ctx) {
+  ctx.lineCap = "round";
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = "#8a5a48";
+  for (const side of [0, Math.PI]) for (const [radius, spread] of [[35, 0.3], [42, 0.42]]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, side - spread, side + spread);
+    ctx.stroke();
+  }
+}
+
+// Hearts and Zs that rise from its head, and the hum of a purring cat.
 function createEffects(parent, head) {
-  const maps = { heart: symbol(drawHeart), snore: symbol(drawZ) };
+  const maps = { heart: symbol(drawHeart), snore: symbol(drawZ), purr: symbol(drawHum) };
   const flying = [];
   const at = new THREE.Vector3();
 
@@ -77,11 +90,18 @@ function createEffects(parent, head) {
     flying.push({ kind, sprite, t: -delay, from: null, drift: Math.random() * Math.PI * 2, side });
   }
 
+  function remove(f) {
+    parent.remove(f.sprite);
+    f.sprite.material.dispose();
+    flying.splice(flying.indexOf(f), 1);
+  }
+
   return {
     hearts(count, delay = 0) {
       for (let i = 0; i < count; i++) rise("heart", delay + i * 0.75, (i % 2 ? 1 : -1) * (0.5 + 0.5 * Math.random()));
     },
     snore() { rise("snore"); },
+    purr() { rise("purr"); },
     update(dt) {
       for (const f of [...flying]) {
         f.t += dt;
@@ -89,14 +109,20 @@ function createEffects(parent, head) {
         if (!f.from) {
           head.getWorldPosition(at);
           f.from = at.clone();
-          f.from.y += 0.42;
+          f.from.y += f.kind === "purr" ? -0.36 : 0.42;
+        }
+        if (f.kind === "purr") {
+          const u = f.t / PURR_SECONDS;
+          f.sprite.position.copy(f.from);
+          f.sprite.scale.setScalar(1.05 + u * 0.22);
+          f.sprite.material.opacity = 0.6 * Math.sin(Math.PI * Math.min(1, u));
+          if (u >= 1) remove(f);
+          continue;
         }
         const heart = f.kind === "heart";
         const u = f.t / (heart ? HEART_SECONDS : SNORE_SECONDS);
         if (u >= 1) {
-          parent.remove(f.sprite);
-          f.sprite.material.dispose();
-          flying.splice(flying.indexOf(f), 1);
+          remove(f);
           continue;
         }
         const sway = heart ? f.side * (0.14 + u * 0.16) + Math.sin(f.drift + f.t * 1.8) * 0.04 : 0.1 + u * 0.4 + Math.sin(f.t * 2.4) * 0.06;

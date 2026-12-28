@@ -372,32 +372,44 @@ function manners(pet) {
     yield* savor();
   }
 
-  // Blinks slowly, which is how cats say it, and then rubs its cheeks on somebody's legs.
+  // Hums from nose to tail, in the rhythm of its breath, and kneads the floor.
+  function* purr(seconds) {
+    const BREATH = 1.5;
+    body.lookAt(null);
+    body.setPose("sit", { happy: 1, headPitch: 0.02, headUp: -0.03, tailWave: 0.15 });
+    for (let t = 0, next = 0.5; t < seconds;) {
+      t += yield;
+      const env = envelope(t, seconds, 0.5);
+      const breath = Math.sin((t / BREATH) * Math.PI * 2);
+      const hum = Math.sin(t * 75) * (0.75 - 0.25 * breath) * env;
+      extra.puff += (breath * 0.05 + hum * 0.012) * env;
+      extra.lift += hum * 0.004;
+      extra.headUp += hum * 0.004 + breath * 0.012 * env;
+      extra.headPitch -= breath * 0.05 * env;
+      // Leans its head into it, once and slowly.
+      extra.headRoll += 0.2 * smoothstep(t, 0.6, 2.2) * env;
+      const step = Math.sin(t * 4.2);
+      extraPaws.frontL = [0, Math.max(0, step) * 0.075 * env, Math.max(0, step) * 0.05 * env];
+      extraPaws.frontR = [0, Math.max(0, -step) * 0.075 * env, Math.max(0, -step) * 0.05 * env];
+      if (t > next && t < seconds - 0.8) {
+        next += BREATH / 2;
+        effects.purr();
+      }
+    }
+  }
+
+  // Blinks slowly, which is how cats say it, and purrs.
   function* affection() {
     yield* approach();
     body.setPose("sit", { tailWave: 0.4 });
     yield* body.hold(0.4);
     effects.hearts(1);
     yield* slowBlink();
-    // Purrs with its whole body, leaning to one side and the other.
-    body.lookAt(null);
-    body.setPose("stand", { happy: 1, headPitch: -0.12, headAhead: 0.05, tail: 1.5, tailCurl: 0.5, tailWave: 0.7 });
-    effects.hearts(3);
-    for (let t = 0, total = 3.8; t < total;) {
-      t += yield;
-      const env = envelope(t, total, 0.4);
-      const rub = Math.sin(t * 3.3);
-      extra.headRoll += rub * 0.5 * env;
-      extra.headYaw -= rub * 0.35 * env;
-      extra.headAhead += Math.abs(rub) * 0.05 * env;
-      extra.slide += rub * 0.06 * env;
-      extra.roll += rub * 0.1 * env;
-      extra.bend += Math.sin(t * 3.3 - 0.7) * 0.35 * env;
-      extra.puff += Math.sin(t * 40) * 0.006 * env;
-    }
-    body.setPose("sit", { happy: 1, headRoll: 0.25, tailWave: 0.6 });
+    effects.hearts(2, 1.2);
+    yield* purr(5.5);
+    body.setPose("sit", { happy: 1, headRoll: 0.2, tailWave: 0.5 });
     body.lookAt(viewer());
-    yield* body.hold(0.7);
+    yield* body.hold(0.5);
     yield* meow();
     yield* body.hold(0.8);
   }
