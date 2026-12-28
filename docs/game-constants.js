@@ -1,6 +1,6 @@
 import { ICONS } from "./game-icons.js";
 
-const VERSION = "0.122.0";
+const VERSION = "0.126.3";
 const STORAGE_KEY = "todo-mwe-state";
 
 // Importance (priority) 0-10 stripe colors, bucketed onto the same palette as
@@ -112,6 +112,26 @@ const COMPANIONS = [
   { id: "dog", name: "Dog", emoji: ICONS.dog },
 ];
 
+// Treats for the companion, bought again and again. They are not part of the 100 days
+// below. How they are eaten is in room-pet-treats.js, room-cat.js and room-dog.js.
+const TREATS = [
+  {
+    id: "snack", costCoins: 15,
+    cat: { name: "Fish cracker", emoji: ICONS.fish, trick: "Leaps and catches it" },
+    dog: { name: "Dog biscuit", emoji: ICONS.biscuit, trick: "Balances it on the nose" },
+  },
+  {
+    id: "bowl", costCoins: 30,
+    cat: { name: "Bowl of cream", emoji: ICONS.milk, trick: "Laps it up and washes" },
+    dog: { name: "Meatballs", emoji: ICONS.meatballs, trick: "Wolfs them down" },
+  },
+  {
+    id: "special", costCoins: 50,
+    cat: { name: "Catnip", emoji: ICONS.herb, trick: "Goes completely wild" },
+    dog: { name: "Sausage", emoji: ICONS.sausage, trick: "Shows its best tricks" },
+  },
+];
+
 // Looks, sizes and favourite places of the items are defined in room-models.js,
 // room-layout.js and room-arrange.js.
 // Prices and XP are tuned together: with 10 mixed tasks a day, half of them repeating
@@ -207,6 +227,36 @@ const SHOP_ITEMS = [
   { id: "clawmachine",   name: "Claw Machine",      emoji: ICONS.claw, costCoins: 960, costGems: 0, minLevel: 10, category: "tech" },
 ];
 
+// Looks to buy for items the player owns. The original look is free. What part of an item
+// they change is defined in room-looks.js. kind: see LOOK_PRICES. For materials,
+// soft: only for soft items, hard: only for the others (LOOK_SOFT_ITEMS).
+const LOOKS = [
+  { id: "rose",      name: "Rose",      kind: "color", color: 0xe8879f },
+  { id: "red",       name: "Cherry",    kind: "color", color: 0xc94a50 },
+  { id: "orange",    name: "Apricot",   kind: "color", color: 0xf0a062 },
+  { id: "yellow",    name: "Honey",     kind: "color", color: 0xf0c850 },
+  { id: "mint",      name: "Mint",      kind: "color", color: 0x7fcfae },
+  { id: "green",     name: "Forest",    kind: "color", color: 0x4f8a5b },
+  { id: "blue",      name: "Sky",       kind: "color", color: 0x5a9cf2 },
+  { id: "lavender",  name: "Lavender",  kind: "color", color: 0xa88fe0 },
+  { id: "white",     name: "Snow",      kind: "color", color: 0xeeebe8 },
+  { id: "black",     name: "Charcoal",  kind: "color", color: 0x4a4b58 },
+  { id: "walnut",    name: "Walnut",    kind: "material", hard: true, color: 0x7a4a30, texture: "wood", rough: 0.5 },
+  { id: "porcelain", name: "Porcelain", kind: "material", hard: true, color: 0xe3edf5, texture: "none", rough: 0.12 },
+  { id: "knit",      name: "Knitted",   kind: "material", soft: true, color: 0xe6cfae, texture: "knit", rough: 1 },
+  { id: "silk",      name: "Silk",      kind: "material", soft: true, color: 0xd9a0b4, texture: "none", rough: 0.28 },
+  { id: "rainbow",   name: "Rainbow",   kind: "rainbow", color: 0xf2d265, rainbow: true },
+  { id: "gold",      name: "Gold",      kind: "gold", color: 0xf2b83a, texture: "none", rough: 0.2, glow: 0.12, glitter: true },
+];
+// Share of the item's own price that a look costs. Looks are extra: the 100 days
+// above are for the items alone.
+const LOOK_PRICES = { color: 0.3, material: 0.6, rainbow: 1, gold: 1.5 };
+const LOOK_FREE_ITEM_PRICE = 360; // stands in for the price of an item that is free
+const LOOK_SOFT_ITEMS = [
+  "chair", "doormat", "lamp", "boba", "bed", "rug", "beanbag", "roundrug", "cushions", "slippers", "teddy", "pouf", "coatrack",
+  "floorlamp", "armchair", "bunny", "readingtent", "dogbed", "cattree", "penguin", "fox", "wreath", "snowman", "sofa", "christmastree",
+];
+
 // How the shop is divided. Every item belongs to one category.
 const SHOP_CATEGORIES = [
   { id: "furniture", name: "Furniture", emoji: ICONS.couch },
@@ -235,6 +285,9 @@ const DIFFICULTY_ORDER = ["too_easy", "easy", "medium", "hard"];
 const REPEAT_VALUES = ["none", "daily", "weekly", "monthly", "custom", "manual"];
 
 const CUSTOM_REPEAT_DEFAULT_MS = 86400000;
+
+// Paid once when a task becomes a fun task; with fewer coins, whatever is there.
+const FUN_TASK_COST = 10;
 
 const FUN_TASK_COINS = 5;
 
@@ -272,4 +325,4 @@ const MORNING_END_HOUR = 12;
 
 const NIGHT_START_HOUR = 20;
 
-export { ACHIEVEMENTS, BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BONUS_TASK_RATE, BOOST_CHANCE_PER_COMPLETION, BOOST_COOLDOWN_MS, BOOST_DURATION_MS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_ITEM_ID, CHEST_OPEN_MS, CHEST_PURCHASE_OPEN_MS, CHEST_XP, COIN_REWARD, COMPANIONS, COMPANION_ITEM_ID, CONFETTI_COUNT, CUSTOM_REPEAT_DEFAULT_MS, DAILY_GOALS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, EFFORT, FIRST_TASK_COINS_MULT, FIRST_TASK_GEM_CHANCE, FUN_TASK_COINS, FUN_TASK_EFFORT, FUN_TASK_XP, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, GROWTH, HIGHLIGHT_COUNT, ICE_AGE_OPTIONS, IMPORTANCE_COLORS, MORNING_END_HOUR, MULTIPLIER_MAX, MULTIPLIER_MIN, NIGHT_START_HOUR, OVERDUE_RATE, PLACEMENT_VERSION, RATE_PROMPT_TIMEOUT, RATING_BONUS_RATE, REMINDER_HOUR, REPEAT_VALUES, SCHEMA_VERSION, SEEDLING, SHOP_CATEGORIES, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY, STREAK_BONUS_MAX, STREAK_BONUS_PER_DAY, STREAK_BONUS_START_DAY, STREAK_FREEZE_GEM_COST, TIME_BONUS_COINS, VERSION, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_BASE_LEVEL, XP_REWARD, importanceColor };
+export { ACHIEVEMENTS, BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BONUS_TASK_RATE, BOOST_CHANCE_PER_COMPLETION, BOOST_COOLDOWN_MS, BOOST_DURATION_MS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_ITEM_ID, CHEST_OPEN_MS, CHEST_PURCHASE_OPEN_MS, CHEST_XP, COIN_REWARD, COMPANIONS, COMPANION_ITEM_ID, CONFETTI_COUNT, CUSTOM_REPEAT_DEFAULT_MS, DAILY_GOALS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, EFFORT, FIRST_TASK_COINS_MULT, FIRST_TASK_GEM_CHANCE, FUN_TASK_COINS, FUN_TASK_COST, FUN_TASK_EFFORT, FUN_TASK_XP, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, GROWTH, HIGHLIGHT_COUNT, ICE_AGE_OPTIONS, IMPORTANCE_COLORS, LOOKS, LOOK_FREE_ITEM_PRICE, LOOK_PRICES, LOOK_SOFT_ITEMS, MORNING_END_HOUR, MULTIPLIER_MAX, MULTIPLIER_MIN, NIGHT_START_HOUR, OVERDUE_RATE, PLACEMENT_VERSION, RATE_PROMPT_TIMEOUT, RATING_BONUS_RATE, REMINDER_HOUR, REPEAT_VALUES, SCHEMA_VERSION, SEEDLING, SHOP_CATEGORIES, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY, STREAK_BONUS_MAX, STREAK_BONUS_PER_DAY, STREAK_BONUS_START_DAY, STREAK_FREEZE_GEM_COST, TIME_BONUS_COINS, TREATS, VERSION, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_BASE_LEVEL, XP_REWARD, importanceColor };

@@ -6,11 +6,13 @@ import { promptDifficultyRating } from "./app-edit.js";
 import { closeUndo, funToggleCelebration, showToast } from "./app-ui.js";
 import { initOverlays, openWeekReview } from "./app-overlays.js";
 import { initInfoOverlay } from "./app-info.js";
+import { initTreats } from "./app-treats.js";
+import { initLooks } from "./app-looks.js";
 import { initActionsToggle, initUiSheet, setGlobalEditMode } from "./app-sheet.js";
 import { AppUI } from "./app-state.js";
 import { DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, createFieldToggle, createTimeLimitField, mountWheel, promptGroupName } from "./app-util.js";
 import { ICONS } from "./game-icons.js";
-import { DAILY_GOALS, VERSION } from "./game-constants.js";
+import { DAILY_GOALS, FUN_TASK_COST, VERSION } from "./game-constants.js";
 import { rolloverCheckpoints } from "./game-progression.js";
 import { reachedGoalCount } from "./game-rewards.js";
 import { checkRecurringTasks } from "./game-schedule.js";
@@ -98,7 +100,7 @@ AppUI.createFun = false;
       AppUI.createFun = on;
       updateCreateFormMode(); // gray/ungray repeat + time limit immediately
       if (on) funToggleCelebration(funBtn); // party burst at the button + short vibration
-    }, ICONS.party + " Fun", "Fun task: small reward, not counted toward goals");
+    }, `${ICONS.party} Fun (${FUN_TASK_COST} ${ICONS.coin})`, `Fun task: costs ${FUN_TASK_COST} coins, or what you have; small reward, not counted toward goals`);
     funField.appendChild(funBtn);
   }
 }
@@ -111,10 +113,12 @@ hydrateIcons();
 initForm();
 initAddPanel();
 initOverlays();
+initTreats();
 initInfoOverlay();
 initBin();
 if (maybeAutoWeekReview()) openWeekReview();
 initUiSheet();
 initActionsToggle();
+initLooks();
 updateCreateFormMode();
 render();

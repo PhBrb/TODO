@@ -62,14 +62,14 @@ function forgetReward(item) {
 // items. Tasks, streaks, goals and achievements stay. Returns a function that
 // undoes it and keeps what was earned or bought in the meantime.
 function resetRewards() {
-  const { coins, gems, xp, chests, boostUntil, boostCooldownUntil, streakFreezes, ownedItems, placedItems, plants, roomSeed } = state;
+  const { coins, gems, xp, chests, boostUntil, boostCooldownUntil, streakFreezes, ownedItems, placedItems, plants, looks, roomSeed } = state;
   const tasks = [...state.tasks, ...state.bin.map((entry) => entry.task)];
   const items = tasks.flatMap((task) => [task, ...task.subtasks]);
   const rewards = items.map((item) => ({ item, before: item.reward }));
   items.forEach(forgetReward);
   for (const entry of rewards) entry.after = entry.item.reward;
   const fresh = defaultState();
-  for (const key of ["coins", "gems", "xp", "chests", "boostUntil", "boostCooldownUntil", "streakFreezes", "ownedItems", "placedItems", "plants", "roomSeed", "rewardCarry"]) {
+  for (const key of ["coins", "gems", "xp", "chests", "boostUntil", "boostCooldownUntil", "streakFreezes", "ownedItems", "placedItems", "plants", "looks", "roomSeed", "rewardCarry"]) {
     state[key] = fresh[key];
   }
   saveState();
@@ -90,6 +90,10 @@ function resetRewards() {
     state.placedItems = [...placedItems, ...state.placedItems.filter((p) => bought.includes(p.itemId))];
     state.ownedItems = [...ownedItems, ...bought];
     state.plants = { ...state.plants, ...plants };
+    for (const [id, { used, owned }] of Object.entries(looks)) {
+      const since = state.looks[id];
+      state.looks[id] = { used: since?.used ?? used, owned: [...new Set([...owned, ...(since?.owned ?? [])])] };
+    }
     state.roomSeed = roomSeed;
     saveState();
     emitRender();

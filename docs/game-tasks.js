@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FUN_TASK_COINS, FUN_TASK_EFFORT, FUN_TASK_XP, GOAL_REWARD, HIGHLIGHT_COUNT, RATING_BONUS_RATE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
+import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_ORDER, DIFFICULTY_SUGGESTION_STREAK, FUN_TASK_COINS, FUN_TASK_COST, FUN_TASK_EFFORT, FUN_TASK_XP, GOAL_REWARD, HIGHLIGHT_COUNT, RATING_BONUS_RATE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
 import { normalizeRule } from "./game-rules.js";
 import { addEffort, payOut, removeEffort, rewardRate } from "./game-pace.js";
 import { applyFirstTaskBonus, maybeStartBoost } from "./game-progression.js";
@@ -110,6 +110,14 @@ function sortHighlights(tasks, now = Date.now()) {
   });
 }
 
+// Charged once per task, also when it is switched to fun later on. Never refuses.
+function payForFun(task) {
+  if (task.funPaid !== null) return;
+  task.funPaid = Math.min(FUN_TASK_COST, Math.max(0, state.coins));
+  state.coins -= task.funPaid;
+  if (task.funPaid > 0) emitToast(`${ICONS.party} Fun task: -${task.funPaid} ${ICONS.coin}`);
+}
+
 function addTask(title, difficulty, repeat, deadlineInput, importance = 3, fun = false, timeLimit = 0) {
   const isFun = fun === true;
   const isNonTask = isFun; // fun keeps the old fixed-reward, no-goal-counting behaviour
@@ -119,6 +127,7 @@ function addTask(title, difficulty, repeat, deadlineInput, importance = 3, fun =
     title,
     importance: Math.min(10, Math.max(0, Math.round(Number(importance) || 0))),
     fun: isFun,
+    funPaid: null, // coins paid for making it a fun task
     difficulty: difficulty || null, // fun tasks may carry a difficulty (fixed reward stays)
     repeat: isNonTask ? "none" : repeat,
     done: false,
@@ -152,6 +161,7 @@ function addTask(title, difficulty, repeat, deadlineInput, importance = 3, fun =
     subtasks: [],
   };
   if (isBonus) emitToast(ICONS.star + " New bonus task! Extra rewards");
+  if (isFun) payForFun(task);
   state.tasks.push(task);
   saveState();
   emitRender();
@@ -913,6 +923,7 @@ const EDIT_UPDATERS = {
   },
   fun(task, v) {
     task.fun = v === true;
+    if (task.fun) payForFun(task);
   },
   difficulty(task, v) {
     if (v in COIN_REWARD && task.subtasks.length === 0) task.difficulty = v;
