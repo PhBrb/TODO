@@ -8,6 +8,7 @@
 //   room-pet-space.js          what is solid
 //   room-pet-mind.js           what it does and when
 //   room-pet-ball.js           the ball it plays with
+//   room-pet-treats.js         treats, and how it eats them
 import * as THREE from "three";
 import { CAT } from "./room-cat.js";
 import { DOG } from "./room-dog.js";
@@ -17,6 +18,7 @@ import { createPetMind } from "./room-pet-mind.js";
 import { SIGHTS, createNav } from "./room-pet-nav.js";
 import { FEET } from "./room-pet-model.js";
 import { createPetRig } from "./room-pet-rig.js";
+import { createTreats } from "./room-pet-treats.js";
 
 const SPECIES = { cat: CAT, dog: DOG };
 
@@ -133,7 +135,8 @@ const SHADOW_SHAPES = [
 
 // viewer(): position of the camera. focusOf(id): moving part of an item, or null.
 // shapeOf(id): points on the surface of an item. touch, sag, vehicle and prey: see room-pet-mind.js.
-export function createPet({ kind, parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, vehicle, prey, reducedMotion }) {
+// solid and changed: see room-pet-treats.js.
+export function createPet({ kind, parent, group, material, lighting, viewer, focusOf, shapeOf, touch, sag, vehicle, prey, solid, changed, reducedMotion }) {
   const furMaterial = lighting.createMaterial({ companion: true, fur: true });
   const species = SPECIES[kind];
   const rig = createPetRig(species.model, material, furMaterial);
@@ -141,9 +144,10 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
   const body = createPetBody(rig, species);
   const paws = FEET.map((foot) => rig.bones[`${foot}3`]);
   const ball = species.playsBall ? createBall(group, material, rig.bones.head) : null;
+  const treats = createTreats({ kind, group, material, dishMaterial: lighting.createMaterial(), head: rig.bones.head, mouth: species.mouth, solid, changed });
   const effects = createEffects(parent, rig.bones.head);
   const mind = createPetMind({
-    species, ball, body, effects, viewer, touch, sag, vehicle, prey, head: rig.bones.head,
+    species, ball, treats, body, effects, viewer, touch, sag, vehicle, prey, head: rig.bones.head,
     focus(id, target) {
       const part = focusOf(id);
       if (part) part.getWorldPosition(target);
@@ -175,6 +179,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
   function step(dt) {
     body.update(dt);
     ball?.update(dt, body.moving && !body.airborne ? { pos: body.pos, paws } : null);
+    treats.update(dt);
     effects.update(dt);
     castShadow();
   }
@@ -252,6 +257,11 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
       rig.coat.geometry.instanceCount = count;
     },
     notice(id) { mind.notice(id); },
+    // Whether it could have a treat now, and has none yet.
+    get hungry() { return state === "living" && !reducedMotion && !mind.treated; },
+    give(id) {
+      if (this.hungry) mind.give(id);
+    },
     invite: (id) => state === "living" && mind.invite(id),
     update(time) {
       const dt = last === null ? 0 : Math.min(0.1, Math.max(0, time - last));
@@ -265,6 +275,7 @@ export function createPet({ kind, parent, group, material, lighting, viewer, foc
       for (const s of spheres) s.w = 0;
       effects.dispose();
       ball?.dispose();
+      treats.dispose();
       rig.dispose();
       furMaterial.dispose();
     },

@@ -92,6 +92,7 @@ function createRoom(container, getSceneDesc) {
       }
       if (id === "cat") {
         room.pet.tap(part);
+        window.dispatchEvent(new CustomEvent("pet-tapped"));
         return true;
       }
       if (room.tap(id)) {

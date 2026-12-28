@@ -4,6 +4,7 @@ import { closeUndo, renderBalances, showToast, showUndo } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { buildSelect } from "./app-util.js";
 import { exportBackupFile, isNative, notificationPermissionStatus, openNotificationSettings } from "./native-bridge.js";
+import { treatCard } from "./app-treats.js";
 import { ICONS } from "./game-icons.js";
 
 const ACHIEVEMENT_STAT_KEYS = {
@@ -239,6 +240,9 @@ function renderShop(ctx) {
     shopContent.appendChild(streakFreezeNode(ctx));
     shopContent.appendChild(iceAgeNode(ctx));
   }
+  if (ctx.shopTab === "shop" && ["all", "pets"].includes(ctx.shopFilter) && Game.itemIsOwned(Game.COMPANION_ITEM_ID)) {
+    for (const treat of Game.TREATS) shopContent.appendChild(treatCard(treat, ctx.onTreatGiven));
+  }
   const onTab = ctx.shopTab === "shop"
     ? Game.SHOP_ITEMS
     : Game.SHOP_ITEMS.filter((it) => Game.itemIsOwned(it.id));
@@ -467,6 +471,7 @@ function initOverlays() {
       }
       renderShop(ctx);
     },
+    onTreatGiven: () => closeShop(),
     onBuyFreeze() {
       const result = Game.buyStreakFreeze();
       if (!result.ok) showToast("Not enough gems " + ICONS.brokenHeart);

@@ -144,6 +144,7 @@ var GameBundle = (function () {
         STREAK_BONUS_START_DAY: function () { return STREAK_BONUS_START_DAY; },
         STREAK_FREEZE_GEM_COST: function () { return STREAK_FREEZE_GEM_COST; },
         TIME_BONUS_COINS: function () { return TIME_BONUS_COINS; },
+        TREATS: function () { return TREATS; },
         VERSION: function () { return VERSION; },
         WEEKDAY_LABELS: function () { return WEEKDAY_LABELS; },
         WEEKLY_GOALS: function () { return WEEKLY_GOALS; },
@@ -166,6 +167,7 @@ var GameBundle = (function () {
         buildRewardMessage: function () { return buildRewardMessage; },
         buyIceAge: function () { return buyIceAge; },
         buyStreakFreeze: function () { return buyStreakFreeze; },
+        buyTreat: function () { return buyTreat; },
         chainHead: function () { return chainHead; },
         chainIn: function () { return chainIn; },
         chainPredecessor: function () { return chainPredecessor; },
@@ -303,6 +305,7 @@ var GameBundle = (function () {
         totalStreakSum: function () { return totalStreakSum; },
         trackAchievement: function () { return trackAchievement; },
         trackDailyGoal: function () { return trackDailyGoal; },
+        treatFor: function () { return treatFor; },
         ui: function () { return ui; },
         unchainIn: function () { return unchainIn; },
         unchainSubtask: function () { return unchainSubtask; },
@@ -377,6 +380,7 @@ var GameBundle = (function () {
         STREAK_BONUS_START_DAY: function () { return STREAK_BONUS_START_DAY; },
         STREAK_FREEZE_GEM_COST: function () { return STREAK_FREEZE_GEM_COST; },
         TIME_BONUS_COINS: function () { return TIME_BONUS_COINS; },
+        TREATS: function () { return TREATS; },
         VERSION: function () { return VERSION; },
         WEEKLY_GOALS: function () { return WEEKLY_GOALS; },
         WEEKLY_GOAL_REWARD: function () { return WEEKLY_GOAL_REWARD; },
@@ -397,6 +401,7 @@ var GameBundle = (function () {
         bed: "\uD83D\uDECF\uFE0F",
         bell: "\uD83D\uDD14",
         bird: "\uD83D\uDC26",
+        biscuit: "\uD83C\uDF6A",
         boba: "\uD83E\uDDCB",
         bolt: "\u26A1",
         bone: "\uD83E\uDDB4",
@@ -465,7 +470,9 @@ var GameBundle = (function () {
         library: "\uD83D\uDCD6",
         link: "\uD83D\uDD17",
         lock: "\uD83D\uDD12",
+        meatballs: "\uD83C\uDF56",
         menu: "\u2630",
+        milk: "\uD83E\uDD5B",
         moon: "\uD83C\uDF19",
         mushroom: "\uD83C\uDF44",
         noEntry: "\uD83D\uDEAB",
@@ -493,6 +500,7 @@ var GameBundle = (function () {
         roundrug: "\uD83D\uDD35",
         rug: "\uD83E\uDDF6",
         running: "\uD83C\uDFBD",
+        sausage: "\uD83C\uDF2D",
         scroll: "\uD83D\uDCDC",
         shelf: "\uD83E\uDE9C",
         ship: "\u26F5",
@@ -526,7 +534,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.123.0";
+    var VERSION = "0.124.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -590,6 +598,26 @@ var GameBundle = (function () {
     var COMPANIONS = [
         { id: "cat", name: "Cat", emoji: ICONS.cat },
         { id: "dog", name: "Dog", emoji: ICONS.dog }
+    ];
+    var TREATS = [
+        {
+            id: "snack",
+            costCoins: 15,
+            cat: { name: "Fish cracker", emoji: ICONS.fish, trick: "Leaps and catches it" },
+            dog: { name: "Dog biscuit", emoji: ICONS.biscuit, trick: "Balances it on the nose" }
+        },
+        {
+            id: "bowl",
+            costCoins: 30,
+            cat: { name: "Bowl of cream", emoji: ICONS.milk, trick: "Laps it up and washes" },
+            dog: { name: "Meatballs", emoji: ICONS.meatballs, trick: "Wolfs them down" }
+        },
+        {
+            id: "special",
+            costCoins: 50,
+            cat: { name: "Catnip", emoji: ICONS.herb, trick: "Goes completely wild" },
+            dog: { name: "Sausage", emoji: ICONS.sausage, trick: "Shows its best tricks" }
+        }
     ];
     var SHOP_ITEMS = [
         { id: "plant", name: "Corner Plant", emoji: ICONS.plant, costCoins: 100, costGems: 0, minLevel: 1, category: "plants" },
@@ -3667,6 +3695,7 @@ var GameBundle = (function () {
     __export(game_shop_exports, {
         buyIceAge: function () { return buyIceAge; },
         buyStreakFreeze: function () { return buyStreakFreeze; },
+        buyTreat: function () { return buyTreat; },
         defaultPlaceItem: function () { return defaultPlaceItem; },
         itemIsUnlockable: function () { return itemIsUnlockable; },
         itemPlacement: function () { return itemPlacement; },
@@ -3676,7 +3705,8 @@ var GameBundle = (function () {
         purchaseItem: function () { return purchaseItem; },
         rearrangeRoom: function () { return rearrangeRoom; },
         setCompanion: function () { return setCompanion; },
-        shopItemById: function () { return shopItemById; }
+        shopItemById: function () { return shopItemById; },
+        treatFor: function () { return treatFor; }
     });
     function shopItemById(id) {
         return SHOP_ITEMS.find(function (it) { return it.id === id; }) || null;
@@ -3749,6 +3779,23 @@ var GameBundle = (function () {
         state.companion = id;
         saveState();
         emitRender();
+    }
+    function treatFor(treat) {
+        return treat[state.companion];
+    }
+    function buyTreat(id) {
+        var treat = TREATS.find(function (t) { return t.id === id; });
+        if (!treat)
+            return { ok: false, reason: "unknown" };
+        if (!itemIsOwned(COMPANION_ITEM_ID))
+            return { ok: false, reason: "no pet" };
+        if (state.coins < treat.costCoins)
+            return { ok: false, reason: "coins" };
+        state.coins -= treat.costCoins;
+        state.achievements.stats.coinsSpent += treat.costCoins;
+        announceAchievements(trackAchievement({}));
+        saveState();
+        return { ok: true };
     }
     function itemPlacement(itemId) {
         return state.placedItems.find(function (p) { return p.itemId === itemId; }) || null;

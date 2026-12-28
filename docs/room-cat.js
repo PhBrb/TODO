@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { CAT_MODEL } from "./room-cat-model.js";
 import { between, envelope, pick } from "./room-pet-mind.js";
 import { PAWS, POSES } from "./room-pet-poses.js";
+import { treatActs } from "./room-pet-treats.js";
 
-const { clamp } = THREE.MathUtils;
+const { clamp, smoothstep } = THREE.MathUtils;
 
 const CAT_POSES = {
   ...POSES,
@@ -13,6 +14,8 @@ const CAT_POSES = {
 };
 
 const NOSE = new THREE.Vector3(0, 0.1, 0.36); // from the head bone
+
+const RUN = 2.1; // to a treat, or because of one
 
 const CAT_PAWS = {
   ...PAWS,
@@ -24,7 +27,8 @@ const CAT_PAWS = {
 
 // What the cat does on its own account. pet: the tools that room-pet-mind.js gives it.
 function manners(pet) {
-  const { body, extra, extraPaws, pos, focus, viewer, touch, prey, head, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink, yawn } = pet;
+  const { body, extra, extraPaws, pos, focus, viewer, touch, prey, head, towards, point, floor, walkTo, climbUp, faceViewer, sit, loaf, slowBlink, yawn, sniff, rollOver, strollGoal, effects, treats } = pet;
+  const { hand, table, come, munch, thanks, dine, sitAndCatch } = treatActs(pet, { hurry: RUN });
 
   function* meow() {
     for (let t = 0; t < 0.65;) {
@@ -258,7 +262,118 @@ function manners(pet) {
     yield* body.hold(2);
   }
 
+  // ---- Treats ------------------------------------------------------------------------
+
+  // Leaps up and snaps the cracker out of the air.
+  function* catchCracker() {
+    yield* come();
+    yield* faceViewer(0.4);
+    body.setPose("sit", { tailWave: 0.8 });
+    body.lookAt(viewer());
+    yield* body.hold(0.5);
+    yield* meow();
+    // Somewhere ahead, so that its face can be seen.
+    const lands = pet.nav.stage
+      .map((c) => ({ c: point(c.x, floor(c.x, c.z), c.z), far: Math.hypot(c.x - pos.x, c.z - pos.z) }))
+      .filter(({ c, far }) => far > 0.6 && far < 1.15 && Math.cos(towards(c) - body.heading) > 0.6 && pet.nav.path(pos, c)?.length === 1)
+      .map(({ c }) => ({ c, arc: pet.nav.leap(pos, c, 0.5) }))
+      .filter(({ arc }) => arc !== null);
+    if (pet.seat || !lands.length) {
+      yield* sitAndCatch("snack");
+      return;
+    }
+    const { c, arc } = pick(lands);
+    yield* body.turnTo(towards(c));
+    const SECONDS = 1.08; // it takes aim for most of that time
+    treats.toss("snack", hand(), { seconds: SECONDS, height: 1.1, turns: 3 });
+    const leap = body.jump(c, floor, { arc });
+    for (let step = leap.next(), t = 0; !step.done;) {
+      const dt = yield;
+      t += dt;
+      step = leap.next(dt);
+      body.lookAt(treats.landed ? null : treats.at);
+      if (!treats.landed) extra.mouth += smoothstep(t, SECONDS - 0.3, SECONDS - 0.08) * 0.9;
+      if (!body.airborne) continue;
+      const reach = Math.sin(Math.PI * clamp((t - 0.75) / 0.55, 0, 1));
+      extraPaws.frontL = [-0.03 * reach, 0.2 * reach, 0.08 * reach];
+      extraPaws.frontR = [0.03 * reach, 0.2 * reach, 0.08 * reach];
+    }
+    yield* faceViewer(0.4);
+    yield* munch(1.5);
+    yield* thanks();
+  }
+
+  function* lapCream() {
+    const done = yield* dine(5.5, (t, dt, env) => {
+      const lap = Math.sin(t * 13);
+      extra.tongue += (0.6 + lap * 0.6) * env;
+      extra.mouth += (0.2 + lap * 0.12) * env;
+      extra.headUp += lap * 0.012 * env;
+      extra.headPitch += lap * 0.04 * env;
+      extra.earLTwitch += Math.max(0, Math.sin(t * 1.7) - 0.93) * 8;
+    });
+    if (!done) {
+      yield* sitAndCatch("snack");
+      return;
+    }
+    yield* groom();
+  }
+
+  // Sniffs at it, rubs its cheeks on it, rolls in it, and then it goes wild.
+  function* goWild() {
+    const spot = table();
+    if (!spot) {
+      yield* sitAndCatch("snack");
+      return;
+    }
+    const { place, dish } = spot;
+    treats.lay("special", dish, Math.PI * between(0.1, 0.5));
+    body.lookAt(dish);
+    yield* body.hold(0.5);
+    if (!(yield* walkTo(place))) {
+      yield* sitAndCatch("snack");
+      return;
+    }
+    yield* body.turnTo(towards(dish));
+    yield* sniff(dish);
+    body.setPose("eat", { eyes: 0, tail: 1.3, tailWave: 0.8 });
+    yield* body.hold(0.3);
+    for (let t = 0, total = 2.4; t < total;) {
+      t += yield;
+      const env = envelope(t, total);
+      const rub = Math.sin(t * 5);
+      extra.headRoll += rub * 0.55 * env;
+      extra.headYaw += rub * 0.25 * env;
+      extra.slide += rub * 0.03 * env;
+      extra.headUp -= Math.abs(rub) * 0.03 * env;
+      treats.shrink(1, 1 - 0.5 * smoothstep(t, 0, total));
+    }
+    yield* walkTo(dish, { speed: 0.6 });
+    treats.shrink(1, 0.35);
+    effects.hearts(3);
+    yield* faceViewer(0.35);
+    yield* rollOver();
+    treats.clear();
+    // A moment of silence with huge eyes...
+    body.setPose("crouch", { eyes: 1.15, tailWave: 1.4, earBack: 0.3 });
+    body.lookAt(viewer());
+    yield* body.hold(0.8);
+    body.lookAt(null);
+    // ...and off it goes.
+    for (let i = 0; i < 2; i++) yield* walkTo(strollGoal(), { speed: RUN + 0.2, look: false, tail: { eyes: 1.15, tail: 1.5, tailCurl: 0.2, earBack: 0.4 } });
+    yield* come();
+    yield* faceViewer(0.4);
+    body.setPose("sit", { eyes: 0.7, tongue: 0.5, mouth: 0.15 });
+    for (let t = 0; t < 2.2;) {
+      t += yield;
+      extra.headRoll += Math.sin(t * 5) * 0.18 * (1 - t / 2.2);
+      extra.roll += Math.sin(t * 5 + 0.8) * 0.06 * (1 - t / 2.2);
+    }
+    yield* thanks();
+  }
+
   return {
+    treats: { snack: catchCracker, bowl: lapCream, special: goWild },
     speak: meow,
     idle: groom,
     beforeSleep: knead,
@@ -446,6 +561,7 @@ export const CAT = {
   model: CAT_MODEL,
   poses: CAT_POSES,
   paws: CAT_PAWS,
+  mouth: [0, 0.005, 0.37], // where it holds things, from the head bone
   walkSpeed: 0.95,
   wag: {
     hips: 0, // how much the hips swing along

@@ -246,6 +246,8 @@ export function createRoomScene({ scene, camera, lighting, reducedMotion }) {
       kind: petKind, parent: root, group, material, lighting, reducedMotion,
       viewer: () => camera.position.clone().multiplyScalar(0.4),
       touch,
+      solid: addMesh,
+      changed: () => lighting.invalidate(bounds),
       sag: (item) => (items.get(item)?.squash?.by || 0) * SEAT_HEIGHT,
       shapeOf,
       vehicle: () => items.get("vacuum")?.animate?.vehicle ?? null,

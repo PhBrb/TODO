@@ -1,4 +1,4 @@
-import { CHEST_ITEM_ID, CHEST_PURCHASE_OPEN_MS, COMPANIONS, GROWTH, ICE_AGE_OPTIONS, SEEDLING, SHOP_ITEMS, STREAK_FREEZE_GEM_COST } from "./game-constants.js";
+import { CHEST_ITEM_ID, CHEST_PURCHASE_OPEN_MS, COMPANIONS, COMPANION_ITEM_ID, GROWTH, ICE_AGE_OPTIONS, SEEDLING, SHOP_ITEMS, STREAK_FREEZE_GEM_COST, TREATS } from "./game-constants.js";
 import { levelFromXp } from "./game-progression.js";
 import { announceAchievements, earnChest, trackAchievement } from "./game-rewards.js";
 import { emitRender, emitToast, itemIsOwned, normalizePlaced, saveState, state } from "./game-state.js";
@@ -72,6 +72,23 @@ function setCompanion(id) {
   emitRender();
 }
 
+// Name, emoji and trick of a treat, which depend on the companion.
+function treatFor(treat) {
+  return treat[state.companion];
+}
+
+function buyTreat(id) {
+  const treat = TREATS.find((t) => t.id === id);
+  if (!treat) return { ok: false, reason: "unknown" };
+  if (!itemIsOwned(COMPANION_ITEM_ID)) return { ok: false, reason: "no pet" };
+  if (state.coins < treat.costCoins) return { ok: false, reason: "coins" };
+  state.coins -= treat.costCoins;
+  state.achievements.stats.coinsSpent += treat.costCoins;
+  announceAchievements(trackAchievement({}));
+  saveState();
+  return { ok: true };
+}
+
 function itemPlacement(itemId) {
   return state.placedItems.find((p) => p.itemId === itemId) || null;
 }
@@ -122,4 +139,4 @@ function moveRoomItem(itemId, layout, size) {
   return { ok: true };
 }
 
-export { buyIceAge, buyStreakFreeze, defaultPlaceItem, itemIsUnlockable, itemPlacement, keepAutoSpots, moveRoomItem, plantGrowth, purchaseItem, rearrangeRoom, setCompanion, shopItemById };
+export { buyIceAge, buyStreakFreeze, buyTreat, defaultPlaceItem, itemIsUnlockable, itemPlacement, keepAutoSpots, moveRoomItem, plantGrowth, purchaseItem, rearrangeRoom, setCompanion, shopItemById, treatFor };
