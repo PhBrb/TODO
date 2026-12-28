@@ -103,6 +103,37 @@ function taskTitleNode(task, editingThisTask, chainInfo = null) {
   return { node: title, input };
 }
 
+async function offerStreakRepair(task) {
+  const broken = Game.repairableStreak(task);
+  if (!broken) return;
+  const price = Game.streakRepairPrice(broken.streak);
+  if (Game.state.coins < price) {
+    Game.emitToast(`Repairing this streak costs ${price} ${ICONS.coin} ${ICONS.emDash} you have ${Game.state.coins}`);
+    return;
+  }
+  // The last minute rather than midnight, which could be read as either day.
+  const until = new Date(broken.until - 60000).toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" });
+  const ok = await ConfirmDialog.choices(
+    `Bring back the ${ICONS.fire} ${broken.streak} streak of "${task.title}" for ${price} ${ICONS.coin}? You have ${Game.state.coins} ${ICONS.coin}. Possible until ${until}.`,
+    [
+      { label: "Cancel", value: false, className: "confirm-cancel" },
+      { label: "Repair", value: true, className: "confirm-btn confirm-repair", focus: true },
+    ]
+  );
+  if (ok) Game.repairStreak(task);
+}
+
+function streakRepairBadge(task, broken) {
+  const badge = document.createElement("button");
+  badge.type = "button";
+  badge.className = "badge streak-repair";
+  badge.textContent = `${ICONS.fire} ${broken.streak} Repair`;
+  badge.title = "This streak broke. Bring it back for coins";
+  badge.setAttribute("aria-label", `Repair the streak of ${broken.streak} for ${task.title}`);
+  badge.addEventListener("click", () => offerStreakRepair(task));
+  return badge;
+}
+
 function taskMetaNode(task) {
   const meta = document.createElement("div");
   meta.className = "task-meta";
@@ -133,6 +164,8 @@ function taskMetaNode(task) {
       st.textContent = ICONS.fire + " " + task.streak;
       meta.appendChild(st);
     }
+    const broken = Game.repairableStreak(task);
+    if (broken) meta.appendChild(streakRepairBadge(task, broken));
   }
   if (task.deadline && !task.done && !Game.isIgnored(task)) {
     const dl = document.createElement("span");

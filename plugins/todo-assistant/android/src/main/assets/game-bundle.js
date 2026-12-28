@@ -147,6 +147,9 @@ var GameBundle = (function () {
         STREAK_BONUS_PER_DAY: function () { return STREAK_BONUS_PER_DAY; },
         STREAK_BONUS_START_DAY: function () { return STREAK_BONUS_START_DAY; },
         STREAK_FREEZE_GEM_COST: function () { return STREAK_FREEZE_GEM_COST; },
+        STREAK_REPAIR_COST: function () { return STREAK_REPAIR_COST; },
+        STREAK_REPAIR_MIN: function () { return STREAK_REPAIR_MIN; },
+        STREAK_REPAIR_MS: function () { return STREAK_REPAIR_MS; },
         TIME_BONUS_COINS: function () { return TIME_BONUS_COINS; },
         TREATS: function () { return TREATS; },
         VERSION: function () { return VERSION; },
@@ -168,6 +171,7 @@ var GameBundle = (function () {
         awardRatingBonus: function () { return awardRatingBonus; },
         awardSubtask: function () { return awardSubtask; },
         baseReward: function () { return baseReward; },
+        breakStreak: function () { return breakStreak; },
         buildRewardMessage: function () { return buildRewardMessage; },
         buyIceAge: function () { return buyIceAge; },
         buyLook: function () { return buyLook; },
@@ -223,6 +227,7 @@ var GameBundle = (function () {
         highlightRating: function () { return highlightRating; },
         highlightRatingBreakdown: function () { return highlightRatingBreakdown; },
         highlightTasks: function () { return highlightTasks; },
+        iceAgeDuration: function () { return iceAgeDuration; },
         ignoreWindow: function () { return ignoreWindow; },
         importState: function () { return importState; },
         importanceColor: function () { return importanceColor; },
@@ -284,6 +289,8 @@ var GameBundle = (function () {
         removeEffort: function () { return removeEffort; },
         removeTaskFromGroup: function () { return removeTaskFromGroup; },
         renameGroup: function () { return renameGroup; },
+        repairStreak: function () { return repairStreak; },
+        repairableStreak: function () { return repairableStreak; },
         repeatKey: function () { return repeatKey; },
         resetRewards: function () { return resetRewards; },
         resetState: function () { return resetState; },
@@ -304,7 +311,9 @@ var GameBundle = (function () {
         str: function () { return str; },
         streakBonus: function () { return streakBonus; },
         streakEndsAt: function () { return streakEndsAt; },
+        streakFreezeKeyFor: function () { return streakFreezeKeyFor; },
         streakHasFailed: function () { return streakHasFailed; },
+        streakRepairPrice: function () { return streakRepairPrice; },
         subtaskChainSatisfies: function () { return subtaskChainSatisfies; },
         subtaskPredecessor: function () { return subtaskPredecessor; },
         subtasksLockedByChain: function () { return subtasksLockedByChain; },
@@ -394,6 +403,9 @@ var GameBundle = (function () {
         STREAK_BONUS_PER_DAY: function () { return STREAK_BONUS_PER_DAY; },
         STREAK_BONUS_START_DAY: function () { return STREAK_BONUS_START_DAY; },
         STREAK_FREEZE_GEM_COST: function () { return STREAK_FREEZE_GEM_COST; },
+        STREAK_REPAIR_COST: function () { return STREAK_REPAIR_COST; },
+        STREAK_REPAIR_MIN: function () { return STREAK_REPAIR_MIN; },
+        STREAK_REPAIR_MS: function () { return STREAK_REPAIR_MS; },
         TIME_BONUS_COINS: function () { return TIME_BONUS_COINS; },
         TREATS: function () { return TREATS; },
         VERSION: function () { return VERSION; },
@@ -550,7 +562,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.126.3";
+    var VERSION = "0.127.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -793,6 +805,9 @@ var GameBundle = (function () {
     var FUN_TASK_XP = 3;
     var HIGHLIGHT_COUNT = 6;
     var STREAK_FREEZE_GEM_COST = 2;
+    var STREAK_REPAIR_MIN = 3;
+    var STREAK_REPAIR_MS = 3 * 864e5;
+    var STREAK_REPAIR_COST = { base: 100, perStreak: 15, max: 500 };
     var ICE_AGE_OPTIONS = [
         { hours: 24, gems: 3 },
         { hours: 72, gems: 6 },
@@ -1406,6 +1421,12 @@ var GameBundle = (function () {
         chainedAfter: function (raw) { return num(raw.chainedAfter, 0); },
         groupId: function (raw) { return typeof raw.groupId === "number" ? raw.groupId : null; },
         pinned: function (raw) { return raw.pinned === true; },
+        // the streak that can still be repaired, see breakStreak in game-schedule.js
+        brokenStreak: function (raw) { return isRecord(raw.brokenStreak) && num(raw.brokenStreak.streak, 0) > 0 && Array.isArray(raw.brokenStreak.dayKeys) ? {
+            streak: raw.brokenStreak.streak,
+            dayKeys: raw.brokenStreak.dayKeys.filter(function (k) { return typeof k === "string"; }),
+            until: num(raw.brokenStreak.until, 0)
+        } : null; },
         streakFreezeKey: function (raw) { return typeof raw.streakFreezeKey === "string" ? raw.streakFreezeKey : null; },
         timeLimit: function (raw) { return num(raw.timeLimit, 0); },
         startedAt: function (raw) { return num(raw.startedAt, 0); },
@@ -1753,6 +1774,7 @@ var GameBundle = (function () {
     // docs/game-schedule.js
     var game_schedule_exports = {};
     __export(game_schedule_exports, {
+        breakStreak: function () { return breakStreak; },
         checkRecurringTasks: function () { return checkRecurringTasks; },
         dayKey: function () { return dayKey; },
         daysInMonth: function () { return daysInMonth; },
@@ -1768,9 +1790,11 @@ var GameBundle = (function () {
         nthWeekdayOfMonth: function () { return nthWeekdayOfMonth; },
         prevRepeatKey: function () { return prevRepeatKey; },
         randomMultiplier: function () { return randomMultiplier; },
+        repairableStreak: function () { return repairableStreak; },
         repeatKey: function () { return repeatKey; },
         streakBonus: function () { return streakBonus; },
         streakEndsAt: function () { return streakEndsAt; },
+        streakFreezeKeyFor: function () { return streakFreezeKeyFor; },
         streakHasFailed: function () { return streakHasFailed; },
         timeOfDayMs: function () { return timeOfDayMs; }
     });
@@ -2014,8 +2038,17 @@ var GameBundle = (function () {
             return false;
         return true;
     }
-    function streakEndsAt(task, now) {
+    function periodStart(task, ts, offset) {
         var _a;
+        var d = shiftedDate(ts);
+        var _b = __read([d.getFullYear(), d.getMonth(), d.getDate(), (_a = state.dayStartHour) !== null && _a !== void 0 ? _a : 0], 4), y = _b[0], m = _b[1], day = _b[2], h = _b[3];
+        if (task.repeat === "monthly")
+            return new Date(y, m + offset, 1, h).getTime();
+        if (task.repeat === "weekly")
+            return new Date(y, m, day - (d.getDay() + 6) % 7 + 7 * offset, h).getTime();
+        return new Date(y, m, day + offset, h).getTime();
+    }
+    function streakEndsAt(task, now) {
         if (now === void 0) { now = Date.now(); }
         if (task.streak === 0 || task.streakDayKeys.length === 0)
             return null;
@@ -2024,15 +2057,37 @@ var GameBundle = (function () {
             return Math.max(from, customStreakEnd(task));
         if (streakHasFailed(task, from))
             return from;
-        var d = shiftedDate(from);
-        var _b = __read([d.getFullYear(), d.getMonth(), d.getDate(), (_a = state.dayStartHour) !== null && _a !== void 0 ? _a : 0], 4), y = _b[0], m = _b[1], day = _b[2], h = _b[3];
-        var monday = day - (d.getDay() + 6) % 7;
         for (var i = 1; i <= 4; i++) {
-            var start = task.repeat === "monthly" ? new Date(y, m + i, 1, h) : task.repeat === "weekly" ? new Date(y, m, monday + 7 * i, h) : new Date(y, m, day + i, h);
-            if (streakHasFailed(task, start.getTime()))
-                return start.getTime();
+            var start = periodStart(task, from, i);
+            if (streakHasFailed(task, start))
+                return start;
         }
         return null;
+    }
+    function streakLostAt(task, now) {
+        if (task.repeat === "custom")
+            return Math.max(customStreakEnd(task), state.iceAgeUntil);
+        var lostAt = now;
+        for (var i = 0; lostAt > now - STREAK_REPAIR_MS; i--) {
+            var start = periodStart(task, now, i);
+            if (!streakHasFailed(task, start))
+                return state.iceAgeUntil > start ? state.iceAgeUntil : lostAt;
+            lostAt = start;
+        }
+        return lostAt;
+    }
+    function repairableStreak(task, now) {
+        if (now === void 0) { now = Date.now(); }
+        return task.brokenStreak && now < task.brokenStreak.until ? task.brokenStreak : null;
+    }
+    function breakStreak(task, now) {
+        var until = streakLostAt(task, now) + STREAK_REPAIR_MS;
+        var waiting = repairableStreak(task, now);
+        if (task.streak >= STREAK_REPAIR_MIN && until > now && !(waiting && waiting.streak > task.streak)) {
+            task.brokenStreak = { streak: task.streak, dayKeys: task.streakDayKeys, until: until };
+        }
+        task.streak = 0;
+        task.streakDayKeys = [];
     }
     function checkRecurringTasks() {
         var e_14, _a, e_15, _b;
@@ -2090,9 +2145,12 @@ var GameBundle = (function () {
                         emitToast("".concat(ICONS.flag, " Streak freeze used ").concat(ICONS.emDash, " \"").concat(task.title, "\" keeps its ").concat(ICONS.fire, " ").concat(task.streak, " streak"));
                     }
                     else {
-                        task.streak = 0;
-                        task.streakDayKeys = [];
+                        breakStreak(task, now);
                     }
+                    changed = true;
+                }
+                if (task.brokenStreak && !repairableStreak(task, now)) {
+                    task.brokenStreak = null;
                     changed = true;
                 }
             }
@@ -2368,7 +2426,9 @@ var GameBundle = (function () {
         var key = repeatKey(task, completedAt);
         if (task.streakDayKeys.includes(key))
             return;
-        task.streak = streakHasFailed(task, completedAt) ? 1 : task.streak + 1;
+        if (streakHasFailed(task, completedAt))
+            breakStreak(task, completedAt);
+        task.streak += 1;
         task.streakDayKeys.push(key);
     }
     function baseReward(difficulty, streakMult) {
@@ -2810,6 +2870,7 @@ var GameBundle = (function () {
             notifyBeforeMs: null,
             pinned: false,
             streakFreezeKey: null,
+            brokenStreak: null,
             timeLimit: isNonTask ? 0 : normalizeTimeLimit(timeLimit),
             startedAt: 0,
             ratedDifficulty: null,
@@ -3459,7 +3520,6 @@ var GameBundle = (function () {
             task.streak = Math.max(0, task.streak - 1);
         }
         task.completedAt = null;
-        task.streakFreezeKey = null;
         state.dailyCompleted = Math.max(0, state.dailyCompleted - 1);
         state.weeklyCompleted = Math.max(0, state.weeklyCompleted - 1);
         if (task.reward && task.reward.firstTaskDay > 0) {
@@ -3718,6 +3778,8 @@ var GameBundle = (function () {
         repeat: function (task, v) {
             if (!REPEAT_VALUES.includes(v))
                 return;
+            if (v !== task.repeat)
+                task.brokenStreak = null;
             task.repeat = v;
             if (v === "none" || v === "manual") {
                 task.streak = 0;
@@ -3810,6 +3872,7 @@ var GameBundle = (function () {
         buyTreat: function () { return buyTreat; },
         currentLook: function () { return currentLook; },
         defaultPlaceItem: function () { return defaultPlaceItem; },
+        iceAgeDuration: function () { return iceAgeDuration; },
         itemIsUnlockable: function () { return itemIsUnlockable; },
         itemPlacement: function () { return itemPlacement; },
         keepAutoSpots: function () { return keepAutoSpots; },
@@ -3820,8 +3883,10 @@ var GameBundle = (function () {
         plantGrowth: function () { return plantGrowth; },
         purchaseItem: function () { return purchaseItem; },
         rearrangeRoom: function () { return rearrangeRoom; },
+        repairStreak: function () { return repairStreak; },
         setCompanion: function () { return setCompanion; },
         shopItemById: function () { return shopItemById; },
+        streakRepairPrice: function () { return streakRepairPrice; },
         treatFor: function () { return treatFor; },
         wearLook: function () { return wearLook; }
     });
@@ -3838,6 +3903,33 @@ var GameBundle = (function () {
         emitRender();
         return { ok: true };
     }
+    function streakRepairPrice(streak) {
+        var base = STREAK_REPAIR_COST.base, perStreak = STREAK_REPAIR_COST.perStreak, max = STREAK_REPAIR_COST.max;
+        return Math.min(max, base + perStreak * streak);
+    }
+    function repairStreak(task, now) {
+        if (now === void 0) { now = Date.now(); }
+        var broken = repairableStreak(task, now);
+        if (!broken)
+            return { ok: false, reason: "too late" };
+        var price = streakRepairPrice(broken.streak);
+        if (state.coins < price)
+            return { ok: false, reason: "coins" };
+        state.coins -= price;
+        state.achievements.stats.coinsSpent += price;
+        task.streak += broken.streak;
+        task.streakDayKeys = __spreadArray(__spreadArray([], __read(broken.dayKeys), false), __read(task.streakDayKeys), false);
+        task.streakFreezeKey = streakFreezeKeyFor(task, now);
+        task.brokenStreak = null;
+        announceAchievements(trackAchievement({ bestStreak: task.streak }));
+        emitToast("".concat(ICONS.fire, " Streak repaired ").concat(ICONS.emDash, " \"").concat(task.title, "\" is back at ").concat(task.streak));
+        saveState();
+        emitRender();
+        return { ok: true };
+    }
+    function iceAgeDuration(hours) {
+        return hours > 24 ? "".concat(hours / 24, " days") : "".concat(hours, "h");
+    }
     function buyIceAge(optionIndex) {
         var option = ICE_AGE_OPTIONS[optionIndex];
         if (!option)
@@ -3848,7 +3940,7 @@ var GameBundle = (function () {
             return { ok: false, reason: "gems" };
         state.gems -= option.gems;
         state.iceAgeUntil = Date.now() + option.hours * 36e5;
-        emitToast("".concat(ICONS.snowflake, " Ice age started ").concat(ICONS.emDash, " all streaks protected for ").concat(option.hours, "h"));
+        emitToast("".concat(ICONS.snowflake, " Ice age started ").concat(ICONS.emDash, " all streaks protected for ").concat(iceAgeDuration(option.hours)));
         saveState();
         emitRender();
         return { ok: true };
@@ -4104,7 +4196,7 @@ var GameBundle = (function () {
     var ASSISTANT_REPEATS = ["none", "daily", "weekly", "monthly"];
     var COMPLETED_MAX = 50;
     var UNDO_MAX = 10;
-    var EDITED_FIELDS = ["title", "importance", "difficulty", "repeat", "deadline", "deadlineEnabled", "deadlineRule", "resetRule", "ignoreRule", "repeatTime", "repeatWeekdays", "repeatMonthlyWeekday", "groupId", "streak", "streakDayKeys", "streakFreezeKey"];
+    var EDITED_FIELDS = ["title", "importance", "difficulty", "repeat", "deadline", "deadlineEnabled", "deadlineRule", "resetRule", "ignoreRule", "repeatTime", "repeatWeekdays", "repeatMonthlyWeekday", "groupId", "streak", "streakDayKeys", "streakFreezeKey", "brokenStreak"];
     function fail(error, message) {
         return { error: error, message: message };
     }
