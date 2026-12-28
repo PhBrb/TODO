@@ -701,6 +701,31 @@ function spawnGoalSparkles() {
   }
 }
 
+// The checkbox of an open bonus task gives off gold sparks all around its edge.
+function spawnBonusSparkles() {
+  if (document.hidden) return; // sparks only fade while the page is visible
+  const boxes = AppUI.els.listEl.querySelectorAll(
+    ".task.bonus:not(.done):not(.ignored) > input[type=checkbox], .task.bonus:not(.done):not(.ignored) > .task-check-wrap > input[type=checkbox]"
+  );
+  for (const box of boxes) {
+    const r = box.getBoundingClientRect();
+    if (r.width <= 0) continue;
+    // The sparks are drawn above everything, so skip boxes that are scrolled
+    // away or covered by a dialog.
+    if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== box) continue;
+    for (let i = 0; i < 3; i++) {
+      const along = Math.random();
+      const far = Math.random() < 0.5 ? 0 : 1;
+      const [fx, fy] = Math.random() < 0.5 ? [along, far] : [far, along];
+      Confetti.burstAt(
+        { x: r.left + fx * r.width - 1.5, y: r.top + fy * r.height - 1.5, width: 0, height: 0 },
+        1,
+        { colors: ["#f2a900", "#e08e00", "#f7c04a", "#ffd700"], sizePx: 3, vyMin: -45, vyMax: -10, vx: 22, spin: 240, gravity: 170, lifetimeMs: 550 }
+      );
+    }
+  }
+}
+
 function updateBoostBar() {
   const active = Game.isBoostActive();
   AppUI.els.boostBannerEl.classList.toggle("hidden", !active);
@@ -757,4 +782,4 @@ function updateLiveClocks() {
 
 }
 
-export { deleteGroupWithConfirm, deleteTaskWithConfirm, render, renderTabs, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
+export { deleteGroupWithConfirm, deleteTaskWithConfirm, render, renderTabs, spawnBonusSparkles, spawnBoostSparkle, spawnGoalSparkles, subtaskAddRow, subtaskCheckbox, subtaskListNode, subtaskRow, taskActionsNode, taskCheckbox, taskMetaNode, taskNode, taskTimeBadge, taskTitleNode, tasksForTab, updateLiveClocks  };
