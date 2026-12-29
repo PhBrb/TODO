@@ -565,7 +565,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.129.1";
+    var VERSION = "0.129.2";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -1301,6 +1301,8 @@ var GameBundle = (function () {
             coins: 0,
             gems: 0,
             dailyCompleted: 0,
+            dailyKey: null,
+            // the day that dailyCompleted counts
             tasks: [],
             groups: [],
             bin: [],
@@ -1634,6 +1636,8 @@ var GameBundle = (function () {
             coins: num(raw.coins, 0),
             gems: num(raw.gems, 0),
             dailyCompleted: num(raw.dailyCompleted, 0),
+            dailyKey: str(raw.dailyKey, str(raw.lastFirstTaskDayKey, null)),
+            // not saved before 0.129.2
             tasks: tasks,
             groups: groups,
             bin: bin,
@@ -2233,7 +2237,8 @@ var GameBundle = (function () {
         var now = Date.now();
         var today = dayKey(now);
         var changed = false;
-        if (state.lastFirstTaskDayKey !== today && state.dailyCompleted > 0) {
+        if (state.dailyKey !== today) {
+            state.dailyKey = today;
             state.dailyCompleted = 0;
             state.lastDailyMilestone = 0;
             changed = true;
@@ -2704,8 +2709,9 @@ var GameBundle = (function () {
         var first = nextFirstTaskBonus();
         if (first)
             plus("first", "First task today", "Day ".concat(first.streak, " in a row"), first.coins);
-        var today = first ? 0 : state.dailyCompleted;
-        if (reachedGoalCount(today + 1) > (first ? 0 : state.lastDailyMilestone)) {
+        var current = state.dailyKey === dayKey(Date.now());
+        var today = current ? state.dailyCompleted : 0;
+        if (reachedGoalCount(today + 1) > (current ? state.lastDailyMilestone : 0)) {
             plus("daily", "Daily goal", "This task reaches it", GOAL_REWARD);
         }
         if (reachedWeeklyGoalCount(state.weeklyCompleted + 1) > state.lastWeeklyMilestone) {
@@ -3439,6 +3445,7 @@ var GameBundle = (function () {
             emitToast("".concat(ICONS.brick, " \"").concat(task.title, "\" is chained ").concat(ICONS.emDash, " complete \"").concat(chainPredecessor(task).title, "\" first"));
             return;
         }
+        rolloverCheckpoints();
         var reward = computeReward(task);
         task.done = true;
         task.startedAt = 0;

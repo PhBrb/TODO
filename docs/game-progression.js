@@ -46,7 +46,8 @@ function rolloverCheckpoints() {
   const now = Date.now();
   const today = dayKey(now);
   let changed = false;
-  if (state.lastFirstTaskDayKey !== today && state.dailyCompleted > 0) {
+  if (state.dailyKey !== today) {
+    state.dailyKey = today;
     state.dailyCompleted = 0;
     state.lastDailyMilestone = 0;
     changed = true;
