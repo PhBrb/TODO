@@ -701,7 +701,7 @@ function spawnGoalSparkles() {
   }
 }
 
-// The checkbox of an open bonus task gives off gold sparks all around its edge.
+// The checkbox of an open bonus task has gold sparks falling from its edge.
 function spawnBonusSparkles() {
   if (document.hidden) return; // sparks only fade while the page is visible
   const boxes = AppUI.els.listEl.querySelectorAll(
@@ -720,7 +720,7 @@ function spawnBonusSparkles() {
       Confetti.burstAt(
         { x: r.left + fx * r.width - 1.5, y: r.top + fy * r.height - 1.5, width: 0, height: 0 },
         1,
-        { colors: ["#f2a900", "#e08e00", "#f7c04a", "#ffd700"], sizePx: 3, vyMin: -45, vyMax: -10, vx: 22, spin: 240, gravity: 170, lifetimeMs: 550 }
+        { colors: ["#f7b500", "#f0a010", "#f7c04a", "#ffd700"], sizePx: 3, vyMin: 15, vyMax: 25, vx: 7, spin: 240, gravity: 110, lifetimeMs: 700 }
       );
     }
   }
