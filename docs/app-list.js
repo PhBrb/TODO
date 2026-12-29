@@ -7,6 +7,7 @@ import { AppUI } from "./app-state.js";
 import { renderBalances, showUndo, vibrateForReward } from "./app-ui.js";
 import { DELETE_ARM_MS, DIFFICULTY_OPTIONS, armDeleteButton, buildChainColorInfo, buildSelect, chainDot, chainInlineSymbol, chainLinkNode, chainOrdered, chainVisibility, formatDeadline, formatDurationMinutes, formatEnableIn, formatResetIn, formatMinutesSeconds, isGlobalEditMode, sortTasks, timeLimitRemaining, zigzagEdgeNode } from "./app-util.js";
 import { ICONS } from "./game-icons.js";
+import { renderFirstTaskHint } from "./app-first-task.js";
 
 const E = AppUI.edit;
 
@@ -662,6 +663,7 @@ let render = function () {
   AppUI.els.emptyHint.textContent = AppUI.activeTab === "highlight"
     ? "Everything done! " + ICONS.party
     : "Nothing to do yet " + ICONS.emDash + " add a task! " + ICONS.party;
+  renderFirstTaskHint();
   renderBalances();
 
   renderProgress();
@@ -738,6 +740,7 @@ function updateBoostBar() {
 function updateLiveClocks() {
   const now = Date.now();
   updateBoostBar();
+  renderFirstTaskHint(); // a new day can start while the app is open
 
   for (const li of AppUI.els.listEl.querySelectorAll("li.task")) {
     const t = Game.state.tasks.find((x) => x.id === Number(li.dataset.id));

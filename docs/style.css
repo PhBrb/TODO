@@ -235,6 +235,19 @@ body.actions-hidden .subtask-add { display: none; }
   font-weight: 700;
 }
 
+.first-task-hint { display: flex; justify-content: center; margin-bottom: 8px; }
+.first-task-pill {
+  padding: 4px 12px;
+  border: 1px solid #f7c04a;
+  border-radius: 999px;
+  background: #fff6dc;
+  color: #7a5200;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.first-task-pill.flying { position: fixed; z-index: 76; pointer-events: none; }
+
 #task-list {
   list-style: none;
   margin: 0 -4px 10px;
