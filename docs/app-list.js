@@ -2,7 +2,7 @@ import * as Game from "./game.js";
 import { subtaskDraggable, taskDraggable } from "./app-drag.js";
 import { celebrateGoal } from "./goal-celebration.js";
 import { activateEdit, buildEditControlsRow, buildTitleInput, clearEditing, editingSubtaskOf, openEditRow, openSubtaskEdit } from "./app-edit.js";
-import { openHighlightScoreDetails } from "./app-info.js";
+import { openTaskInfo } from "./app-info.js";
 import { AppUI } from "./app-state.js";
 import { renderBalances, showUndo, vibrateForReward } from "./app-ui.js";
 import { DELETE_ARM_MS, DIFFICULTY_OPTIONS, armDeleteButton, buildChainColorInfo, buildSelect, chainDot, chainInlineSymbol, chainLinkNode, chainOrdered, chainVisibility, formatDeadline, formatDurationMinutes, formatEnableIn, formatResetIn, formatMinutesSeconds, isGlobalEditMode, sortTasks, timeLimitRemaining, zigzagEdgeNode } from "./app-util.js";
@@ -385,9 +385,9 @@ function taskActionsNode(task) {
   info.type = "button";
   info.className = "task-edit task-highlight-info";
   info.textContent = ICONS.info;
-  info.title = "Explain Highlight score";
-  info.setAttribute("aria-label", `Explain Highlight score for ${task.title}`);
-  info.addEventListener("click", () => openHighlightScoreDetails(task, info));
+  info.title = "Reward and Highlight score";
+  info.setAttribute("aria-label", `Show reward and Highlight score of ${task.title}`);
+  info.addEventListener("click", () => openTaskInfo(task, info));
 
   const actions = document.createElement("div");
   const editingThis = E.taskId === task.id || editingSubtaskOf(task);

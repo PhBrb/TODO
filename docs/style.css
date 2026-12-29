@@ -1400,6 +1400,8 @@ body:has(#task-list.editing) #add-task-btn { display: none; }
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.task-info-heading { margin: 0 0 6px; font-size: 0.95rem; color: var(--accent); }
+.task-info-heading:not(:first-of-type) { margin-top: 18px; }
 .highlight-score-steps { display: flex; flex-direction: column; gap: 6px; }
 .highlight-score-step {
   display: flex;

@@ -218,6 +218,7 @@ var GameBundle = (function () {
         enableTask: function () { return enableTask; },
         enabledAtMs: function () { return enabledAtMs; },
         ensureBackupReminder: function () { return ensureBackupReminder; },
+        estimateReward: function () { return estimateReward; },
         exportState: function () { return exportState; },
         firstTaskTier: function () { return firstTaskTier; },
         grantMilestone: function () { return grantMilestone; },
@@ -260,6 +261,7 @@ var GameBundle = (function () {
         moveRoomItem: function () { return moveRoomItem; },
         moveTaskIntoGroup: function () { return moveTaskIntoGroup; },
         nextDeadlineFor: function () { return nextDeadlineFor; },
+        nextFirstTaskBonus: function () { return nextFirstTaskBonus; },
         nextNotification: function () { return nextNotification; },
         nextOccurrence: function () { return nextOccurrence; },
         nextRuleOccurrence: function () { return nextRuleOccurrence; },
@@ -562,7 +564,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.127.2";
+    var VERSION = "0.128.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -2181,6 +2183,7 @@ var GameBundle = (function () {
         levelFromXp: function () { return levelFromXp; },
         levelStartXp: function () { return levelStartXp; },
         maybeStartBoost: function () { return maybeStartBoost; },
+        nextFirstTaskBonus: function () { return nextFirstTaskBonus; },
         rolloverCheckpoints: function () { return rolloverCheckpoints; },
         xpForLevel: function () { return xpForLevel; }
     });
@@ -2243,19 +2246,25 @@ var GameBundle = (function () {
         if (changed)
             saveState();
     }
-    function applyFirstTaskBonus() {
-        var now = Date.now();
-        var today = dayKey(now);
-        if (state.lastFirstTaskDayKey === today)
+    function nextFirstTaskBonus(now) {
+        if (now === void 0) { now = Date.now(); }
+        if (state.lastFirstTaskDayKey === dayKey(now))
             return null;
         var yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
-        state.firstTaskStreak = state.lastFirstTaskDayKey === dayKey(yesterday.getTime()) ? state.firstTaskStreak + 1 : 1;
-        state.lastFirstTaskDayKey = today;
-        var tier = firstTaskTier(state.firstTaskStreak);
-        var coins = Math.round(FIRST_TASK_COINS_MULT[tier] * 10);
-        var gems = Math.random() < FIRST_TASK_GEM_CHANCE[tier] ? GEM_BONUS_AMOUNT : 0;
-        return { coins: coins, gems: gems, streak: state.firstTaskStreak };
+        var streak = state.lastFirstTaskDayKey === dayKey(yesterday.getTime()) ? state.firstTaskStreak + 1 : 1;
+        var tier = firstTaskTier(streak);
+        return { streak: streak, coins: Math.round(FIRST_TASK_COINS_MULT[tier] * 10), gemChance: FIRST_TASK_GEM_CHANCE[tier] };
+    }
+    function applyFirstTaskBonus() {
+        var now = Date.now();
+        var bonus = nextFirstTaskBonus(now);
+        if (!bonus)
+            return null;
+        state.firstTaskStreak = bonus.streak;
+        state.lastFirstTaskDayKey = dayKey(now);
+        var gems = Math.random() < bonus.gemChance ? GEM_BONUS_AMOUNT : 0;
+        return { coins: bonus.coins, gems: gems, streak: bonus.streak };
     }
     // docs/game-rewards.js
     var game_rewards_exports = {};
@@ -2625,6 +2634,72 @@ var GameBundle = (function () {
             chainedCompleted: stats.chainedCompleted + (task.chainedAfter ? 1 : 0),
             bonusCompleted: stats.bonusCompleted + (task.bonus ? 1 : 0)
         };
+    }
+    // docs/game-estimate.js
+    var game_estimate_exports = {};
+    __export(game_estimate_exports, {
+        estimateReward: function () { return estimateReward; }
+    });
+    var AVERAGE_LUCK = (MULTIPLIER_MIN + MULTIPLIER_MAX) / 2;
+    function estimateReward(task) {
+        var steps = [];
+        var coins = 0;
+        var xp = 0;
+        var plus = function (id, label, detail, amount) {
+            if (!amount)
+                return;
+            coins += amount;
+            steps.push({ id: id, label: label, detail: detail, plus: amount });
+        };
+        var times = function (id, label, detail, factor) {
+            if (factor === 1)
+                return;
+            coins *= factor;
+            steps.push({ id: id, label: label, detail: detail, times: factor });
+        };
+        var pace = rewardRate();
+        var paceStep = function () { return times("pace", "Your usual day", "The more you usually do, the less one task pays", pace); };
+        if (task.fun) {
+            plus("base", "Fun task", "Always the same", FUN_TASK_COINS);
+            paceStep();
+            return { coins: coins, xp: FUN_TASK_XP * pace, gems: 0, steps: steps };
+        }
+        var overdue = isOverdue(task) ? OVERDUE_RATE : 1;
+        var rate = pace * overdue;
+        var boost = isBoostActive() ? BOOST_MULT : 1;
+        var base = COIN_REWARD[task.difficulty] || 0;
+        steps.push({ id: "base", label: "Difficulty", detail: String(task.difficulty).replace("_", " "), plus: base });
+        coins = base;
+        if (base > 0) {
+            times("streak", "Streak", "".concat(task.streak, " in a row"), task.streak > 0 ? streakBonus(task.streak) : 1);
+            times("luck", "Luck", "Random, ".concat(MULTIPLIER_MIN, " to ").concat(MULTIPLIER_MAX), AVERAGE_LUCK);
+            times("boost", "Reward boost", "Active right now", boost);
+        }
+        if (task.bonus)
+            plus("bonus", "Bonus task", "Random bonus task", BONUS_TASK_COINS);
+        if (timeBonusEarned(task)) {
+            plus("time", "Time limit", "If you finish before it runs out", TIME_BONUS_COINS[task.difficulty] || 0);
+        }
+        if (coins > 0) {
+            paceStep();
+            times("overdue", "Overdue", "Past its deadline", overdue);
+        }
+        xp += (XP_REWARD[task.difficulty] || 0) * rate;
+        var open = task.subtasks.filter(function (st) { return !st.done; });
+        xp += open.reduce(function (sum, st) { return sum + (XP_REWARD[st.difficulty] || 0); }, 0) * rate;
+        plus("subtasks", "Open subtasks", "".concat(open.length, " still to do, paid one by one"), open.reduce(function (sum, st) { return sum + (COIN_REWARD[st.difficulty] || 0); }, 0) * AVERAGE_LUCK * boost * rate);
+        var first = nextFirstTaskBonus();
+        if (first)
+            plus("first", "First task today", "Day ".concat(first.streak, " in a row"), first.coins);
+        var today = first ? 0 : state.dailyCompleted;
+        if (reachedGoalCount(today + 1) > (first ? 0 : state.lastDailyMilestone)) {
+            plus("daily", "Daily goal", "This task reaches it", GOAL_REWARD);
+        }
+        if (reachedWeeklyGoalCount(state.weeklyCompleted + 1) > state.lastWeeklyMilestone) {
+            plus("weekly", "Weekly goal", "This task reaches it", WEEKLY_GOAL_REWARD);
+        }
+        var gems = GEM_BONUS_AMOUNT * Math.min(1, (GEM_CHANCE[task.difficulty] || 0) * rate) + (task.bonus ? BONUS_TASK_GEMS * Math.min(1, rate) : 0) + (first ? GEM_BONUS_AMOUNT * first.gemChance : 0);
+        return { coins: coins, xp: xp, gems: gems, steps: steps };
     }
     // docs/game-tasks.js
     var game_tasks_exports = {};
@@ -4548,7 +4623,7 @@ var GameBundle = (function () {
         return ASSISTANT_FUNCTIONS[name](args);
     }
     // docs/game.js
-    var Game = __assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign({}, game_constants_exports), game_state_exports), game_schedule_exports), game_progression_exports), game_pace_exports), game_rewards_exports), game_tasks_exports), game_shop_exports), game_rules_exports), game_notifications_exports), game_assistant_exports);
+    var Game = __assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign({}, game_constants_exports), game_state_exports), game_schedule_exports), game_progression_exports), game_pace_exports), game_rewards_exports), game_estimate_exports), game_tasks_exports), game_shop_exports), game_rules_exports), game_notifications_exports), game_assistant_exports);
     window.Game = Game;
     return __toCommonJS(game_exports);
 })();
