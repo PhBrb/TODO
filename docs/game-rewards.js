@@ -1,7 +1,7 @@
-import { ACHIEVEMENTS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_OPEN_MS, CHEST_XP, COIN_REWARD, DAILY_GOALS, EFFORT, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, MORNING_END_HOUR, NIGHT_START_HOUR, OVERDUE_RATE, TIME_BONUS_COINS, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_REWARD } from "./game-constants.js";
+import { ACHIEVEMENTS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_OPEN_MS, CHEST_XP, COIN_REWARD, DAILY_GOALS, DEADLINE_BONUS_COINS, EFFORT, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, MORNING_END_HOUR, NIGHT_START_HOUR, OVERDUE_RATE, TIME_BONUS_COINS, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_REWARD } from "./game-constants.js";
 import { addEffort, payOut, rewardRate } from "./game-pace.js";
 import { chestReady, isBoostActive, levelFromXp } from "./game-progression.js";
-import { breakStreak, isOverdue, randomMultiplier, repeatKey, streakBonus, streakHasFailed } from "./game-schedule.js";
+import { breakStreak, isBeforeDeadline, isOverdue, randomMultiplier, repeatKey, streakBonus, streakHasFailed } from "./game-schedule.js";
 import { defaultState, emitRender, saveState, emitToast, state } from "./game-state.js";
 import { ICONS } from "./game-icons.js";
 
@@ -135,6 +135,10 @@ function applyTimeBonus(task, reward) {
   return bonus;
 }
 
+function deadlineBonus(task) {
+  return isBeforeDeadline(task) ? DEADLINE_BONUS_COINS : 0;
+}
+
 function computeReward(task) {
   const streakMult = task.streak > 0 ? streakBonus(task.streak) : 1;
   const rate = taskRewardRate(task);
@@ -149,7 +153,10 @@ function computeReward(task) {
   }
   reward.timeBonus = Math.round(applyTimeBonus(task, reward) * rate);
   const effort = addEffort(EFFORT[task.difficulty] || 0);
-  return { ...reward, ...payOut(reward.coins * rate, reward.xp * rate), ...effort };
+  const paid = payOut(reward.coins * rate, reward.xp * rate);
+  reward.deadlineBonus = deadlineBonus(task);
+  paid.coins += reward.deadlineBonus;
+  return { ...reward, ...paid, ...effort };
 }
 
 function earnChest(openDelayMs) {
@@ -210,6 +217,7 @@ function buildRewardMessage(task, reward, firstBonus) {
   if (reward.mult > 1.05) msg += ` (x${reward.mult.toFixed(2)})`;
   if (task.streak > 1) msg += ` ${ICONS.fire} ${task.streak}`;
   if (reward.timeBonus > 0) msg += ` ${ICONS.timeLimit} +${reward.timeBonus} on time`;
+  if (reward.deadlineBonus > 0) msg += ` ${ICONS.calendar} +${reward.deadlineBonus} before deadline`;
   if (isOverdue(task, task.completedAt)) msg += ` ${ICONS.alarm} overdue -${Math.round((1 - OVERDUE_RATE) * 100)}%`;
   if (firstBonus && firstBonus.streak >= 3) {
     msg += ` ${ICONS.sunrise} first task x${state.firstTaskStreak}`;
@@ -280,4 +288,4 @@ function achievementProgressFromCompletion(task, completedAt) {
   };
 }
 
-export { achievementById, achievementIsUnlocked, achievementProgressFromCompletion, announceAchievements, announceLevelUp, applyTimeBonus, awardSubtask, baseReward, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestone, grantMilestones, grantXpAndCoins, openChest, reachedGoalCount, reachedWeeklyGoalCount, resetRewards, timeBonusEarned, trackAchievement, trackDailyGoal, updateStreak };
+export { achievementById, achievementIsUnlocked, achievementProgressFromCompletion, announceAchievements, announceLevelUp, applyTimeBonus, awardSubtask, baseReward, buildRewardMessage, clawBackMilestone, computeReward, deadlineBonus, earnChest, grantMilestone, grantMilestones, grantXpAndCoins, openChest, reachedGoalCount, reachedWeeklyGoalCount, resetRewards, timeBonusEarned, trackAchievement, trackDailyGoal, updateStreak };

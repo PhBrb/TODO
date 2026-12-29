@@ -104,6 +104,7 @@ var GameBundle = (function () {
         CONFETTI_COUNT: function () { return CONFETTI_COUNT; },
         CUSTOM_REPEAT_DEFAULT_MS: function () { return CUSTOM_REPEAT_DEFAULT_MS; },
         DAILY_GOALS: function () { return DAILY_GOALS; },
+        DEADLINE_BONUS_COINS: function () { return DEADLINE_BONUS_COINS; },
         DIFFICULTY_ORDER: function () { return DIFFICULTY_ORDER; },
         DIFFICULTY_SUGGESTION_STREAK: function () { return DIFFICULTY_SUGGESTION_STREAK; },
         EDIT_UPDATERS: function () { return EDIT_UPDATERS; },
@@ -200,6 +201,7 @@ var GameBundle = (function () {
         dayKey: function () { return dayKey; },
         dayNumber: function () { return dayNumber; },
         daysInMonth: function () { return daysInMonth; },
+        deadlineBonus: function () { return deadlineBonus; },
         defaultAchievementStats: function () { return defaultAchievementStats; },
         defaultPlaceItem: function () { return defaultPlaceItem; },
         defaultState: function () { return defaultState; },
@@ -232,6 +234,7 @@ var GameBundle = (function () {
         ignoreWindow: function () { return ignoreWindow; },
         importState: function () { return importState; },
         importanceColor: function () { return importanceColor; },
+        isBeforeDeadline: function () { return isBeforeDeadline; },
         isBoostActive: function () { return isBoostActive; },
         isIgnored: function () { return isIgnored; },
         isNotificationRelevant: function () { return isNotificationRelevant; },
@@ -366,6 +369,7 @@ var GameBundle = (function () {
         CONFETTI_COUNT: function () { return CONFETTI_COUNT; },
         CUSTOM_REPEAT_DEFAULT_MS: function () { return CUSTOM_REPEAT_DEFAULT_MS; },
         DAILY_GOALS: function () { return DAILY_GOALS; },
+        DEADLINE_BONUS_COINS: function () { return DEADLINE_BONUS_COINS; },
         DIFFICULTY_ORDER: function () { return DIFFICULTY_ORDER; },
         DIFFICULTY_SUGGESTION_STREAK: function () { return DIFFICULTY_SUGGESTION_STREAK; },
         EFFORT: function () { return EFFORT; },
@@ -565,7 +569,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.129.4";
+    var VERSION = "0.129.5";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -590,6 +594,7 @@ var GameBundle = (function () {
     var BACKUP_TASK_TITLE = "create a backup";
     var SCHEMA_VERSION = 5;
     var OVERDUE_RATE = 0.75;
+    var DEADLINE_BONUS_COINS = 30;
     var TIME_BONUS_COINS = { too_easy: 0, easy: 5, medium: 10, hard: 20 };
     var COIN_REWARD = { too_easy: 0, easy: 10, medium: 25, hard: 50 };
     var DAILY_GOALS = [5, 10, 15, 25];
@@ -1787,6 +1792,7 @@ var GameBundle = (function () {
         daysInMonth: function () { return daysInMonth; },
         enabledAtMs: function () { return enabledAtMs; },
         ignoreWindow: function () { return ignoreWindow; },
+        isBeforeDeadline: function () { return isBeforeDeadline; },
         isIgnored: function () { return isIgnored; },
         isOverdue: function () { return isOverdue; },
         isoWeek: function () { return isoWeek; },
@@ -1814,11 +1820,16 @@ var GameBundle = (function () {
         var extraDays = streak - STREAK_BONUS_START_DAY + 1;
         return Math.min(STREAK_BONUS_MAX, 1 + extraDays * STREAK_BONUS_PER_DAY);
     }
+    function hasDeadline(task) {
+        return Boolean(task.deadline) && (task.deadlineEnabled !== false || task.repeat === "none");
+    }
     function isOverdue(task, now) {
         if (now === void 0) { now = Date.now(); }
-        if (!task.deadline || task.deadlineEnabled === false && task.repeat !== "none")
-            return false;
-        return task.deadline < now;
+        return hasDeadline(task) && task.deadline < now;
+    }
+    function isBeforeDeadline(task, now) {
+        if (now === void 0) { now = Date.now(); }
+        return hasDeadline(task) && task.deadline >= now;
     }
     function shiftedDate(ts) {
         var _a;
@@ -2298,6 +2309,7 @@ var GameBundle = (function () {
         buildRewardMessage: function () { return buildRewardMessage; },
         clawBackMilestone: function () { return clawBackMilestone; },
         computeReward: function () { return computeReward; },
+        deadlineBonus: function () { return deadlineBonus; },
         earnChest: function () { return earnChest; },
         grantMilestone: function () { return grantMilestone; },
         grantMilestones: function () { return grantMilestones; },
@@ -2479,6 +2491,9 @@ var GameBundle = (function () {
         reward.coins += bonus;
         return bonus;
     }
+    function deadlineBonus(task) {
+        return isBeforeDeadline(task) ? DEADLINE_BONUS_COINS : 0;
+    }
     function computeReward(task) {
         var streakMult = task.streak > 0 ? streakBonus(task.streak) : 1;
         var rate = taskRewardRate(task);
@@ -2494,7 +2509,10 @@ var GameBundle = (function () {
         }
         reward.timeBonus = Math.round(applyTimeBonus(task, reward) * rate);
         var effort = addEffort(EFFORT[task.difficulty] || 0);
-        return __assign(__assign(__assign({}, reward), payOut(reward.coins * rate, reward.xp * rate)), effort);
+        var paid = payOut(reward.coins * rate, reward.xp * rate);
+        reward.deadlineBonus = deadlineBonus(task);
+        paid.coins += reward.deadlineBonus;
+        return __assign(__assign(__assign({}, reward), paid), effort);
     }
     function earnChest(openDelayMs) {
         var chest = {
@@ -2554,6 +2572,8 @@ var GameBundle = (function () {
             msg += " ".concat(ICONS.fire, " ").concat(task.streak);
         if (reward.timeBonus > 0)
             msg += " ".concat(ICONS.timeLimit, " +").concat(reward.timeBonus, " on time");
+        if (reward.deadlineBonus > 0)
+            msg += " ".concat(ICONS.calendar, " +").concat(reward.deadlineBonus, " before deadline");
         if (isOverdue(task, task.completedAt))
             msg += " ".concat(ICONS.alarm, " overdue -").concat(Math.round((1 - OVERDUE_RATE) * 100), "%");
         if (firstBonus && firstBonus.streak >= 3) {
@@ -2702,6 +2722,7 @@ var GameBundle = (function () {
             paceStep();
             times("overdue", "Overdue", "Past its deadline", overdue);
         }
+        plus("deadline", "Before the deadline", "Always the same", deadlineBonus(task));
         xp += (XP_REWARD[task.difficulty] || 0) * rate;
         var open = task.subtasks.filter(function (st) { return !st.done; });
         xp += open.reduce(function (sum, st) { return sum + (XP_REWARD[st.difficulty] || 0); }, 0) * rate;
