@@ -291,6 +291,7 @@ var GameBundle = (function () {
         removeEffort: function () { return removeEffort; },
         removeTaskFromGroup: function () { return removeTaskFromGroup; },
         renameGroup: function () { return renameGroup; },
+        reopenFirstTaskBonus: function () { return reopenFirstTaskBonus; },
         repairStreak: function () { return repairStreak; },
         repairableStreak: function () { return repairableStreak; },
         repeatKey: function () { return repeatKey; },
@@ -564,7 +565,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.129.0";
+    var VERSION = "0.129.1";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -2184,6 +2185,7 @@ var GameBundle = (function () {
         levelStartXp: function () { return levelStartXp; },
         maybeStartBoost: function () { return maybeStartBoost; },
         nextFirstTaskBonus: function () { return nextFirstTaskBonus; },
+        reopenFirstTaskBonus: function () { return reopenFirstTaskBonus; },
         rolloverCheckpoints: function () { return rolloverCheckpoints; },
         xpForLevel: function () { return xpForLevel; }
     });
@@ -2246,13 +2248,16 @@ var GameBundle = (function () {
         if (changed)
             saveState();
     }
+    function previousDayKey(now) {
+        var yesterday = new Date(now);
+        yesterday.setDate(yesterday.getDate() - 1);
+        return dayKey(yesterday.getTime());
+    }
     function nextFirstTaskBonus(now) {
         if (now === void 0) { now = Date.now(); }
         if (state.lastFirstTaskDayKey === dayKey(now))
             return null;
-        var yesterday = new Date(now);
-        yesterday.setDate(yesterday.getDate() - 1);
-        var streak = state.lastFirstTaskDayKey === dayKey(yesterday.getTime()) ? state.firstTaskStreak + 1 : 1;
+        var streak = state.lastFirstTaskDayKey === previousDayKey(now) ? state.firstTaskStreak + 1 : 1;
         var tier = firstTaskTier(streak);
         return { streak: streak, coins: Math.round(FIRST_TASK_COINS_MULT[tier] * 10), gemChance: FIRST_TASK_GEM_CHANCE[tier] };
     }
@@ -2265,6 +2270,14 @@ var GameBundle = (function () {
         state.lastFirstTaskDayKey = dayKey(now);
         var gems = Math.random() < bonus.gemChance ? GEM_BONUS_AMOUNT : 0;
         return { coins: bonus.coins, gems: gems, streak: bonus.streak };
+    }
+    function reopenFirstTaskBonus(streak, completedAt, now) {
+        if (now === void 0) { now = Date.now(); }
+        var today = dayKey(now);
+        if (state.lastFirstTaskDayKey !== today || dayKey(completedAt) !== today)
+            return;
+        state.firstTaskStreak = Math.max(0, streak - 1);
+        state.lastFirstTaskDayKey = streak > 1 ? previousDayKey(now) : null;
     }
     // docs/game-rewards.js
     var game_rewards_exports = {};
@@ -3594,12 +3607,12 @@ var GameBundle = (function () {
             task.streakDayKeys.pop();
             task.streak = Math.max(0, task.streak - 1);
         }
+        var completedAt = task.completedAt;
         task.completedAt = null;
         state.dailyCompleted = Math.max(0, state.dailyCompleted - 1);
         state.weeklyCompleted = Math.max(0, state.weeklyCompleted - 1);
         if (task.reward && task.reward.firstTaskDay > 0) {
-            state.firstTaskStreak = Math.max(0, task.reward.firstTaskDay - 1);
-            state.lastFirstTaskDayKey = null;
+            reopenFirstTaskBonus(task.reward.firstTaskDay, completedAt);
         }
         clawBackReward(task.reward);
         task.reward = null;
