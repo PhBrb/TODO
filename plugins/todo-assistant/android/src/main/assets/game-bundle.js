@@ -565,7 +565,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.129.3";
+    var VERSION = "0.129.4";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",

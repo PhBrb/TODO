@@ -265,9 +265,10 @@ function renderShop(ctx) {
     : Game.SHOP_ITEMS.filter((it) => Game.itemIsOwned(it.id));
   renderShopFilters(ctx, onTab);
   const items = onTab.filter(SHOP_FILTERS.find((f) => f.id === ctx.shopFilter).test);
-  const byPrice = ctx.shopFilter === "not-owned";
-  if (byPrice) {
-    items.sort((a, b) => a.costCoins - b.costCoins || a.costGems - b.costGems);
+  const notOwnedList = ctx.shopFilter === "not-owned";
+  if (notOwnedList) {
+    // What can be bought now goes first; both parts are in order of price.
+    items.sort((a, b) => canBuyNow(b) - canBuyNow(a) || a.costCoins - b.costCoins || a.costGems - b.costGems);
   } else if (ctx.shopTab === "shop") {
     // What is already owned goes last; the rest stays in order of level.
     items.sort((a, b) => Game.itemIsOwned(a.id) - Game.itemIsOwned(b.id) || a.minLevel - b.minLevel);
@@ -280,7 +281,7 @@ function renderShop(ctx) {
   }
   for (const item of items) {
     const card = shopItemNode(item, ctx);
-    if (byPrice && !isAffordable(item)) card.classList.add("unaffordable");
+    if (notOwnedList && !isAffordable(item)) card.classList.add("unaffordable");
     shopContent.appendChild(card);
   }
   renderBalances();
