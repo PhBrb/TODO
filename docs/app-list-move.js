@@ -1,8 +1,13 @@
 import { AppUI } from "./app-state.js";
 
-const SHRINK_MS = 250;
-const TRAVEL_MS = 450;
-const SETTLE_MS = 250;
+const SHRINK_MS = 260;
+const TRAVEL_DELAY_MS = 130; // sets off while it still shrinks, so it never stands still
+const TRAVEL_MS = 480;
+const SETTLE_MS = 340;
+const SNAP = "cubic-bezier(0.34, 1.4, 0.64, 1)"; // fast start, goes slightly too far and springs back
+const SWOOSH = "cubic-bezier(0.5, 0, 0.15, 1)"; // picks up speed quickly, brakes softly
+const DROP = "cubic-bezier(0.5, 0, 0.8, 0.7)"; // keeps its speed, for a task that leaves the screen
+const GLIDE = "cubic-bezier(0.2, 0.9, 0.3, 1)"; // moves out of the way at once, brakes softly
 const SMALL = 0.5; // size of a task while it travels
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let current = null; // the move that is playing
@@ -64,12 +69,10 @@ function playListMove(moved, newIds, update) {
     return animation;
   };
 
-  // Where a task arrives: below the task that comes before it in the new list,
-  // or at the end when it leaves the list.
+  // Where a task arrives: below the task that comes before it in the new list.
   const listTop = listEl.getBoundingClientRect().top;
   const targetY = (id) => {
-    const index = newIds.indexOf(id);
-    const others = index < 0 ? [...rows.keys()].reverse() : newIds.slice(0, index).reverse();
+    const others = newIds.slice(0, newIds.indexOf(id)).reverse();
     const neighbour = others.find((other) => rows.has(other) && !moved.includes(other));
     if (neighbour === undefined) return listTop;
     const { top, bottom } = places.get(neighbour);
@@ -83,23 +86,23 @@ function playListMove(moved, newIds, update) {
     if (!row) continue;
     const from = places.get(id);
     if (inView(id)) {
-      const flyer = row.cloneNode(true);
-      flyer.classList.add("flying");
+      // The outer element travels and the card in it shrinks, each at its own pace.
+      const flyer = document.createElement("div");
+      const card = row.cloneNode(true);
+      flyer.className = "task-flyer";
       flyer.inert = true;
+      flyer.appendChild(card);
       Object.assign(flyer.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
       document.body.appendChild(flyer);
       move.flyers.push(flyer);
       const half = (from.height * SMALL) / 2;
-      const y = Math.min(bottomEdge - half, Math.max(view.top + half, targetY(id) + half));
+      const leaves = !newIds.includes(id);
+      // A task that drops out of the list goes past the bottom edge of the screen.
+      const y = leaves ? window.innerHeight + from.height
+        : Math.min(bottomEdge - half, Math.max(view.top + half, targetY(id) + half));
       const dy = y - (from.top + from.height / 2);
-      animate(flyer, [{ transform: "scale(1)" }, { transform: `scale(${SMALL})` }], { duration: SHRINK_MS, easing: "ease-out" });
-      animate(flyer, [
-        { transform: `translateY(0) scale(${SMALL})` },
-        { transform: `translateY(${dy}px) scale(${SMALL})` },
-      ], { duration: TRAVEL_MS, delay: SHRINK_MS, easing: "ease-in-out", fill: "forwards" });
-      if (!newIds.includes(id)) {
-        animate(flyer, [{ opacity: 1 }, { opacity: 0 }], { duration: TRAVEL_MS / 2, delay: SHRINK_MS + TRAVEL_MS / 2 });
-      }
+      animate(card, [{ transform: "scale(1)" }, { transform: `scale(${SMALL})` }], { duration: SHRINK_MS, easing: SNAP });
+      animate(flyer, [{ transform: "translateY(0)" }, { transform: `translateY(${dy}px)` }], { duration: TRAVEL_MS, delay: TRAVEL_DELAY_MS, easing: leaves ? DROP : SWOOSH });
     }
     row.style.visibility = "hidden";
     row.style.overflow = "hidden";
@@ -107,7 +110,7 @@ function playListMove(moved, newIds, update) {
     animate(row, [
       { height: `${from.height}px`, marginBottom: "0px" },
       { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginBottom: `${-gap}px` },
-    ], { duration: TRAVEL_MS, delay: SHRINK_MS, easing: "ease-in-out" });
+    ], { duration: TRAVEL_MS, delay: TRAVEL_DELAY_MS, easing: SWOOSH });
   }
 
   Promise.all(move.animations.map((animation) => animation.finished)).then(() => {
@@ -131,7 +134,7 @@ function settle(tops, moved) {
     const frames = moved.includes(id) ? [{ transform: `scale(${SMALL})`, ...onTop }, { transform: "scale(1)", ...onTop }]
       : from === undefined ? [{ opacity: 0 }, {}]
         : [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }];
-    return row.animate(frames, { duration: SETTLE_MS, easing: "ease-out" });
+    return row.animate(frames, { duration: SETTLE_MS, easing: moved.includes(id) ? SNAP : GLIDE });
   });
   Promise.allSettled(opening.map((animation) => animation.finished)).then(() => {
     if (!current) listEl.classList.remove("updating");
