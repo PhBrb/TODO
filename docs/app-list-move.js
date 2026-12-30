@@ -49,7 +49,8 @@ function rowsById() {
 // shrink, leave their place and travel to the new one. Then `update` draws the
 // new list, and the tasks glide apart. The list ignores taps until it is over.
 // Returns false when there is nothing to see; the caller then updates at once.
-function playListMove(moved, newIds, update) {
+// `pace` stretches the time that everything takes.
+function playListMove(moved, newIds, update, pace) {
   if (document.hidden || reducedMotion.matches) return false;
   const { listEl } = AppUI.els;
   const view = listEl.closest(".sheet-content").getBoundingClientRect();
@@ -64,7 +65,7 @@ function playListMove(moved, newIds, update) {
   listEl.classList.add("updating");
   const gap = parseFloat(getComputedStyle(listEl).rowGap) || 0;
   const animate = (node, frames, options) => {
-    const animation = node.animate(frames, { fill: "both", ...options });
+    const animation = node.animate(frames, { fill: "both", ...options, duration: options.duration * pace, delay: (options.delay || 0) * pace });
     move.animations.push(animation);
     return animation;
   };
@@ -115,16 +116,27 @@ function playListMove(moved, newIds, update) {
 
   Promise.all(move.animations.map((animation) => animation.finished)).then(() => {
     if (current !== move) return;
-    const tops = new Map([...rowsById()].map(([id, row]) => [id, row.getBoundingClientRect().top]));
+    const tops = rowTops();
     stopListMove();
     update();
-    settle(tops, moved);
+    settle(tops, moved, pace);
   }, () => {}); // cancelled
   return true;
 }
 
+function rowTops() {
+  return new Map([...rowsById()].map(([id, row]) => [id, row.getBoundingClientRect().top]));
+}
+
+// For updates where tasks only come or go: the others glide to their new place.
+function glideList(update, pace) {
+  const tops = rowTops();
+  update();
+  if (!document.hidden && !reducedMotion.matches) settle(tops, [], pace);
+}
+
 // The new list opens up from the positions that the old one ended with.
-function settle(tops, moved) {
+function settle(tops, moved, pace) {
   const { listEl } = AppUI.els;
   listEl.classList.add("updating");
   const onTop = { transformOrigin: "top", zIndex: 3 };
@@ -134,7 +146,7 @@ function settle(tops, moved) {
     const frames = moved.includes(id) ? [{ transform: `scale(${SMALL})`, ...onTop }, { transform: "scale(1)", ...onTop }]
       : from === undefined ? [{ opacity: 0 }, {}]
         : [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }];
-    return row.animate(frames, { duration: SETTLE_MS, easing: moved.includes(id) ? SNAP : GLIDE });
+    return row.animate(frames, { duration: SETTLE_MS * pace, easing: moved.includes(id) ? SNAP : GLIDE });
   });
   Promise.allSettled(opening.map((animation) => animation.finished)).then(() => {
     if (!current) listEl.classList.remove("updating");
@@ -150,4 +162,4 @@ function stopListMove() {
   AppUI.els.listEl.classList.remove("updating");
 }
 
-export { listIsMoving, movedIds, playListMove, stopListMove };
+export { glideList, listIsMoving, movedIds, playListMove, stopListMove };
