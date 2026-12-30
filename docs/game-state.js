@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, COMPANIONS, COMPANION_ITEM_ID, CUSTOM_REPEAT_DEFAULT_MS, GROWTH, LONG_STREAK, LOOKS, LOOK_SOFT_ITEMS, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY } from "./game-constants.js";
+import { ACHIEVEMENTS, CHEST_OPEN_MS, COIN_REWARD, COMPANIONS, COMPANION_ITEM_ID, CUSTOM_REPEAT_DEFAULT_MS, GOOD_STREAK, GROWTH, LOOKS, LOOK_SOFT_ITEMS, PLACEMENT_VERSION, REPEAT_VALUES, SCHEMA_VERSION, SHOP_ITEMS, STARTER_ITEMS, STORAGE_KEY } from "./game-constants.js";
 import { sanitizeSpot } from "./room-layout.js";
 import { migratePace } from "./game-pace.js";
 import { normalizeRule } from "./game-rules.js";
@@ -177,13 +177,10 @@ const TASK_FIELD_MIGRATORS = {
   timeLimit: (raw) => num(raw.timeLimit, 0),
   startedAt: (raw) => num(raw.startedAt, 0),
   // Before 0.132.0 nothing was counted, and difficultySuggested was true once a
-  // task had reached a streak of 5.
+  // task had reached a streak of 5, which is a good one.
   timesDone: (raw) => num(raw.timesDone, num(raw.streak, 0)),
-  bestStreak: (raw) => num(raw.bestStreak, raw.difficultySuggested === true ? LONG_STREAK : 0),
-  difficultySuggested: (raw) => {
-    if (raw.difficultySuggested === true) return "lower";
-    return ["lower", "raise"].includes(raw.difficultySuggested) ? raw.difficultySuggested : null;
-  },
+  bestStreak: (raw) => num(raw.bestStreak, raw.difficultySuggested === true ? GOOD_STREAK : 0),
+  difficultySuggested: (raw) => (["lower", "raise"].includes(raw.difficultySuggested) ? raw.difficultySuggested : null),
   completedViaSubtasks: (raw) => raw.completedViaSubtasks === true,
   reward: (raw) => MIGRATE_REWARD(raw.reward),
   subtasks: (raw) =>

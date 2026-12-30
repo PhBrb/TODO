@@ -60,9 +60,9 @@ Curated from 2_EngagemetFeatures.md
   - ~~F21: User has option to rate difficulty after completion~~ (removed in 0.132.0, replaced by the suggestions of F23)
   - ~~F22: Very satisfying animation and sound on completion, confetti, banner, fanfare, reward trickeling into coin/gem inventory. It should be fun but not startling.~~
     - ~~Confetti effect originates at the completed task; more difficult tasks produce more confetti~~ (sound, banner and fanfare still pending)
-- ~~F23: If streak becomes long suggest reducing its difficulty after completion (after a 5-streak, eg. 5 days for daily, 5 weeks for weekly)~~
-  - ~~Only for medium and hard tasks~~
-  - ~~If a task was done 10 times without ever reaching a 3-streak, suggest raising its difficulty~~
+- ~~F23: If streak becomes long suggest reducing its difficulty after completion (eg. a 5-streak is 5 days for daily, 5 weeks for weekly)~~
+  - ~~The easier the task, the later: hard at a 5-streak, medium at 10, easy at 20~~
+  - ~~If a task was done often without ever reaching a 3-streak, suggest raising its difficulty. The harder the task, the later: too easy after 10 times, easy after 15, medium after 20~~
   - ~~The suggestion is a toast with a button that changes the difficulty; each is shown once per difficulty~~
 - ~~F84: Backlog: user can create tasks with very low priority. They are not shown in the normal task list. When the normal task list is close to empty, suggest adding a task from the backlog.~~ (replaced by the importance wheel: low-importance tasks sink to the bottom and only reach Highlight when little else is open)
 - ~~Importance 0-10 per task: sorts the lists, counts double in the Highlight rating and colors the task stripe~~

@@ -106,7 +106,6 @@ var GameBundle = (function () {
         DAILY_GOALS: function () { return DAILY_GOALS; },
         DIFFICULTY_LABELS: function () { return DIFFICULTY_LABELS; },
         DIFFICULTY_ORDER: function () { return DIFFICULTY_ORDER; },
-        DONE_OFTEN: function () { return DONE_OFTEN; },
         EDIT_UPDATERS: function () { return EDIT_UPDATERS; },
         EFFORT: function () { return EFFORT; },
         FIRST_TASK_COINS_MULT: function () { return FIRST_TASK_COINS_MULT; },
@@ -124,11 +123,11 @@ var GameBundle = (function () {
         HIGHLIGHT_COUNT: function () { return HIGHLIGHT_COUNT; },
         ICE_AGE_OPTIONS: function () { return ICE_AGE_OPTIONS; },
         IMPORTANCE_COLORS: function () { return IMPORTANCE_COLORS; },
-        LONG_STREAK: function () { return LONG_STREAK; },
         LOOKS: function () { return LOOKS; },
         LOOK_FREE_ITEM_PRICE: function () { return LOOK_FREE_ITEM_PRICE; },
         LOOK_PRICES: function () { return LOOK_PRICES; },
         LOOK_SOFT_ITEMS: function () { return LOOK_SOFT_ITEMS; },
+        LOWER_AT_STREAK: function () { return LOWER_AT_STREAK; },
         MORNING_END_HOUR: function () { return MORNING_END_HOUR; },
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
@@ -136,6 +135,7 @@ var GameBundle = (function () {
         NOTIFY_GRACE_MS: function () { return NOTIFY_GRACE_MS; },
         OVERDUE_RATE: function () { return OVERDUE_RATE; },
         PLACEMENT_VERSION: function () { return PLACEMENT_VERSION; },
+        RAISE_AT_DONE: function () { return RAISE_AT_DONE; },
         REMINDER_HOUR: function () { return REMINDER_HOUR; },
         REPEAT_VALUES: function () { return REPEAT_VALUES; },
         SCHEMA_VERSION: function () { return SCHEMA_VERSION; },
@@ -366,7 +366,6 @@ var GameBundle = (function () {
         DAILY_GOALS: function () { return DAILY_GOALS; },
         DIFFICULTY_LABELS: function () { return DIFFICULTY_LABELS; },
         DIFFICULTY_ORDER: function () { return DIFFICULTY_ORDER; },
-        DONE_OFTEN: function () { return DONE_OFTEN; },
         EFFORT: function () { return EFFORT; },
         FIRST_TASK_COINS_MULT: function () { return FIRST_TASK_COINS_MULT; },
         FIRST_TASK_GEM_CHANCE: function () { return FIRST_TASK_GEM_CHANCE; },
@@ -382,17 +381,18 @@ var GameBundle = (function () {
         HIGHLIGHT_COUNT: function () { return HIGHLIGHT_COUNT; },
         ICE_AGE_OPTIONS: function () { return ICE_AGE_OPTIONS; },
         IMPORTANCE_COLORS: function () { return IMPORTANCE_COLORS; },
-        LONG_STREAK: function () { return LONG_STREAK; },
         LOOKS: function () { return LOOKS; },
         LOOK_FREE_ITEM_PRICE: function () { return LOOK_FREE_ITEM_PRICE; },
         LOOK_PRICES: function () { return LOOK_PRICES; },
         LOOK_SOFT_ITEMS: function () { return LOOK_SOFT_ITEMS; },
+        LOWER_AT_STREAK: function () { return LOWER_AT_STREAK; },
         MORNING_END_HOUR: function () { return MORNING_END_HOUR; },
         MULTIPLIER_MAX: function () { return MULTIPLIER_MAX; },
         MULTIPLIER_MIN: function () { return MULTIPLIER_MIN; },
         NIGHT_START_HOUR: function () { return NIGHT_START_HOUR; },
         OVERDUE_RATE: function () { return OVERDUE_RATE; },
         PLACEMENT_VERSION: function () { return PLACEMENT_VERSION; },
+        RAISE_AT_DONE: function () { return RAISE_AT_DONE; },
         REMINDER_HOUR: function () { return REMINDER_HOUR; },
         REPEAT_VALUES: function () { return REPEAT_VALUES; },
         SCHEMA_VERSION: function () { return SCHEMA_VERSION; },
@@ -563,7 +563,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.132.0";
+    var VERSION = "0.132.1";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -606,9 +606,9 @@ var GameBundle = (function () {
     var WEEKLY_GOAL_REWARD = 25;
     var FIRST_TASK_COINS_MULT = { day1_2: 1, day3_6: 2.5, day7: 3 };
     var FIRST_TASK_GEM_CHANCE = { day1_2: 0, day3_6: 0.5, day7: 0.5 };
-    var LONG_STREAK = 5;
+    var LOWER_AT_STREAK = { easy: 20, medium: 10, hard: 5 };
+    var RAISE_AT_DONE = { too_easy: 10, easy: 15, medium: 20 };
     var GOOD_STREAK = 3;
-    var DONE_OFTEN = 10;
     var XP_REWARD = { too_easy: 1, easy: 3, medium: 8, hard: 17 };
     var EFFORT = { too_easy: 1, easy: 5, medium: 12, hard: 25 };
     var FUN_TASK_EFFORT = 5;
@@ -1434,14 +1434,10 @@ var GameBundle = (function () {
         timeLimit: function (raw) { return num(raw.timeLimit, 0); },
         startedAt: function (raw) { return num(raw.startedAt, 0); },
         // Before 0.132.0 nothing was counted, and difficultySuggested was true once a
-        // task had reached a streak of 5.
+        // task had reached a streak of 5, which is a good one.
         timesDone: function (raw) { return num(raw.timesDone, num(raw.streak, 0)); },
-        bestStreak: function (raw) { return num(raw.bestStreak, raw.difficultySuggested === true ? LONG_STREAK : 0); },
-        difficultySuggested: function (raw) {
-            if (raw.difficultySuggested === true)
-                return "lower";
-            return ["lower", "raise"].includes(raw.difficultySuggested) ? raw.difficultySuggested : null;
-        },
+        bestStreak: function (raw) { return num(raw.bestStreak, raw.difficultySuggested === true ? GOOD_STREAK : 0); },
+        difficultySuggested: function (raw) { return ["lower", "raise"].includes(raw.difficultySuggested) ? raw.difficultySuggested : null; },
         completedViaSubtasks: function (raw) { return raw.completedViaSubtasks === true; },
         reward: function (raw) { return MIGRATE_REWARD(raw.reward); },
         subtasks: function (raw) { return Array.isArray(raw.subtasks) ? raw.subtasks.filter(isRecord).map(migrateSubtask) : []; }
@@ -3877,10 +3873,11 @@ var GameBundle = (function () {
         if (task.repeat === "none" || task.repeat === "manual")
             return null;
         var bestStreak = Math.max(task.bestStreak, task.streak);
-        if (task.streak >= LONG_STREAK && task.timesDone >= LONG_STREAK && ["medium", "hard"].includes(task.difficulty)) {
+        var lowerAt = LOWER_AT_STREAK[task.difficulty];
+        if (task.streak >= lowerAt && task.timesDone >= lowerAt) {
             return task.difficultySuggested === "lower" ? null : "lower";
         }
-        if (task.timesDone >= DONE_OFTEN && bestStreak < GOOD_STREAK && task.difficulty !== "hard") {
+        if (task.timesDone >= RAISE_AT_DONE[task.difficulty] && bestStreak < GOOD_STREAK) {
             return task.difficultySuggested === "raise" ? null : "raise";
         }
         return null;

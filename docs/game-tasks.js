@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_LABELS, DIFFICULTY_ORDER, DONE_OFTEN, FUN_TASK_COINS, FUN_TASK_COST, FUN_TASK_EFFORT, FUN_TASK_XP, GOAL_REWARD, GOOD_STREAK, HIGHLIGHT_COUNT, LONG_STREAK, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
+import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST_ITEM_ID, COIN_REWARD, CUSTOM_REPEAT_DEFAULT_MS, DIFFICULTY_LABELS, DIFFICULTY_ORDER, FUN_TASK_COINS, FUN_TASK_COST, FUN_TASK_EFFORT, FUN_TASK_XP, GOAL_REWARD, GOOD_STREAK, HIGHLIGHT_COUNT, LOWER_AT_STREAK, RAISE_AT_DONE, REPEAT_VALUES, WEEKLY_GOAL_REWARD } from "./game-constants.js";
 import { normalizeRule } from "./game-rules.js";
 import { addEffort, payOut, removeEffort, rewardRate } from "./game-pace.js";
 import { applyFirstTaskBonus, maybeStartBoost, reopenFirstTaskBonus, rolloverCheckpoints } from "./game-progression.js";
@@ -899,10 +899,12 @@ function purgeOldCompletedTasks() {
 function difficultySuggestion(task) {
   if (task.repeat === "none" || task.repeat === "manual") return null;
   const bestStreak = Math.max(task.bestStreak, task.streak);
-  if (task.streak >= LONG_STREAK && task.timesDone >= LONG_STREAK && ["medium", "hard"].includes(task.difficulty)) {
+  // No limit for a difficulty means never: comparing with undefined is false.
+  const lowerAt = LOWER_AT_STREAK[task.difficulty];
+  if (task.streak >= lowerAt && task.timesDone >= lowerAt) {
     return task.difficultySuggested === "lower" ? null : "lower";
   }
-  if (task.timesDone >= DONE_OFTEN && bestStreak < GOOD_STREAK && task.difficulty !== "hard") {
+  if (task.timesDone >= RAISE_AT_DONE[task.difficulty] && bestStreak < GOOD_STREAK) {
     return task.difficultySuggested === "raise" ? null : "raise";
   }
   return null;
