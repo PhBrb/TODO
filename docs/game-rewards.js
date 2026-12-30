@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_OPEN_MS, CHEST_XP, COIN_REWARD, DAILY_GOALS, EFFORT, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, MORNING_END_HOUR, NIGHT_START_HOUR, OVERDUE_RATE, TIME_BONUS_COINS, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_REWARD } from "./game-constants.js";
+import { ACHIEVEMENTS, BONUS_TASK_COINS, BONUS_TASK_GEMS, BOOST_MULT, CHEST_COINS, CHEST_GEMS, CHEST_OPEN_MS, CHEST_XP, COIN_REWARD, DAILY_GOALS, EFFORT, GEM_BONUS_AMOUNT, GEM_CHANCE, GOAL_REWARD, MORNING_END_HOUR, NIGHT_START_HOUR, OVERDUE_RATE, REPEAT_XP_BONUS, TIME_BONUS_COINS, WEEKLY_GOALS, WEEKLY_GOAL_REWARD, XP_REWARD } from "./game-constants.js";
 import { addEffort, payOut, rewardRate } from "./game-pace.js";
 import { chestReady, isBoostActive, levelFromXp } from "./game-progression.js";
 import { breakStreak, isOverdue, randomMultiplier, repeatKey, streakBonus, streakHasFailed } from "./game-schedule.js";
@@ -135,6 +135,11 @@ function applyTimeBonus(task, reward) {
   return bonus;
 }
 
+// XP a repeating task pays on top, before scaling to the usual day.
+function repeatBonusXp(task) {
+  return task.repeat === "none" ? 0 : (XP_REWARD[task.difficulty] || 0) * REPEAT_XP_BONUS;
+}
+
 function computeReward(task) {
   const streakMult = task.streak > 0 ? streakBonus(task.streak) : 1;
   const rate = taskRewardRate(task);
@@ -151,8 +156,10 @@ function computeReward(task) {
   const timeBonus = applyTimeBonus(task, reward);
   reward.timeBonus = Math.round(timeBonus * rate);
   const parts = rewardParts(task, { mult: reward.mult, streakMult, timeBonus });
+  const bonusXp = repeatBonusXp(task);
+  const paid = payOut(reward.coins * rate, (reward.xp + bonusXp) * rate);
   const effort = addEffort(EFFORT[task.difficulty] || 0);
-  return { ...reward, parts, partGems, ...payOut(reward.coins * rate, reward.xp * rate), ...effort };
+  return { ...reward, parts, partGems, repeatXp: bonusXp * rate, ...paid, ...effort };
 }
 
 function earnChest(openDelayMs) {
@@ -252,6 +259,7 @@ const PART_ICONS = {
   time: ICONS.timeLimit,
   overdue: ICONS.alarm,
   first: ICONS.sunrise,
+  repeat: ICONS.repeat,
 };
 
 // The toast for a completed task: the total, and a line for each part of it.
@@ -262,6 +270,9 @@ function buildRewardMessage(reward, firstBonus) {
   const details = parts
     .filter((part) => part.coins || part.gems)
     .map((part) => ({ label: PART_ICONS[part.id], value: amountText(part.coins, part.gems) }));
+  // Often less than 1 XP, so with a decimal: the fractions are paid later (payOut).
+  const repeatXp = Math.round(reward.repeatXp * 10) / 10;
+  if (repeatXp > 0) details.push({ label: PART_ICONS.repeat, value: `+${repeatXp} ${ICONS.sparkles}` });
   return { message: amountText(reward.coins, reward.gems) || `+0 ${ICONS.coin}`, details };
 }
 
@@ -328,4 +339,4 @@ function achievementProgressFromCompletion(task, completedAt) {
   };
 }
 
-export { achievementById, achievementIsUnlocked, achievementProgressFromCompletion, announceAchievements, announceLevelUp, applyTimeBonus, awardSubtask, baseReward, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestone, grantMilestones, grantXpAndCoins, openChest, reachedGoalCount, reachedWeeklyGoalCount, resetRewards, timeBonusEarned, trackAchievement, trackDailyGoal, updateStreak };
+export { achievementById, achievementIsUnlocked, achievementProgressFromCompletion, announceAchievements, announceLevelUp, applyTimeBonus, awardSubtask, baseReward, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestone, grantMilestones, grantXpAndCoins, openChest, reachedGoalCount, reachedWeeklyGoalCount, repeatBonusXp, resetRewards, timeBonusEarned, trackAchievement, trackDailyGoal, updateStreak };

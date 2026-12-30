@@ -138,6 +138,7 @@ var GameBundle = (function () {
         RAISE_AT_DONE: function () { return RAISE_AT_DONE; },
         REMINDER_HOUR: function () { return REMINDER_HOUR; },
         REPEAT_VALUES: function () { return REPEAT_VALUES; },
+        REPEAT_XP_BONUS: function () { return REPEAT_XP_BONUS; },
         SCHEMA_VERSION: function () { return SCHEMA_VERSION; },
         SEEDLING: function () { return SEEDLING; },
         SHOP_CATEGORIES: function () { return SHOP_CATEGORIES; },
@@ -292,6 +293,7 @@ var GameBundle = (function () {
         reopenFirstTaskBonus: function () { return reopenFirstTaskBonus; },
         repairStreak: function () { return repairStreak; },
         repairableStreak: function () { return repairableStreak; },
+        repeatBonusXp: function () { return repeatBonusXp; },
         repeatKey: function () { return repeatKey; },
         resetRewards: function () { return resetRewards; },
         resetState: function () { return resetState; },
@@ -395,6 +397,7 @@ var GameBundle = (function () {
         RAISE_AT_DONE: function () { return RAISE_AT_DONE; },
         REMINDER_HOUR: function () { return REMINDER_HOUR; },
         REPEAT_VALUES: function () { return REPEAT_VALUES; },
+        REPEAT_XP_BONUS: function () { return REPEAT_XP_BONUS; },
         SCHEMA_VERSION: function () { return SCHEMA_VERSION; },
         SEEDLING: function () { return SEEDLING; },
         SHOP_CATEGORIES: function () { return SHOP_CATEGORIES; },
@@ -563,7 +566,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.132.1";
+    var VERSION = "0.133.0";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -610,6 +613,7 @@ var GameBundle = (function () {
     var RAISE_AT_DONE = { too_easy: 10, easy: 15, medium: 20 };
     var GOOD_STREAK = 3;
     var XP_REWARD = { too_easy: 1, easy: 3, medium: 8, hard: 17 };
+    var REPEAT_XP_BONUS = 0.2;
     var EFFORT = { too_easy: 1, easy: 5, medium: 12, hard: 25 };
     var FUN_TASK_EFFORT = 5;
     var CONFETTI_COUNT = { too_easy: 12, easy: 24, medium: 48, hard: 80 };
@@ -2302,6 +2306,7 @@ var GameBundle = (function () {
         openChest: function () { return openChest; },
         reachedGoalCount: function () { return reachedGoalCount; },
         reachedWeeklyGoalCount: function () { return reachedWeeklyGoalCount; },
+        repeatBonusXp: function () { return repeatBonusXp; },
         resetRewards: function () { return resetRewards; },
         timeBonusEarned: function () { return timeBonusEarned; },
         trackAchievement: function () { return trackAchievement; },
@@ -2476,6 +2481,9 @@ var GameBundle = (function () {
         reward.coins += bonus;
         return bonus;
     }
+    function repeatBonusXp(task) {
+        return task.repeat === "none" ? 0 : (XP_REWARD[task.difficulty] || 0) * REPEAT_XP_BONUS;
+    }
     function computeReward(task) {
         var streakMult = task.streak > 0 ? streakBonus(task.streak) : 1;
         var rate = taskRewardRate(task);
@@ -2493,8 +2501,10 @@ var GameBundle = (function () {
         var timeBonus = applyTimeBonus(task, reward);
         reward.timeBonus = Math.round(timeBonus * rate);
         var parts = rewardParts(task, { mult: reward.mult, streakMult: streakMult, timeBonus: timeBonus });
+        var bonusXp = repeatBonusXp(task);
+        var paid = payOut(reward.coins * rate, (reward.xp + bonusXp) * rate);
         var effort = addEffort(EFFORT[task.difficulty] || 0);
-        return __assign(__assign(__assign(__assign({}, reward), { parts: parts, partGems: partGems }), payOut(reward.coins * rate, reward.xp * rate)), effort);
+        return __assign(__assign(__assign(__assign({}, reward), { parts: parts, partGems: partGems, repeatXp: bonusXp * rate }), paid), effort);
     }
     function earnChest(openDelayMs) {
         var chest = {
@@ -2584,13 +2594,17 @@ var GameBundle = (function () {
         bonus: ICONS.star,
         time: ICONS.timeLimit,
         overdue: ICONS.alarm,
-        first: ICONS.sunrise
+        first: ICONS.sunrise,
+        repeat: ICONS.repeat
     };
     function buildRewardMessage(reward, firstBonus) {
         var parts = scaleParts(reward.parts, reward.coins - (firstBonus ? firstBonus.coins : 0)).map(function (part) { return (__assign(__assign({}, part), { gems: reward.partGems[part.id] || 0 })); });
         if (firstBonus)
             parts.push({ id: "first", coins: firstBonus.coins, gems: firstBonus.gems });
         var details = parts.filter(function (part) { return part.coins || part.gems; }).map(function (part) { return ({ label: PART_ICONS[part.id], value: amountText(part.coins, part.gems) }); });
+        var repeatXp = Math.round(reward.repeatXp * 10) / 10;
+        if (repeatXp > 0)
+            details.push({ label: PART_ICONS.repeat, value: "+".concat(repeatXp, " ").concat(ICONS.sparkles) });
         return { message: amountText(reward.coins, reward.gems) || "+0 ".concat(ICONS.coin), details: details };
     }
     function achievementById(id) {
@@ -2734,7 +2748,7 @@ var GameBundle = (function () {
             paceStep();
             times("overdue", "Overdue", "Past its deadline", overdue);
         }
-        xp += (XP_REWARD[task.difficulty] || 0) * rate;
+        xp += ((XP_REWARD[task.difficulty] || 0) + repeatBonusXp(task)) * rate;
         var open = task.subtasks.filter(function (st) { return !st.done; });
         xp += open.reduce(function (sum, st) { return sum + (XP_REWARD[st.difficulty] || 0); }, 0) * rate;
         plus("subtasks", "Open subtasks", "".concat(open.length, " still to do, paid one by one"), open.reduce(function (sum, st) { return sum + (COIN_REWARD[st.difficulty] || 0); }, 0) * AVERAGE_LUCK * boost * rate);
