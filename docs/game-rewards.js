@@ -244,26 +244,24 @@ function amountText(coins, gems) {
   return amounts.join(" ");
 }
 
-function partLabel(id, task, firstBonus) {
-  switch (id) {
-    case "base": return `${ICONS.check} Difficulty: ${String(task.difficulty).replace("_", " ")}`;
-    case "streak": return `${ICONS.fire} Streak: ${task.streak}`;
-    case "boost": return `${ICONS.bolt} Reward boost`;
-    case "bonus": return `${ICONS.star} Bonus task`;
-    case "time": return `${ICONS.timeLimit} On time`;
-    case "overdue": return `${ICONS.alarm} Overdue`;
-    default: return `${ICONS.sunrise} First task today` + (firstBonus.streak > 1 ? `, day ${firstBonus.streak}` : "");
-  }
-}
+const PART_ICONS = {
+  base: ICONS.puzzle,
+  streak: ICONS.fire,
+  boost: ICONS.bolt,
+  bonus: ICONS.star,
+  time: ICONS.timeLimit,
+  overdue: ICONS.alarm,
+  first: ICONS.sunrise,
+};
 
 // The toast for a completed task: the total, and a line for each part of it.
-function buildRewardMessage(task, reward, firstBonus) {
+function buildRewardMessage(reward, firstBonus) {
   const parts = scaleParts(reward.parts, reward.coins - (firstBonus ? firstBonus.coins : 0))
     .map((part) => ({ ...part, gems: reward.partGems[part.id] || 0 }));
   if (firstBonus) parts.push({ id: "first", coins: firstBonus.coins, gems: firstBonus.gems });
   const details = parts
-    .filter((part) => part.coins || part.gems || (part.id === "streak" && task.streak > 1))
-    .map((part) => ({ label: partLabel(part.id, task, firstBonus), value: amountText(part.coins, part.gems) }));
+    .filter((part) => part.coins || part.gems)
+    .map((part) => ({ label: PART_ICONS[part.id], value: amountText(part.coins, part.gems) }));
   return { message: amountText(reward.coins, reward.gems) || `+0 ${ICONS.coin}`, details };
 }
 

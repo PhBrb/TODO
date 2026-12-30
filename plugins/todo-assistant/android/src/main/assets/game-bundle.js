@@ -522,6 +522,7 @@ var GameBundle = (function () {
         popcorn: "\uD83C\uDF7F",
         pouf: "\uD83D\uDFE1",
         pumpkin: "\uD83C\uDF83",
+        puzzle: "\uD83E\uDDE9",
         radio: "\uD83D\uDCFB",
         ramen: "\uD83C\uDF5C",
         record: "\uD83C\uDFB5",
@@ -565,7 +566,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.131.2";
+    var VERSION = "0.131.3";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -2580,29 +2581,20 @@ var GameBundle = (function () {
             amounts.push("+".concat(gems, " ").concat(ICONS.gem));
         return amounts.join(" ");
     }
-    function partLabel(id, task, firstBonus) {
-        switch (id) {
-            case "base":
-                return "".concat(ICONS.check, " Difficulty: ").concat(String(task.difficulty).replace("_", " "));
-            case "streak":
-                return "".concat(ICONS.fire, " Streak: ").concat(task.streak);
-            case "boost":
-                return "".concat(ICONS.bolt, " Reward boost");
-            case "bonus":
-                return "".concat(ICONS.star, " Bonus task");
-            case "time":
-                return "".concat(ICONS.timeLimit, " On time");
-            case "overdue":
-                return "".concat(ICONS.alarm, " Overdue");
-            default:
-                return "".concat(ICONS.sunrise, " First task today") + (firstBonus.streak > 1 ? ", day ".concat(firstBonus.streak) : "");
-        }
-    }
-    function buildRewardMessage(task, reward, firstBonus) {
+    var PART_ICONS = {
+        base: ICONS.puzzle,
+        streak: ICONS.fire,
+        boost: ICONS.bolt,
+        bonus: ICONS.star,
+        time: ICONS.timeLimit,
+        overdue: ICONS.alarm,
+        first: ICONS.sunrise
+    };
+    function buildRewardMessage(reward, firstBonus) {
         var parts = scaleParts(reward.parts, reward.coins - (firstBonus ? firstBonus.coins : 0)).map(function (part) { return (__assign(__assign({}, part), { gems: reward.partGems[part.id] || 0 })); });
         if (firstBonus)
             parts.push({ id: "first", coins: firstBonus.coins, gems: firstBonus.gems });
-        var details = parts.filter(function (part) { return part.coins || part.gems || part.id === "streak" && task.streak > 1; }).map(function (part) { return ({ label: partLabel(part.id, task, firstBonus), value: amountText(part.coins, part.gems) }); });
+        var details = parts.filter(function (part) { return part.coins || part.gems; }).map(function (part) { return ({ label: PART_ICONS[part.id], value: amountText(part.coins, part.gems) }); });
         return { message: amountText(reward.coins, reward.gems) || "+0 ".concat(ICONS.coin), details: details };
     }
     function achievementById(id) {
@@ -3553,7 +3545,7 @@ var GameBundle = (function () {
         else if (milestones.dailyReward > 0) {
             emitToast("".concat(ICONS.party, " Daily goal reached! +").concat(GOAL_REWARD, " ").concat(ICONS.coin));
         }
-        var _d = buildRewardMessage(task, reward, firstBonus), message = _d.message, details = _d.details;
+        var _d = buildRewardMessage(reward, firstBonus), message = _d.message, details = _d.details;
         emitToast(message, details);
         logCompletion(task, reward);
         if (chestEarned)

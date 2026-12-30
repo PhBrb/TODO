@@ -595,7 +595,7 @@ function completeTask(task) {
   } else if (milestones.dailyReward > 0) {
     emitToast(`${ICONS.party} Daily goal reached! +${GOAL_REWARD} ${ICONS.coin}`);
   }
-  const { message, details } = buildRewardMessage(task, reward, firstBonus);
+  const { message, details } = buildRewardMessage(reward, firstBonus);
   emitToast(message, details);
   logCompletion(task, reward);
 
