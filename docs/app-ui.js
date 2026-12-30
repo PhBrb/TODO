@@ -33,6 +33,8 @@ let toastTimer = null;
 const TOAST_MS = 2800;
 // With lines below the message there is more to read.
 const DETAILS_TOAST_MS = 4500;
+// Time to read, decide and press the button.
+const ACTION_TOAST_MS = 8000;
 
 const toastQueue = [];
 
@@ -62,14 +64,17 @@ function toastDetails(details) {
   return list;
 }
 
-// A toast with details is tall: keep it above the rating question, so that its
-// buttons stay free.
-function placeToast() {
-  const { toastEl } = AppUI.els;
-  toastEl.style.bottom = "";
-  if (!toastEl.classList.contains("detailed")) return;
-  const tops = [...document.querySelectorAll(".rating-panel")].map((panel) => panel.offsetTop); // offsetTop: not changed by the pop-in animation
-  if (tops.length) toastEl.style.bottom = `${window.innerHeight - Math.min(...tops) + 22}px`;
+function toastButton({ label, run }) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "toast-action";
+  btn.textContent = label;
+  btn.addEventListener("click", () => {
+    clearTimeout(toastTimer);
+    displayNextToast();
+    run();
+  });
+  return btn;
 }
 
 function displayNextToast() {
@@ -79,18 +84,18 @@ function displayNextToast() {
     toastTimer = null;
     return;
   }
-  const { message, details } = next;
+  const { message, details, action } = next;
   const detailed = details.length > 0;
   AppUI.els.toastEl.textContent = message;
-  AppUI.els.toastEl.classList.toggle("detailed", detailed);
+  AppUI.els.toastEl.classList.toggle("detailed", detailed || Boolean(action));
   if (detailed) AppUI.els.toastEl.appendChild(toastDetails(details));
+  if (action) AppUI.els.toastEl.appendChild(toastButton(action));
   AppUI.els.toastEl.classList.remove("hidden");
-  placeToast();
-  toastTimer = setTimeout(displayNextToast, detailed ? DETAILS_TOAST_MS : TOAST_MS);
+  toastTimer = setTimeout(displayNextToast, action ? ACTION_TOAST_MS : detailed ? DETAILS_TOAST_MS : TOAST_MS);
 }
 
-function showToast(message, details = []) {
-  toastQueue.push({ message, details });
+function showToast(message, details = [], action = null) {
+  toastQueue.push({ message, details, action });
   if (toastTimer === null) displayNextToast();
 }
 
@@ -163,4 +168,4 @@ function funToggleCelebration(btn) {
   vibrateShort(60);
 }
 
-export { animateBalance, balanceAnim, closeUndo, displayNextToast, funToggleCelebration, placeToast, renderBalances, showToast, showUndo, toastQueue, toastTimer, vibrateForReward, vibrateShort, warnAboutNotification };
+export { animateBalance, balanceAnim, closeUndo, displayNextToast, funToggleCelebration, renderBalances, showToast, showUndo, toastQueue, toastTimer, vibrateForReward, vibrateShort, warnAboutNotification };

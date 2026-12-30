@@ -88,7 +88,6 @@ export const ICONS = {
   moon: "🌙",
   mushroom: "🍄",
   noEntry: "🚫",
-  okHand: "👌",
   pancakes: "🥞",
   palette: "🎨",
   party: "🎉",
@@ -143,7 +142,6 @@ export const ICONS = {
   vacuum: "🤖",
   warning: "⚠️",
   wave: "👋",
-  weary: "😫",
   wreath: "🎀",
   x: "✕",
 };
