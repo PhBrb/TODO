@@ -2,7 +2,7 @@ import { BACKUP_REMINDER_MS, BACKUP_TASK_TITLE, BIN_DAYS, BONUS_TASK_RATE, CHEST
 import { normalizeRule } from "./game-rules.js";
 import { addEffort, payOut, removeEffort, rewardRate } from "./game-pace.js";
 import { applyFirstTaskBonus, maybeStartBoost, reopenFirstTaskBonus, rolloverCheckpoints } from "./game-progression.js";
-import { achievementProgressFromCompletion, announceAchievements, announceLevelUp, awardSubtask, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestones, grantXpAndCoins, reachedGoalCount, reachedWeeklyGoalCount, trackAchievement, trackDailyGoal, updateStreak } from "./game-rewards.js";
+import { achievementProgressFromCompletion, announceAchievements, announceLevelUp, awardSubtask, buildRewardMessage, clawBackMilestone, computeReward, earnChest, grantMilestones, grantXpAndCoins, reachedGoalCount, reachedWeeklyGoalCount, smallRewardText, trackAchievement, trackDailyGoal, updateStreak } from "./game-rewards.js";
 import { isIgnored, isoWeekKey, nextDeadlineFor, nextOccurrence, repeatKey } from "./game-schedule.js";
 import { clampWeekdays, normalizeNotifyBefore, itemIsOwned, emitRender, saveState, emitToast, state } from "./game-state.js";
 import { hapticImpact, hapticNotification } from "./native-bridge.js";
@@ -531,9 +531,10 @@ function completeFunTask(task) {
   const rate = rewardRate();
   const { coins, xp } = payOut(FUN_TASK_COINS * rate, FUN_TASK_XP * rate);
   task.reward = { coins, gems: 0, xp, ...addEffort(FUN_TASK_EFFORT) };
+  const earned = smallRewardText(coins, FUN_TASK_XP * rate);
   const leveledUp = grantXpAndCoins(coins, 0, xp);
   logCompletion(task, task.reward);
-  emitToast(`${ICONS.party} +${coins} ${ICONS.coin}`);
+  emitToast(`${ICONS.party} ${earned}`);
   if (leveledUp) announceLevelUp();
   announceAchievements(trackAchievement({
     totalCompleted: state.achievements.stats.totalCompleted + 1,
