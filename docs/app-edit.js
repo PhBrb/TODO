@@ -2,7 +2,7 @@ import * as Game from "./game.js";
 import { buildRuleSection, buildScheduleControls, scheduleShowsTimeOfDay } from "./app-form.js";
 import { AppUI } from "./app-state.js";
 import { CUSTOM_DAYS_OPTIONS, CUSTOM_HOURS_OPTIONS, CUSTOM_MINUTES_OPTIONS, DIFFICULTY_OPTIONS, IMPORTANCE_OPTIONS, REPEAT_OPTIONS, buildSelect, createDueAtWheels, createFieldToggle, createNotifyField, createTimeLimitField, createWheel, labeledField, readScheduleValues, scheduleValuesFromTask } from "./app-util.js";
-import { funToggleCelebration, showToast, warnAboutNotification } from "./app-ui.js";
+import { funToggleCelebration, placeToast, showToast, warnAboutNotification } from "./app-ui.js";
 import { render } from "./app-list.js";
 import { ICONS } from "./game-icons.js";
 
@@ -171,6 +171,7 @@ function promptDifficultyRating(task) {
   const { btn: closeBtn, bar } = buildRatingCloseButton(dismiss);
   panel.appendChild(closeBtn);
   document.body.appendChild(panel);
+  placeToast();
   timer = setTimeout(dismiss, timeoutMs);
   bar.style.transition = `stroke-dashoffset ${timeoutMs}ms linear`;
   requestAnimationFrame(() => requestAnimationFrame(() => {

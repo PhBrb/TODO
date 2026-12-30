@@ -104,6 +104,7 @@ export const ICONS = {
   popcorn: "🍿",
   pouf: "🟡",
   pumpkin: "🎃",
+  puzzle: "🧩",
   radio: "📻",
   ramen: "🍜",
   record: "🎵",

@@ -446,7 +446,8 @@ const ui = {
 
 function emitRender() { ui.render(); }
 
-function emitToast(message) { ui.showToast(message); }
+// details: optional lines { label, value } below the message.
+function emitToast(message, details) { ui.showToast(message, details); }
 
 function emitPromptDifficultyRating(task) { ui.promptDifficultyRating(task); }
 
