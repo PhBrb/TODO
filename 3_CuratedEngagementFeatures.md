@@ -55,7 +55,8 @@ Curated from 2_EngagemetFeatures.md
 - ~~F16: Tasks give a coin reward when completed. "Too easy" gives no reward, higher difficulty -> higher reward.~~
   - ~~F17: Random multiplier 1x-1.3x~~
   - ~~F18: Streak bonus: after day 3: 1.1x for every additional day until day 12 (1.9x)~~
-  - ~~Repeating tasks pay 20% more XP, shown in the reward toast as percent of the current level~~
+  - ~~The reward toast shows the XP of every task as percent of the current level~~
+  - ~~Repeating tasks pay 20% more XP, on its own line in the reward toast~~
   - F19: Random additional gems or item reward on medium and hard.
   - ~~F20: Randomly declare in advance that a task will reward additional gems~~/item
   - ~~F21: User has option to rate difficulty after completion~~ (removed in 0.132.0, replaced by the suggestions of F23)
