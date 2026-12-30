@@ -8,10 +8,10 @@ import { ICONS } from "./game-icons.js";
   // into the visible viewport, because the targets can be off-screen on
   // small viewports.
   const POP_IN_MS = 200;
-  const SCATTER_MS = 350;
-  const SCATTER_SPEED = 90;
-  const MAGNET_ACCEL = 9000;
-  const MAGNET_MAX_SPEED = 2600;
+  const SCATTER_MS = 550;
+  const SCATTER_SPEED = 57;
+  const MAGNET_ACCEL = 4500;
+  const MAGNET_MAX_SPEED = 1800;
   const MAX_DT_S = 0.05;
   const COIN_DIVISOR = 3;
   const MAX_SIMULTANEOUS = 8;

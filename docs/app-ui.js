@@ -30,6 +30,8 @@ function renderBalances() {
 
 let toastTimer = null;
 
+const TOAST_MS = 2800;
+
 const toastQueue = [];
 
 // After saving a task: tell the user when its notification will not arrive.
@@ -53,7 +55,7 @@ function displayNextToast() {
   }
   AppUI.els.toastEl.textContent = next;
   AppUI.els.toastEl.classList.remove("hidden");
-  toastTimer = setTimeout(displayNextToast, 2000);
+  toastTimer = setTimeout(displayNextToast, TOAST_MS);
 }
 
 function showToast(message) {
