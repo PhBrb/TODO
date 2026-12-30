@@ -244,6 +244,7 @@ var GameBundle = (function () {
         itemPlacement: function () { return itemPlacement; },
         keepAutoSpots: function () { return keepAutoSpots; },
         levelFromXp: function () { return levelFromXp; },
+        levelPercent: function () { return levelPercent; },
         levelStartXp: function () { return levelStartXp; },
         loadState: function () { return loadState; },
         lookFits: function () { return lookFits; },
@@ -566,7 +567,7 @@ var GameBundle = (function () {
         x: "\u2715"
     };
     // docs/game-constants.js
-    var VERSION = "0.133.0";
+    var VERSION = "0.133.1";
     var STORAGE_KEY = "todo-mwe-state";
     var IMPORTANCE_COLORS = [
         "#b5b3c3",
@@ -2187,6 +2188,7 @@ var GameBundle = (function () {
         firstTaskTier: function () { return firstTaskTier; },
         isBoostActive: function () { return isBoostActive; },
         levelFromXp: function () { return levelFromXp; },
+        levelPercent: function () { return levelPercent; },
         levelStartXp: function () { return levelStartXp; },
         maybeStartBoost: function () { return maybeStartBoost; },
         nextFirstTaskBonus: function () { return nextFirstTaskBonus; },
@@ -2212,6 +2214,10 @@ var GameBundle = (function () {
     }
     function levelStartXp(level) {
         return level === 1 ? 0 : xpForLevel(level);
+    }
+    function levelPercent(xp) {
+        var level = levelFromXp(state.xp);
+        return xp / (levelStartXp(level + 1) - levelStartXp(level)) * 100;
     }
     function chestReady(chest) {
         var _a;
@@ -2504,7 +2510,7 @@ var GameBundle = (function () {
         var bonusXp = repeatBonusXp(task);
         var paid = payOut(reward.coins * rate, (reward.xp + bonusXp) * rate);
         var effort = addEffort(EFFORT[task.difficulty] || 0);
-        return __assign(__assign(__assign(__assign({}, reward), { parts: parts, partGems: partGems, repeatXp: bonusXp * rate }), paid), effort);
+        return __assign(__assign(__assign(__assign({}, reward), { parts: parts, partGems: partGems, repeatPercent: levelPercent(bonusXp * rate) }), paid), effort);
     }
     function earnChest(openDelayMs) {
         var chest = {
@@ -2602,9 +2608,10 @@ var GameBundle = (function () {
         if (firstBonus)
             parts.push({ id: "first", coins: firstBonus.coins, gems: firstBonus.gems });
         var details = parts.filter(function (part) { return part.coins || part.gems; }).map(function (part) { return ({ label: PART_ICONS[part.id], value: amountText(part.coins, part.gems) }); });
-        var repeatXp = Math.round(reward.repeatXp * 10) / 10;
-        if (repeatXp > 0)
-            details.push({ label: PART_ICONS.repeat, value: "+".concat(repeatXp, " ").concat(ICONS.sparkles) });
+        if (reward.repeatPercent > 0) {
+            var percent = Math.max(0.01, reward.repeatPercent).toFixed(reward.repeatPercent < 1 ? 2 : 1);
+            details.push({ label: PART_ICONS.repeat, value: "+".concat(Number(percent), "% ").concat(ICONS.sparkles) });
+        }
         return { message: amountText(reward.coins, reward.gems) || "+0 ".concat(ICONS.coin), details: details };
     }
     function achievementById(id) {
