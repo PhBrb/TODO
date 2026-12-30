@@ -22,7 +22,7 @@ import { hydrateIcons } from "./game-icons.js";
 import { adoptAssistantState, ensureNotificationPermission, syncDailyReminder } from "./native-bridge.js";
 
 ui.render = () => render();
-ui.showToast = (message) => showToast(message);
+ui.showToast = (message, details) => showToast(message, details);
 ui.promptDifficultyRating = (task) => promptDifficultyRating(task);
 
 AppUI.els.versionEl.textContent = "v" + VERSION;

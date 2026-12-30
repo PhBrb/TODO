@@ -139,17 +139,20 @@ function computeReward(task) {
   const streakMult = task.streak > 0 ? streakBonus(task.streak) : 1;
   const rate = taskRewardRate(task);
   const reward = baseReward(task.difficulty, streakMult);
-  reward.gems = 0;
+  const partGems = { base: 0, bonus: 0 };
   if (GEM_CHANCE[task.difficulty] !== undefined && Math.random() < GEM_CHANCE[task.difficulty] * rate) {
-    reward.gems += GEM_BONUS_AMOUNT;
+    partGems.base = GEM_BONUS_AMOUNT;
   }
   if (task.bonus) {
     reward.coins += BONUS_TASK_COINS;
-    if (Math.random() < rate) reward.gems += BONUS_TASK_GEMS;
+    if (Math.random() < rate) partGems.bonus = BONUS_TASK_GEMS;
   }
-  reward.timeBonus = Math.round(applyTimeBonus(task, reward) * rate);
+  reward.gems = partGems.base + partGems.bonus;
+  const timeBonus = applyTimeBonus(task, reward);
+  reward.timeBonus = Math.round(timeBonus * rate);
+  const parts = rewardParts(task, { mult: reward.mult, streakMult, timeBonus });
   const effort = addEffort(EFFORT[task.difficulty] || 0);
-  return { ...reward, ...payOut(reward.coins * rate, reward.xp * rate), ...effort };
+  return { ...reward, parts, partGems, ...payOut(reward.coins * rate, reward.xp * rate), ...effort };
 }
 
 function earnChest(openDelayMs) {
@@ -201,20 +204,67 @@ function grantMilestones() {
   };
 }
 
-function buildRewardMessage(task, reward, firstBonus) {
-  const parts = [];
-  if (reward.coins > 0) parts.push(`${reward.coins} ${ICONS.coin}`);
-  if (reward.gems > 0) parts.push(`${reward.gems} ${ICONS.gem}`);
-  if (parts.length === 0) parts.push("0 " + ICONS.coin);
-  let msg = "+" + parts.join(" + ");
-  if (reward.mult > 1.05) msg += ` (x${reward.mult.toFixed(2)})`;
-  if (task.streak > 1) msg += ` ${ICONS.fire} ${task.streak}`;
-  if (reward.timeBonus > 0) msg += ` ${ICONS.timeLimit} +${reward.timeBonus} on time`;
-  if (isOverdue(task, task.completedAt)) msg += ` ${ICONS.alarm} overdue -${Math.round((1 - OVERDUE_RATE) * 100)}%`;
-  if (firstBonus && firstBonus.streak >= 3) {
-    msg += ` ${ICONS.sunrise} first task x${state.firstTaskStreak}`;
+// The coins a completed task paid, by what they were for, before scaling. The
+// luck and the usual day are not listed: they are spread over the other parts.
+function rewardParts(task, { mult, streakMult, timeBonus }) {
+  const base = (COIN_REWARD[task.difficulty] || 0) * mult;
+  const boost = isBoostActive() ? base * streakMult * (BOOST_MULT - 1) : 0;
+  const parts = [
+    { id: "base", coins: base },
+    { id: "streak", coins: base * (streakMult - 1) },
+    { id: "boost", coins: boost },
+    { id: "bonus", coins: task.bonus ? BONUS_TASK_COINS : 0 },
+    { id: "time", coins: timeBonus },
+  ];
+  if (isOverdue(task)) {
+    const sum = parts.reduce((total, part) => total + part.coins, 0);
+    parts.push({ id: "overdue", coins: -sum * (1 - OVERDUE_RATE) });
   }
-  return msg;
+  return parts;
+}
+
+// Whole coins per part that add up to exactly `paid`.
+function scaleParts(parts, paid) {
+  const sum = parts.reduce((total, part) => total + part.coins, 0);
+  if (sum <= 0) return parts.map((part) => ({ ...part, coins: part.id === "base" ? paid : 0 }));
+  let exact = 0;
+  let given = 0;
+  return parts.map((part) => {
+    exact += (part.coins * paid) / sum;
+    const coins = Math.round(exact) - given;
+    given += coins;
+    return { ...part, coins };
+  });
+}
+
+function amountText(coins, gems) {
+  const amounts = [];
+  if (coins) amounts.push(`${coins > 0 ? "+" : "-"}${Math.abs(coins)} ${ICONS.coin}`);
+  if (gems) amounts.push(`+${gems} ${ICONS.gem}`);
+  return amounts.join(" ");
+}
+
+function partLabel(id, task, firstBonus) {
+  switch (id) {
+    case "base": return `${ICONS.check} Difficulty: ${String(task.difficulty).replace("_", " ")}`;
+    case "streak": return `${ICONS.fire} Streak: ${task.streak}`;
+    case "boost": return `${ICONS.bolt} Reward boost`;
+    case "bonus": return `${ICONS.star} Bonus task`;
+    case "time": return `${ICONS.timeLimit} On time`;
+    case "overdue": return `${ICONS.alarm} Overdue`;
+    default: return `${ICONS.sunrise} First task today` + (firstBonus.streak > 1 ? `, day ${firstBonus.streak}` : "");
+  }
+}
+
+// The toast for a completed task: the total, and a line for each part of it.
+function buildRewardMessage(task, reward, firstBonus) {
+  const parts = scaleParts(reward.parts, reward.coins - (firstBonus ? firstBonus.coins : 0))
+    .map((part) => ({ ...part, gems: reward.partGems[part.id] || 0 }));
+  if (firstBonus) parts.push({ id: "first", coins: firstBonus.coins, gems: firstBonus.gems });
+  const details = parts
+    .filter((part) => part.coins || part.gems || (part.id === "streak" && task.streak > 1))
+    .map((part) => ({ label: partLabel(part.id, task, firstBonus), value: amountText(part.coins, part.gems) }));
+  return { message: amountText(reward.coins, reward.gems) || `+0 ${ICONS.coin}`, details };
 }
 
 function achievementById(id) {
