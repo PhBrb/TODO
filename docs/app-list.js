@@ -413,8 +413,8 @@ function taskActionsNode(task) {
   actions.append(info, edit, pin, del);
   if (ignore) actions.appendChild(ignore);
 
-  // The Start button lives outside .task-actions so it stays visible even
-  // when the action buttons are hidden (body.actions-hidden / edit mode).
+  // The Start button lives outside .task-actions because it shows when they
+  // do not: style.css hides it in edit mode (no body.actions-hidden).
   let startWrap = null;
   if (task.timeLimit && !task.done && timeLimitRemaining(task, Date.now()) <= 0) {
     const start = document.createElement("button");
