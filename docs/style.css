@@ -95,7 +95,8 @@ body.room-disabled .ui-sheet { border-radius: 0; box-shadow: none; }
 body.actions-hidden .task-actions,
 body.actions-hidden .subtask-edit,
 body.actions-hidden .subtask-delete,
-body.actions-hidden .subtask-add { display: none; }
+body.actions-hidden .subtask-add,
+body:not(.actions-hidden) .task-start-wrap { display: none; }
 
 .sheet-handle:active { cursor: grabbing; }
 
